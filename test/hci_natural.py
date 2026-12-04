@@ -116,6 +116,12 @@ def setup():
     dsf('whole.dsf', 690 * 4096 * 8)
     dsf('under.dsf', 345 * 4096 * 8)
     dsf('magic.dsf', 690 * 4096 * 8, head=27)  # DSD's magic, a header of the wrong size: the DSF check stores the stop
+    def dff(name, rate):  # a DSDIFF of 2 channels: FS, CHNL, CMPR (an even-length name), then the DSD chunk
+        ck = lambda tag, data: tag + struct.pack('>Q', len(data)) + data
+        prop = b'SND ' + ck(b'FS  ', struct.pack('>I', rate)) + ck(b'CHNL', struct.pack('>H', 2) + b'SLFTSRGT') + ck(b'CMPR', b'DSD \x0fnot compressed.')
+        (aud/name).write_bytes(ck(b'FRM8', b'DSD ' + ck(b'FVER', struct.pack('>I', 0x01050000)) + ck(b'PROP', prop) +
+                                  ck(b'DSD ', random.Random(4).randbytes(4096 * 2 * 690))))
+    dff('rate.dff', 44100)  # a rate no DSD has: the DFF check stores the stop
 
 
 class Player:
@@ -771,6 +777,7 @@ if __name__ == '__main__':
     bad_next('junk.iso', to_lavf=True)
     bad_next('big.flac', to_lavf=True)
     bad_next('magic.dsf', 0x47cb6c)
+    bad_next('rate.dff', 0x47b47c)
     bad_next('big.aac', 0x480d34)
     bad_next('nostreams.wma', 0x483254)
     iso_no_tracks()
