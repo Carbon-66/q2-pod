@@ -658,7 +658,7 @@ begin(0); w(STOP, 1)
 assert end(1, inited=0) == []
 w(STOP, 0)
 assert nxt(48000) == JACK
-# Pause's uninit_player(2) at eof 0 (0x4303c8): immed 1, no flags up, and it arms nothing.
+# Pause's uninit_player(2) at eof 0 (0x430b00): immed 1, no flags up, and it arms nothing.
 begin(0)
 assert end(0) == []
 assert nxt(48000) == JACK
