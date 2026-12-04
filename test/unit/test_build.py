@@ -966,6 +966,32 @@ def test_assemble_commands(monkeypatch):
     assert objcopy == ('llvm-objcopy', '-O', 'binary', '-j', '.text', elf, binary)
 
 
+def test_got_names_each_slot(monkeypatch):
+    # readelf -AW's GOT listing: an import by its name less the version, a local slot by the function at its address.
+    # A slot holding no symbol's address (the lazy resolver's 0, a page) and the lines around the slots name nothing.
+    listing = """Primary GOT:
+ Canonical gp value: 00a40120
+
+ Reserved entries:
+   Address     Access  Initial Purpose
+  00a38130 -32752(gp) 00000000 Lazy resolver
+
+ Local entries:
+   Address     Access  Initial
+  00a3b89c -18564(gp) 005db5f0
+  00a38140 -32736(gp) 00790000
+
+ Global entries:
+   Address     Access  Initial Sym.Val. Type    Ndx Name
+  00a3f7c4  -2396(gp) 0077d110 0077d110 FUNC    UND strcpy@GLIBC_2.0
+"""
+    calls = []
+    monkeypatch.setattr(build, 'run', lambda *args: calls.append(args) or listing)
+    syms = {'toolsGetExternCover': 0x5db5f0, 'unknown': 0}
+    assert build.got('demo', syms) == {'toolsGetExternCover': -18564, 'strcpy': -2396}
+    assert calls == [('readelf', '-AW', 'demo')]
+
+
 @pytest.mark.skipif(not shutil.which('llvm-objcopy'), reason='no LLVM')
 def test_bt_silence():
     code, symbols = build.bt_silence()
