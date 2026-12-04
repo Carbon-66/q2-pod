@@ -1046,6 +1046,17 @@ def test_remove_takes_the_cjk_copy_and_its_tmp(fw, cjk):
     assert CJK_COPY not in cjk.files and CJK_COPY + '.tmp' not in cjk.files
 
 
+def test_a_sync_and_a_remove_each_hold_one_lock_across_their_files(fw, cjk):
+    """The logo thread's sync and the App Store worker's can run at once: each writes or deletes only under the lock."""
+    Config(fw)
+    cjk_pack(cjk, sfnt())
+    fw.fn('language_sync', None)()
+    fw.fn('language_removing', None, C.c_char_p)(b'.langs')
+    marks = {'fw_pthread_mutex_lock': '(', 'fw_pthread_mutex_unlock': ')', 'fw_rename': 'r', 'fw_unlink': 'u'}
+    assert ''.join(marks.get(name, '') for name, _ in fw.calls()) == '(ur)(uuu)'
+    assert len({args[0] for _, args in fw.calls('fw_pthread_mutex_lock')}) == 1
+
+
 def cjk_font_in_use(fw, lang, copy=True):
     """script.c ringnav_font_glyph's CJK fallback: default's, bold's and classic-light's CJK characters from the pack's
     font, once, read at the first; the other faces keep their own. Returns (got, made, the pack's font name list)."""

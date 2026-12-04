@@ -434,6 +434,11 @@ static void cjk_sync(void) {
     unlink(tmp);
 }
 
+/* language_sync's and language_removing's: the logo thread's sync and the App Store worker's can
+ * run at once, and they write and delete the same copies and .tmp. Never the UI thread's: a sync
+ * holds it through a CJK copy. */
+static unsigned sync_lock[16]; /* a zeroed pthread mutex, 24 bytes on MIPS glibc */
+
 /* The card mounted (system.c's logo thread) or an app installed (netupdate.c's worker): the table
  * in use and a pack's font, for right-to-left titles in any language (script.c), copied again when
  * the card's differ, so a pack's update shows from the next start. Its own scan: lg's picks are
@@ -441,11 +446,14 @@ static void cjk_sync(void) {
 void language_sync(void) {
     char code[256], copy[96];
     lang_find_t f = { "font.ttf", "" };
+    pthread_mutex_lock(sync_lock);
     refresh(&f, LANG_FONT, LANG_FONT_BYTES);
     cjk_sync();
-    if (!active(code, copy, sizeof copy)) return;
-    tk_snprintf(f.name, sizeof f.name, "%s.tsv", code);
-    refresh(&f, copy, LANG_BYTES);
+    if (active(code, copy, sizeof copy)) {
+        tk_snprintf(f.name, sizeof f.name, "%s.tsv", code);
+        refresh(&f, copy, LANG_BYTES);
+    }
+    pthread_mutex_unlock(sync_lock);
 }
 
 /* The App Store's Remove of the app in the card folder dir (netupdate.c's worker, before its
@@ -456,6 +464,7 @@ void language_removing(const char *dir) {
     char raw[512], path[128];
     tk_snprintf(path, sizeof path, LANG_CARD "/%s/q2app", dir);
     if (!state_read(path, raw, sizeof raw) || number(raw, "lang") != 1) return;
+    pthread_mutex_lock(sync_lock); /* a sync running finishes first, so it can't publish after */
     unlink(LANG_FONT);
     unlink(LANG_CJK), unlink(LANG_CJK ".tmp");
     void *d = opendir(LANG_DATA);
@@ -467,4 +476,5 @@ void language_removing(const char *dir) {
         unlink(path);
     }
     if (d) closedir(d);
+    pthread_mutex_unlock(sync_lock);
 }
