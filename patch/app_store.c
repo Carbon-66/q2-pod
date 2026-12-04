@@ -153,7 +153,7 @@ static void paint_strip(widget_t *w, canvas_t *canvas) {
                 fill_box(canvas, &dot, rgba(0xffffff, 255), 3);
             }
             int tw = text_at(canvas, tr(tab_names[i]), x, 0, h, 17,
-                             rgba(i == tab ? 0xffffff : 0x5c979c, 255), LEFT);
+                             rgba(i == tab ? 0xffffff : 0x5c5c5c, 255), LEFT);
             if (!i) x = second_x = x + tw + NAME_GAP > GAMES_X ? x + tw + NAME_GAP : GAMES_X;
         }
         if (n[0] + n[1]) {

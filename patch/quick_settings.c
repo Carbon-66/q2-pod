@@ -265,7 +265,7 @@ void quick_page(widget_t *win, canvas_t *canvas) {
 static void quick_scrub_flat(widget_t *w, canvas_t *canvas);
 void quick_scrub(widget_t *w, canvas_t *canvas) {
     static const stops_t track = { 2, { 0, 100 }, { 0x0a0a0a, 0x3a3c40 } };
-    static const stops_t blue = { 3, { 0, 50, 100 }, { 0x8d12a8, 0x2f85df, 0x165fc0 } };
+    static const stops_t blue = { 3, { 0, 50, 100 }, { 0x8cc4f8, 0x2f85df, 0x165fc0 } };
     if (!own_pages() || !quick_slider(w) || !P(canvas, CANVAS_LCD)) return;
     if (flat_pages()) {
         quick_scrub_flat(w, canvas);
