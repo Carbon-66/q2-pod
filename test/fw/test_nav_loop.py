@@ -3773,3 +3773,34 @@ def test_classic_and_streams_show_stock_s_placeholder_at_once(fw, np_front, st, 
     skip = Skip(fw, np_front, st, classic, stream)
     tick(fw)
     assert skip.image.value == DISC and not st('np_hold').value
+
+
+def test_the_last_cover_is_read_and_kept_by_its_image_property(fw, np_front, st):
+    """AWTK answers a property by its name: the cover's image, before stock's update and after it."""
+    queue_of(fw, (b'/a', b'One'))
+    skip = Skip(fw, np_front, st)
+    fw.mock('widget_get_prop_str',
+            lambda w, prop, d, *_: C.addressof(skip.image) if w == COVER and C.string_at(prop) == b'image' else d)
+    tick(fw)
+    assert skip.image.value == OLD and st('np_hold').value and skip.after(1001) == DISC
+
+
+def test_a_skip_as_the_clock_reads_zero_still_ends_its_wait(fw, np_front, st):
+    skip = Skip(fw, np_front, st)
+    skip.now = 0  # time_now_ms's 32 bits come round
+    tick(fw)
+    assert skip.image.value == OLD and skip.after(500) == OLD and skip.after(600) == DISC
+
+
+class NoCover(Skip):
+    """Stock's update for a song the player found no cover in (g_playcover_type 3, np_art's none): its placeholder."""
+    def update(self, win, force):
+        self.image.value = DISC
+        return 0
+
+
+def test_a_song_the_player_found_no_cover_in_shows_the_placeholder_at_once(fw, np_front, st):
+    skip = NoCover(fw, np_front, st)
+    skip.kind.value = 3
+    tick(fw)
+    assert skip.image.value == DISC and not st('np_hold').value
