@@ -2182,6 +2182,25 @@ def test_artists_toggles_stocks_artist_type(fw):
     assert settings.written == [('ARTISTTYPE', 0)]
 
 
+def test_crossfeed_shows_its_level_and_steps_through_off_low_medium_and_high(fw):
+    ui, win, view, settings, _ = settings_page(fw, MINIMAL, 'playset_page', 'scroll_view_playset', CROSSFEED=b'2')
+    pod_rows(fw, win, 'scroll_view_playset', POD['POD_CROSSFEED'], 1)
+    feed = view.children[0]
+    seen = [ui.text(label_of(feed))]
+    for _ in range(4):
+        click(ui, feed)
+        seen.append(ui.text(label_of(feed)))
+    assert seen == ['Crossfeed: Medium', 'Crossfeed: High', 'Crossfeed: Off', 'Crossfeed: Low', 'Crossfeed: Medium']
+    assert settings.written == [('CROSSFEED', 3), ('CROSSFEED', 0), ('CROSSFEED', 1), ('CROSSFEED', 2)]
+
+
+def test_split_artists_split_genres_and_album_skip_rows_read_their_names(fw):
+    ui, win, view, settings, _ = settings_page(fw, MINIMAL, 'playset_page', 'scroll_view_playset')
+    pod_rows(fw, win, 'scroll_view_playset', POD['POD_SPLIT_ARTISTS'], 2)
+    pod_rows(fw, win, 'scroll_view_playset', POD['POD_ALBUM_SKIP'], 1)
+    assert [ui.text(label_of(r)) for r in view.children] == ['Split Artists', 'Split Genres', 'Album Skip']
+
+
 POD_ALBUM_GRID = 27  # navigation.h
 
 
@@ -3231,3 +3250,15 @@ def test_a_round_fill_is_row_by_row_in_classic(fw):
     canvas = Canvas(fw)
     fw.fn('round_fill', None, C.c_void_p, C.c_void_p, C.c_uint, C.c_int)(canvas.addr, rect, 0x123456, 12)
     assert all(r[3] == 1 for r, _ in canvas.rects)
+
+
+def test_a_round_fill_in_classic_draws_a_pill_s_rows_as_round_row_does(fw):
+    """Classic Modern's scan bar, 4 px high at R 2: every row is a corner row, its ends antialiased as round_row's."""
+    rect = struct.pack('<4i', 88, 222, 200, 4)
+    theme(fw, CLASSIC_SET)
+    rows = Canvas(fw)
+    for i in range(4):
+        fw.fn('round_row', None, C.c_void_p, C.c_void_p, C.c_int, C.c_int, C.c_uint)(rows.addr, rect, 2, i, 0xff123456)
+    once = Canvas(fw)
+    fw.fn('round_fill', None, C.c_void_p, C.c_void_p, C.c_uint, C.c_int)(once.addr, rect, 0x123456, 2)
+    assert once.px == rows.px
