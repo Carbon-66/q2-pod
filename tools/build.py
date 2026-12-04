@@ -596,7 +596,7 @@ LANGUAGE_EN = (0x5082d0, 0x0320f809, 0x24020002)
 # can answer that a name comes before itself. Q2 Pod boots in English (LANGUAGE_EN), so only a Japanese pick in stock's
 # first-boot guide set the byte, until the next boot. set_jplanguage's sb $a0 stores $zero: that pick keeps the order
 # every other boot has.
-JAPANESE_ORDER = (0x5cf42c, 0xa0445d5d, 0xa040011d)
+JAPANESE_ORDER = (0x5cf42c, 0xa0445d5d, 0xa0445d5d & ~0x1f0000)  # sb $a0 -> sb $zero, the same byte
 # V1.39's home_page_init binds a key-up of its own on Home (0x538574: Return opens Now Playing and stops there; its wheel and
 # Centre act only outside Volume Mode). Home's keys are ringnav's and on_wm_keyup_fun's, as they were: the widget_on call goes.
 HOME_KEYUP = (0x538728, 0x0320f809, 0)
