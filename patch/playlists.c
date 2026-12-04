@@ -414,17 +414,14 @@ static int playlist_used(void *ctx, int n, char **v, char **names) {
     if (id >= 0 && id < 100) ((unsigned char *)ctx)[id] = 1;
     return 0;
 }
-int ringnav_playlist_create(void *list, const char *name) {
-    void *db = 0;
+static int pl_create(void *db, const char *name) {
     unsigned char used[100] = { 0 };
     char title[64], quoted[127], sql[512];
-    int result = -1, id = 0;
-    if (!list || pl_db(&db)) goto done;
-    if (sqlite3_exec(db, "begin immediate", 0, 0, 0)) goto done;
+    int id = 0;
     if (sqlite3_exec(db, "select id from playlist where id <= 100", playlist_used, used, 0))
-        goto rollback;
+        return -1;
     for (; id < 100 && used[id]; ++id) {}
-    if (id == 100) goto rollback;
+    if (id == 100) return -1;
     if (name && *name)
         tk_snprintf(title, sizeof title, "%s", name);
     else
@@ -441,24 +438,99 @@ int ringnav_playlist_create(void *list, const char *name) {
     /* As stock, the whole name: a cut one matching would make importPlayList file its songs
      * under -2. */
     if ((!name || strlen(name) < sizeof title) && sqlite3_exec(db, sql, ple_number, &exists, 0))
-        goto rollback;
-    if (exists) {
-        result = -2;
-        goto rollback;
-    }
+        return -1;
+    if (exists) return -2;
     tk_snprintf(sql, sizeof sql,
                 "insert into playlist values (%d,'%s','','','','','%s','','',0,0,%d,0,0,0,0,0,0);"
                 "select changes()",
                 id, quoted, quoted, id);
-    if (sqlite3_exec(db, sql, ple_changed, 0, 0) || sqlite3_exec(db, "commit", 0, 0, 0))
+    return sqlite3_exec(db, sql, ple_changed, 0, 0) ? -1 : id;
+}
+
+int ringnav_playlist_create(void *list, const char *name) {
+    void *db = 0;
+    int id = -1;
+    if (list && !pl_db(&db) && !sqlite3_exec(db, "begin immediate", 0, 0, 0)) {
+        id = pl_create(db, name);
+        if (id >= 0 && sqlite3_exec(db, "commit", 0, 0, 0)) id = -1;
+        if (id < 0) sqlite3_exec(db, "rollback", 0, 0, 0);
+    }
+    if (db) sqlite3_close(db);
+    return id;
+}
+
+static int pl_queue_track(void *db, void *r, int id, int dest) {
+    const char *path = r ? P(r, REC_PATH) : 0;
+    if (!path || I(r, REC_TYPE) != 8 || !tk_str_start_with(path, "/mnt/mmc/") || access(path, 0))
+        return 0;
+    const char *name = strrchr(path, '/') + 1;
+    const char *title = P(r, REC_TITLE);
+    const char *const fields[] = { name,
+                                   path,
+                                   P(r, REC_ALBUM),
+                                   P(r, REC_ARTIST),
+                                   P(r, REC_GENRE),
+                                   title && *title ? title : name,
+                                   P(r, 0x20), /* composer, as in the library scanner */
+                                   P(r, REC_ALBUM_ARTIST) };
+    char sql[8192];
+    unsigned n = tk_snprintf(sql, sizeof sql,
+                             "insert into playlist(id,filename,fileurl,album,songer,style,name,"
+                             "composer,albumsonger,cd_num,track,time,time_end,year,time_create,"
+                             "Initial,bitdepth,samprate) values(%d,",
+                             id);
+    for (unsigned i = 0; i < sizeof fields / sizeof *fields; ++i) {
+        if (!scan_quote(sql, sizeof sql, &n, fields[i])) return 0;
+        sql[n++] = ',';
+    }
+    if ((unsigned)tk_snprintf(sql + n, sizeof sql - n, "%d,%d,%d,%d,0,0,0,0,0);select changes()",
+                              dest, I(r, REC_TRACK), I(r, REC_CUE_START),
+                              I(r, REC_CUE_END)) >= sizeof sql - n)
+        return 0;
+    return !sqlite3_exec(db, sql, ple_changed, 0, 0);
+}
+
+/* One transaction for the header and every occurrence, in queue order. */
+void playlist_save_queue(void *queue) {
+    unsigned count = deque_size(queue);
+    if (count > PL_ADD_MAX) {
+        toast(tr("Too many songs to add"));
+        return;
+    }
+    void *db = 0;
+    int dest = -2, last = 0, ok = 0;
+    char name[64];
+    if (!count || library_scanning() || pl_db(&db)) goto done;
+    if (sqlite3_exec(db, "begin immediate", 0, 0, 0)) goto done;
+    /* A free slot implies fewer than 101 existing headers, including stock's slot 100. */
+    for (int i = 1; i <= 101 && dest == -2; ++i) {
+        tk_snprintf(name, sizeof name, "Queue %d", i);
+        dest = pl_create(db, name);
+    }
+    if (dest < 0 ||
+        sqlite3_exec(db,
+                     "select case when ifnull(max(id),100)<=2147483647 "
+                     "then max(100,ifnull(max(id),100)) end from playlist",
+                     ple_number, &last, 0) ||
+        last > 2147483647 - (int)count)
         goto rollback;
-    result = id;
+    ringnav_wdt_long();
+    for (unsigned i = 0; i < count; ++i)
+        if (!pl_queue_track(db, deque_at(queue, i), ++last, dest)) goto rollback;
+    if (sqlite3_exec(db, "commit", 0, 0, 0)) goto rollback;
+    ok = 1;
     goto done;
 rollback:
     sqlite3_exec(db, "rollback", 0, 0, 0);
 done:
     if (db) sqlite3_close(db);
-    return result;
+    if (ok) {
+        g_delete_flag = 1; /* Reload stock's list if it is still open under Now Playing. */
+        char message[128];
+        tk_snprintf(message, sizeof message, tr("Saved as %s"), name);
+        toast(message);
+    } else
+        toast(tr("Could not save playlist"));
 }
 
 /* A confirm whose second cell says verb, under a theme that dresses it the tray (a row action's:

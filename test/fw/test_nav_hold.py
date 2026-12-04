@@ -4,6 +4,7 @@ a place, a listen and the state record (resume, library_lists.c's Most Played, s
 limit, watchdog and q2-state)."""
 import ctypes as C
 import re
+import sqlite3
 import struct
 
 import pytest
@@ -15,7 +16,8 @@ from test_nav_display_library import Ple  # playlists.c's editor state
 from test_navigation import directory
 from test_coverflow import PLAYLISTS, Cf  # coverflow.c's state, and its scope for the playlists' covers
 from test_e2e_library import QA  # queue_menu.c's actions by name
-from test_playlist_repair import Repair  # playlist_repair.c's state
+from test_playlist_art import real_sqlite
+from test_playlist_repair import PLAYLIST, Repair  # playlist_repair.c's state
 
 W_X, W_PARENT, W_EMITTER = O['W_X'], O['W_PARENT'], O['W_EMITTER']
 EMIT_TYPE, EMIT_PENDING_REMOVE, EMIT_NEXT = O['EMIT_TYPE'], O['EMIT_PENDING_REMOVE'], O['EMIT_NEXT']
@@ -1635,8 +1637,8 @@ def song(recs, n, **kw):
                 artist=kw.pop('artist', 'The Beatles'), **kw)
 
 
-PLAYING_ROWS = ['Play Next', 'Add to Queue', 'View Queue', 'Add to Favourites', 'Add to Playlist', 'Go to Album',
-                'Go to Artist', 'Shuffle', 'Repeat', 'Group by: Album']
+PLAYING_ROWS = ['Play Next', 'Add to Queue', 'View Queue', 'Save Queue as Playlist', 'Add to Favourites',
+                'Add to Playlist', 'Go to Album', 'Go to Artist', 'Shuffle', 'Repeat', 'Group by: Album']
 
 
 def test_holding_play_on_now_playing_opens_its_menu(hold, recs, ui, st):
@@ -1654,7 +1656,7 @@ def test_now_playings_menu_offers_its_folder_rating_and_more(hold, recs, ui, st)
     st('np_win', C.c_void_p).value = hold.page
     ui.nodes[ui.child(hold.page, 'image')].name = 'img_more'
     hold.hold()
-    assert hold.menu() == PLAYING_ROWS[:7] + ['Go to Folder'] + PLAYING_ROWS[7:] + ['Rate', 'More…']
+    assert hold.menu() == PLAYING_ROWS[:8] + ['Go to Folder'] + PLAYING_ROWS[8:] + ['Rate', 'More…']
 
 
 def test_a_favourite_reads_remove_and_its_rating_full(hold, recs, ui, st):
@@ -1783,6 +1785,44 @@ def test_view_queue_opens_stocks_queue_in_order(hold, recs, ui):
     hold.menu()
     hold.pick('View Queue')
     assert ui.went[-1] == 'playerqueue_page'
+
+
+@pytest.mark.parametrize('failure', ['', 'missing track', 'insert error', 'queue changed'])
+def test_save_queue_as_playlist(hold, recs, fw, ui, tmp_path, failure):
+    path = tmp_path / 'database.db'
+    first, second = "/mnt/mmc/It's here.flac", '/mnt/mmc/Cue.flac'
+    with sqlite3.connect(path) as db:
+        db.execute(PLAYLIST)
+        db.execute("insert into playlist(id, filename, cd_num) values(3, 'Queue 1', 3)")
+        if failure == 'insert error':
+            db.execute("create trigger fail before insert on playlist when new.time=120 "
+                       "begin select raise(abort, 'write failed'); end;")
+    real_sqlite(fw, path)
+    hold.card.files[first] = b''
+    if failure != 'missing track':
+        hold.card.files[second] = b''
+    a, b = recs(path=first, title="It's here"), recs(path=second, cue=120, end=155, track=2)
+    hold.now_playing([a, b, a])
+    hold.hold()
+    hold.menu()
+    if failure == 'queue changed':
+        hold.deques[hold.queue][2] = b
+    hold.pick('Save Queue as Playlist')
+    assert fw.var('g_delete_flag', C.c_ubyte).value == (0 if failure else 1)
+
+    with sqlite3.connect(path) as db:
+        assert db.execute('select filename from playlist where id=3').fetchone() == ('Queue 1',)
+        saved = db.execute('select fileurl, name, track, time, time_end from playlist '
+                           'where cd_num=0 and id>100 order by id').fetchall()
+        if failure:
+            assert db.execute('select count(*) from playlist').fetchone() == (1,)
+            assert ui.toasts == ['Queue unchanged' if failure == 'queue changed' else 'Could not save playlist']
+        else:
+            assert db.execute('select filename from playlist where id=0').fetchone() == ('Queue 2',)
+            assert saved == [(first, "It's here", 0, 0, 0), (second, 'Cue.flac', 2, 120, 155),
+                             (first, "It's here", 0, 0, 0)]
+            assert ui.toasts == ['Saved as Queue 2']
+            assert hold.deques[hold.queue] == [a, b, a]
 
 
 def test_add_to_queue_appends_the_song(hold, recs, ui):

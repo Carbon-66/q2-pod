@@ -808,6 +808,7 @@ int search_rows(widget_t *win, widget_t *view); /* library_lists.c: Search's tab
  * committed on its own for each song, and reads a folder file's tags first. ponytail: the
  * editor's number, to tune on a Q2. */
 #define PL_ADD_MAX 500
+void playlist_save_queue(void *queue);
 int qm_playlist_gone(void *ctx, event_t *event);
 int qm_playlist_pick(void *ctx, event_t *event);
 int ple_key(unsigned key, int phase);

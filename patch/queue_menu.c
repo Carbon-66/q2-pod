@@ -58,7 +58,8 @@ enum {
     QA_NEW_PLAYLIST,
     QA_EDIT_PLAYLISTS,
     QA_REPAIR_PLAYLIST,
-    QA_SORT
+    QA_SORT,
+    QA_SAVE_QUEUE
 };
 #define QM_SORTS 4 /* qm_choice: the held row's list's orders, after the play modes */
 
@@ -411,6 +412,8 @@ static int qm_run(const void *unused) {
         qm.qm_choice = 0;
     } else if (r && a == QA_CHAPTERS) {
         chapters_open(r);
+    } else if (r && a == QA_SAVE_QUEUE) {
+        playlist_save_queue(qm.qm_queue);
     } else if (r && a == QA_QUEUE) {
         /* A shuffle's play order is not the list's: ours (Up Next). A Play Next stock's Shuffle was
          * holding (ringnav_shuffle) goes first in it, as advanced play has no forced pick. */
@@ -709,6 +712,7 @@ static int qm_open(const void *unused) {
     if (qm.qm_kind == QM_PLAYING) {
         if (chapter_file(r)) acts[n++] = QA_CHAPTERS;
         acts[n++] = QA_QUEUE;
+        acts[n++] = QA_SAVE_QUEUE;
     }
     if (!song) acts[n++] = QA_SHUFFLE;
     if (song) acts[n++] = checkFavExist(r) ? QA_UNFAV : QA_FAV;
@@ -774,7 +778,8 @@ static int qm_open(const void *unused) {
                                         N_("New Playlist"),
                                         N_("Select Playlists…"),
                                         N_("Repair Playlist"),
-                                        0 };
+                                        0,
+                                        N_("Save Queue as Playlist") };
     char rated[128];
     /* stock sortselect row styles */
     int painted = own_hold(), pitch = painted ? theme()->page_row : QM_ROW;
