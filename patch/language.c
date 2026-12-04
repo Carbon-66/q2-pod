@@ -17,7 +17,6 @@
 #define LANG_FONT LANG_DATA "/q2-font.ttf" /* script.c's GLYPH_FONT, a pack's lang/font.ttf */
 #define LANG_FONT_BYTES (4u << 20)
 #define LANG_CJK LANG_DATA "/q2-cjk.ttf" /* script.c's CJK_FONT, a pack's lang/cjk.ttf */
-#define LANG_CJK_BYTES (16 << 20)        /* script.c's CJK_FONT_BYTES; signed, as size is */
 #define CJK_BUF (64u << 10)              /* the copy's piece: the file is never whole in RAM */
 #define CJK_HEAD                                                                                   \
     (12 + 16 * 64) /* the sfnt header and up to 64 table records, the identity check's */
@@ -396,7 +395,7 @@ static long cjk_head(const char *path, unsigned char *head, unsigned *n) {
 
 /* The first lang folder's lang/cjk.ttf (script.c's CJK_FONT, for the characters the default face
  * lacks), copied to LANG_CJK. Nothing is written when the card has none (the copy is the Q2's), its
- * file is past LANG_CJK_BYTES or its header is no TrueType font's with every table inside the file
+ * file is past CJK_FONT_BYTES or its header is no TrueType font's with every table inside the file
  * (sfnt_head), when the copy has the card's size and sfnt header and table directory (a directory
  * holds each table's checksum), or when the copy would leave less than CJK_ROOM_MB free on
  * /mnt/data. Otherwise the card's file is streamed in CJK_BUF pieces to a .tmp, synced, checked
@@ -412,7 +411,7 @@ static void cjk_sync(void) {
     unlink(tmp); /* one a power loss left: before the room check, and with no card file too */
     lang_apps(file_in, &f);
     long size = *f.file ? cjk_head(f.file, card, &na) : -1;
-    if (size < 0 || size > LANG_CJK_BYTES || !sfnt_head(card, na, (unsigned)size)) return;
+    if (size < 0 || size > CJK_FONT_BYTES || !sfnt_head(card, na, (unsigned)size)) return;
     if (cjk_head(LANG_CJK, copy, &nb) == size && na == nb && !memcmp(card, copy, na)) return;
     if (!card_room(LANG_DATA, (unsigned)((size + (1 << 20) - 1) >> 20) + CJK_ROOM_MB, 0)) return;
     void *in = fopen(f.file, "rb"), *out = in ? fopen(tmp, "wb") : 0;

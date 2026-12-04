@@ -1139,6 +1139,25 @@ def test_a_cjk_font_copied_after_a_miss_is_read_at_the_next_character(fw, lang):
     assert got == [('default', 0x4e2d, 20)] * 2 + [('cjk', 0x4e2d, 20)] * 2 and made == [b'q2-cjk']
 
 
+def test_a_copy_put_in_place_while_the_miss_reads_is_read_at_the_next_character(fw, lang):
+    """cjk_font takes cjk_gen before map_font: a copy cjk_sync renames in and counts while the miss looks is read next."""
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, *_) = cjk_font_in_use(fw, lang, copy=False)
+    maps, gen = Maps(fw, lang.files), C.c_uint.in_dll(fw.lib, 'cjk_gen')
+
+    def copied_meanwhile(path, *a):
+        if CJK_COPY in lang.files:
+            return maps.open(path, *a)
+        lang.files[CJK_COPY] = sfnt()
+        gen.value += 1
+        return -1
+    fw.mock('fw_open', copied_meanwhile)
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
+    assert got == [('default', 0x4e2d, 20), ('cjk', 0x4e2d, 20)] and made == [b'q2-cjk']
+
+
 def test_the_cjk_font_is_mapped_at_the_length_of_the_file_it_opened(fw, lang):
     """A shorter copy renamed over the name just before the open is mapped at its own length, never the old one's."""
     statfs_free(fw, 64 * MB)

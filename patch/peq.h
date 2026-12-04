@@ -405,6 +405,7 @@ int sfnt_whole(const unsigned char *b, unsigned n);             /* script.c */
 int sfnt_head(const unsigned char *b, unsigned h, unsigned n);  /* script.c: sfnt_whole's first */
 int sfnt_file(const char *path);  /* script.c: the file maps and sfnt_whole takes it */
 extern volatile unsigned cjk_gen; /* script.c: one up each q2-cjk.ttf language.c puts in place */
+#define CJK_FONT_BYTES (16 << 20) /* q2-cjk.ttf's most, mapped or copied; a pack's is ~9 MB */
 int visual(widget_t *s, int n, int *c, int *frac);
 int thumb(const char *src, const char *dst, int w, int h);
 int thumb_within(const char *src, const char *dst, int w, int h, unsigned *left);

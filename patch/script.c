@@ -69,16 +69,16 @@ static struct {
 
 #define BE16(p) ((unsigned)(p)[0] << 8 | (p)[1])
 #define BE32(p) ((unsigned)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3])
-/* 1 iff the have bytes at b are an sfnt header of version 0x10000 or true and its whole directory,
+/* 1 iff the h bytes at b are an sfnt header of version 0x10000 or true and its whole directory,
  * every table inside a file of n bytes: sfnt_whole's first checks, which language.c makes on a card
  * file's header before it copies the file. */
-int sfnt_head(const unsigned char *b, unsigned have, unsigned n) {
+int sfnt_head(const unsigned char *b, unsigned h, unsigned n) {
     unsigned v, t, i;
-    if (have < 12) return 0;
+    if (h < 12) return 0;
     v = BE32(b);
     if (v != 0x10000 && v != 0x74727565) return 0;
     t = BE16(b + 4);
-    if (12 + 16 * t > have) return 0;
+    if (12 + 16 * t > h) return 0;
     for (i = 0; i < t; ++i) {
         const unsigned char *r = b + 12 + 16 * i;
         unsigned off = BE32(r + 8), len = BE32(r + 12);
@@ -198,7 +198,6 @@ static int cjk_dropped(unsigned c) {
  * language.c puts in place (cjk_gen). Mapped, it stays mapped for the run, as stb keeps the bytes
  * it reads. */
 #define CJK_FONT PEQ_ROOT "/mnt/data/q2-cjk.ttf"
-#define CJK_FONT_BYTES (16 << 20) /* the pack's is about 9 MB: a file past this is no cjk.ttf */
 /* path mapped read-only (MAP_PRIVATE), its size in *n; 0 when it can't be opened or mapped, or is
  * empty or past CJK_FONT_BYTES. The size is the open file's, so a copy renamed over path meanwhile
  * can't leave a map longer than its file. The mapping outlives the descriptor, closed here. */
@@ -238,10 +237,8 @@ static font_t *cjk_font(void) {
         unsigned n = 0;
         void *p = map_font(CJK_FONT, &n);
         cjk.tried = gen;
-        if (p && sfnt_whole(p, n))
-            cjk.font = font_stb_create("q2-cjk", p);
-        else if (p)
-            munmap(p, n);
+        if (p && sfnt_whole(p, n)) cjk.font = font_stb_create("q2-cjk", p);
+        if (p && !cjk.font) munmap(p, n); /* refused, by sfnt_whole or stb */
     }
     return cjk.font;
 }
