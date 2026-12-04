@@ -620,8 +620,10 @@ KEYLOCK_LIT = (0x4f2db8, 0x10400010, 0x10000010)
 # the newer's strings, and the newer's freed them again (#303). Each close takes the name its check asked for, the addiu's
 # immediate (docs/internals.md#queue-menu). ponytail: only this handler opens an artist page over another (qm_goto's rows are
 # left out while one is open); a new opener must close the old page first, or the page's init wants the guard.
-# The names' addresses ("artistinfo_page", "albuminfo_page") give the words their low halves, so a rebase carries them.
-MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x78b6b4 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x77dd1c & 0xffff))
+# Each name is the tail of the path stock's word forms ("localmusic/" is 11 bytes), from the same register: since V1.39
+# the check's own "artistinfo_page" is out of an immediate's reach of the $s1 the open after it needs. The tails'
+# addresses give the words their low halves, so a rebase carries them.
+MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x780ce3 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x780cc7 & 0xffff))
 # on_wm_idle_status, stock's idle callback (every UI pass), calls player_mainscheduling (jalr $t9), whose
 # mclAutoChange asks hciplayer for its status and waits for the answer: 40 to 125 round trips a second.
 # The call goes through ringnav_mainscheduling (ui_loop.c), which paces it (docs/internals.md#battery).
