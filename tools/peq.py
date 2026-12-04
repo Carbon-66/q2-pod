@@ -76,10 +76,10 @@ FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
 EXIT_HOLD = (0x422734, 0x3c040089, 'exit_hold')  # lui $a0, 0x89
 # A preload the song outran doesn't publish its stale context (peq_player.c, docs/internals.md#a-preload-too-late):
 # the thread's store of 2, the three failure stores of -1, moved to the failure exit, and the cold path's clear.
-PRELOAD_PUBLISH = (0x42bb78, 0xac442228, 'preload_publish')  # sw $a0, 0x1de8($v0)
+PRELOAD_PUBLISH = (0x42bb78, 0xac442228, 'preload_publish')  # sw $a0, 0x2228($v0)
 PRELOAD_FAILED = (0x42bc04, 0x00001025, 'preload_failed')    # move $v0, $zero
-PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac432228, 0), (0x42bc4c, 0xac432228, 0), (0x42bc74, 0xac432228, 0))  # sw $v1, 0x1de8($v0)
-COLD_CLEAR = (0x421a9c, 0xac602228, 'cold_clear')            # sw $zero, 0x1de8($v1)
+PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac432228, 0), (0x42bc4c, 0xac432228, 0), (0x42bc74, 0xac432228, 0))  # sw $v1, 0x2228($v0)
+COLD_CLEAR = (0x421a9c, 0xac602228, 'cold_clear')            # sw $zero, 0x2228($v1)
 # mcl-closegapless and the direct stop while the thread runs: 1 becomes 3, so what it was opening isn't played.
 PRELOAD_CLOSE = ((0x42c2c4, 0x24030002, 'preload_close'), (0x42c9f4, 0x24030002, 'preload_stop'))  # li $v1, 2
 # A FLAC seek keeps the file's end (peq_player.c, docs/internals.md#a-flac-seek-near-the-end): the decoder's seek

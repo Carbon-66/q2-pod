@@ -1539,20 +1539,20 @@ int preload_failed(void) {
 __asm__(".set push\n.set noreorder\n.set noat\n"
         /* From 0x42bb78: $v0 0xb10000, $v1 the thread's 0xb271d0, $a0 2, its saved registers restored. */
         ".globl preload_publish\npreload_publish:\nli $a2, 1\n"
-        "1:\nll $a1, 0x1de8($v0)\nbne $a1, $a2, 2f\nmove $a1, $a0\nsc $a1, 0x1de8($v0)\nbeqz $a1, 1b\nnop\n"
+        "1:\nll $a1, %lo(0xb12228)($v0)\nbne $a1, $a2, 2f\nmove $a1, $a0\nsc $a1, %lo(0xb12228)($v0)\nbeqz $a1, 1b\nnop\n"
         "j 0x42bb7c\nnop\n"
         "2:\njal preload_stale\nnop\nlw $ra, 0x65c($sp)\njr $ra\naddiu $sp, $sp, 0x660\n"
         /* From 0x421a9c, in the main loop, between stock's uses of $v0 and $v1: touches only $t8, $t9. */
         ".globl cold_clear\ncold_clear:\n"
-        "1:\nll $t8, 0x1de8($v1)\naddiu $t8, $t8, -1\nins $t8, $zero, 1, 1\nli $t9, 3\nmovn $t9, $zero, $t8\n"
-        "sc $t9, 0x1de8($v1)\nbeqz $t9, 1b\nnop\njr $ra\nnop\n"
+        "1:\nll $t8, %lo(0xb12228)($v1)\naddiu $t8, $t8, -1\nins $t8, $zero, 1, 1\nli $t9, 3\nmovn $t9, $zero, $t8\n"
+        "sc $t9, %lo(0xb12228)($v1)\nbeqz $t9, 1b\nnop\njr $ra\nnop\n"
         /* mcl-closegapless and the direct stop, from the stock li $v1, 2 before their read of the word ($v0 0xb10000):
          * a running thread is stale now, so 1 becomes 3. $a0 is the value stock's next instruction tests, not 2 for a 1. */
         ".globl preload_close\npreload_close:\nli $v1, 2\n"
-        "1:\nll $a0, 0x1de8($v0)\nli $at, 1\nbne $a0, $at, 2f\nli $at, 3\nsc $at, 0x1de8($v0)\nbeqz $at, 1b\nnop\n"
+        "1:\nll $a0, %lo(0xb12228)($v0)\nli $at, 1\nbne $a0, $at, 2f\nli $at, 3\nsc $at, %lo(0xb12228)($v0)\nbeqz $at, 1b\nnop\n"
         "2:\nj 0x42c2cc\nnop\n"
         ".globl preload_stop\npreload_stop:\nli $v1, 2\n"
-        "1:\nll $a0, 0x1de8($v0)\nli $at, 1\nbne $a0, $at, 2f\nli $at, 3\nsc $at, 0x1de8($v0)\nbeqz $at, 1b\nnop\n"
+        "1:\nll $a0, %lo(0xb12228)($v0)\nli $at, 1\nbne $a0, $at, 2f\nli $at, 3\nsc $at, %lo(0xb12228)($v0)\nbeqz $at, 1b\nnop\n"
         "2:\nj 0x42c9fc\nnop\n.set pop\n");
 /* clang-format on */
 
