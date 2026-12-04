@@ -7,7 +7,7 @@ import struct
 import pytest
 
 from conftest import Config, Files, O, libc
-from test_nav_display_library import Rows, Ui, default_layout, geometry, stand_in, theme_of  # noqa: F401  the last three are fixtures
+from test_nav_display_library import Rows, Ui, theme_of, default_layout, geometry, stand_in  # noqa: F401  the last three are fixtures
 from test_language import COPY, lang, lines  # noqa: F401  lang is a fixture
 
 

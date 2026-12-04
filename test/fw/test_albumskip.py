@@ -334,7 +334,8 @@ def test_a_grids_album_with_no_album_artist_is_asked_by_the_pages_artist(q2):
 @pytest.mark.parametrize('split, tag, want', [('1', 'Beta; Guest', b'Beta'), ('0', 'Beta; Guest', b'Beta; Guest'),
                                               ('1', 'Beta feat. Guest', b'Beta')])
 def test_a_grids_album_tagged_with_several_artists_is_asked_by_the_pages_only_split(q2, split, tag, want):
-    """Off, as when the switch was turned off since: the tag is one name, and the page's finds no song of it."""
+    """On, a tag naming several artists (with a separator or a feat. word) is asked by the page's name; off, as when
+    the switch was turned off since, the tag is one name, and the page's finds no song of it."""
     q = q2(*music_card(), config={'ALBUMSKIP': '1', 'SPLITARTISTS': split})
     q.update()
     grid(q, 'Beta', 'First')
@@ -443,7 +444,7 @@ def test_view_queue_closed_is_given_no_row_count(q2):
     assert opened(q) == ['Dusk', 'Other'] and not q.fw.calls('table_client_set_rows')
 
 
-def test_view_queue_s_rows_are_found_inside_its_table_view(q2):
+def test_view_queue_s_rows_are_found_by_a_deep_lookup(q2):
     """The page's table_client is found by a deep (recursive) lookup, not a direct child of the page; no table_view is modelled."""
     q = first_album(q2, 'Dusk')
     page, table, rows = q.widget(0, 'window'), q.widget(0, 'table_client'), []
