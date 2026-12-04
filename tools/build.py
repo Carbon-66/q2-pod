@@ -1341,12 +1341,12 @@ def cjk_codec_chars():
     return chars
 
 def string_chars(data):
-    """The characters of a strings/*.bin's keys and texts, in relabel's layout: a u16 0, a u16 pair count, then a u32
+    """The code points of a strings/*.bin's keys and texts, in relabel's layout: a u16 0, a u16 pair count, then a u32
     offset to each key and text, each a NUL-terminated UTF-8 string."""
     count = struct.unpack_from('<H', data, 2)[0]
     chars = set()
     for at in struct.unpack_from(f'<{2 * count}I', data, 4):
-        chars.update(data[at:data.index(b'\0', at)].decode('utf-8'))
+        chars.update(map(ord, data[at:data.index(b'\0', at)].decode('utf-8')))
     return chars
 
 def cjk_keep(strings):

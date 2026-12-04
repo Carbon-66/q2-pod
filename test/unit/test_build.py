@@ -1305,7 +1305,7 @@ def strings_table(*pairs):
 
 
 def test_string_chars_reads_each_key_and_text_of_a_table():
-    assert build.string_chars(strings_table(('History_record', '历史记录'), ('a', 'é'))) == set('History_record历史记录aé')
+    assert build.string_chars(strings_table(('History_record', '历史记录'), ('a', 'é'))) == set(map(ord, 'History_record历史记录aé'))
 
 
 def test_cjk_codec_chars_are_the_codecs_characters_in_their_byte_ranges():
@@ -1318,7 +1318,7 @@ def test_cjk_codec_chars_are_the_codecs_characters_in_their_byte_ranges():
 def test_cjk_keep_follows_cjk_keep(monkeypatch, keep, kept):
     monkeypatch.setattr(build, 'CJK_KEEP', keep)
     rare = '\U00020000'  # a block character no codec or string has: dropped unless full
-    keeps = build.cjk_keep({'A'})
+    keeps = build.cjk_keep({ord('A')})
     assert keeps(ord('A')) and keeps(ord('é')) and keeps(0x2116) == 1 and (keeps(ord('中')) == ('中' in kept))
     assert keeps(0x10000) and (keeps(ord(rare)) == (keep == 'full'))
 
@@ -1369,8 +1369,8 @@ def test_cjk_fonts_cuts_default_and_packs_every_block_character_with_the_drop_bi
     def cmap(data):
         return set(TTFont(io.BytesIO(data)).getBestCmap())
     font = cjk_test_font([0x41, 0x4e00, 0x4e02, 0x3042, 0x20000])
-    cut, pack, macro = build.cjk_fonts(font, {'A', '一'})  # stock's own characters: kept whatever the codecs say
-    assert cmap(cut) == {0x41, 0x4e00, 0x3042}  # あ is JIS X 0208's, so the common cut keeps it; 丂 and U+20000 go
+    cut, pack, macro = build.cjk_fonts(font, build.string_chars(strings_table(('A', '丂'))))  # stock's own: kept, codecs or not
+    assert cmap(cut) == {0x41, 0x4e00, 0x3042, 0x4e02}  # 一 and あ are in the codecs, 丂 in stock's strings; U+20000 goes
     assert cmap(pack) == {0x4e00, 0x4e02, 0x3042, 0x20000}  # cjk.ttf: every block character, the same glyphs
     assert macro.startswith('#define CJK_DROPPED {') and macro.endswith('}')
     assert build.font_names(cut) == build.font_names(pack) == build.font_names(font)
