@@ -165,13 +165,18 @@ static struct {
     int boots, boot[APPS_MAX]; /* the takeover apps' slots by name (addon_takeovers) */
 } ap __attribute__((section(".scratch")));
 
-/* An id goes into shell commands: lowercase letters, digits and '-' only. */
+/* An id goes into shell commands: lowercase letters, digits and '-' only. None of the firmware's
+ * own card folders is an app's: stock saves a song's lyrics in .downpic under a name the song's
+ * title picks, so a file there called q2app, run or q2-downpic is a title's, not an app's. */
 int valid_id(const char *s) {
+    static const char *const reserved[] = { CARD_RESERVED };
     unsigned k = 0;
     for (; s[k]; ++k)
         if (k + 1 >= APP_ID ||
             !((s[k] >= 'a' && s[k] <= 'z') || (s[k] >= '0' && s[k] <= '9') || s[k] == '-'))
             return 0;
+    for (unsigned i = 0; i < sizeof reserved / sizeof *reserved; ++i)
+        if (!strcmp(s, reserved[i])) return 0;
     return k > 0;
 }
 

@@ -10,6 +10,7 @@
   - Library: with **Artists** set to **Album Artist**, **Go to Artist**, and the artist's row on Now Playing's ⋯ page, open the song's album artist, as the Artists list groups it (#702). A song with no album artist tag opens its artist as before.
   - Power: **Auto-shutdown**, under **Power → Standby**, adds **15min**, **20min**, **25min**, **30min**, **45min** and **1h** after stock's **1min** to **10min**.
   - Languages: the rarer Chinese, Japanese and Korean characters, those outside the common sets, draw once a language pack is installed. Until then they show as blanks, and so do some of the characters that the pinyin keyboard shows.
+  - Card apps: the Q2's own card folders (`.q2`, `.tidal`, `.coverflow`, `.downpic`, `.photos`, `.sldp`) are never read as a card app, whatever files they hold.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.
