@@ -97,12 +97,17 @@
 
 </details>
 
-## Install
+## Installing & Updating
 
+### Installing
 1. **Download** `update.tar` from the [latest release][release].
 2. **Plug the Q2 into your computer** with the USB-C cable. The card shows up as a drive.
 3. **Copy** `update.tar` to the root of the card (not inside a folder), then eject and unplug.
 4. **Update:** open **System settings → System Update → TF card update**. Leave the card in until the Q2 restarts.
+
+### Updating
+- **Over Wi-Fi:** **System settings → System Update → Network update**.
+- **By hand:** repeat the [install steps](#install) with the newest release.
 
 ## Controls
 
@@ -120,8 +125,7 @@ The [user guide][guide] covers every control, EQ, Cover Flow and more tips.
 
 ## Updating
 
-- **Over Wi-Fi:** **System settings → System Update → Network update**.
-- **By hand:** repeat the [install steps](#install) with the newest release.
+
 
 <details>
 <summary><h2>Apps</h2></summary>
