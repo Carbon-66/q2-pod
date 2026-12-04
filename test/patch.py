@@ -12066,6 +12066,15 @@ for patched in (True,False):
     started=b.call(address=syms['btinput_thread_run'],args=(b.string('/dev/input/event4'),0x1234,0,0),gap=0)
     assert [c[0] for c in b.calls if c[0] in ('open@GLIBC_2.0','tk_thread_create')]==([] if patched else ['open@GLIBC_2.0','tk_thread_create']) and (not started or not patched)
 passed()
+# AT commands on a USB serial adapter are not read (build.py HOST_UART): stock V1.39's home_page_init adds a 200 ms timer
+# that polls /dev/ttyUSB0 and lets its commands switch outputs and pair Bluetooth. home_page_init's own code, from the
+# timer's argument setup to the call's delay slot: stock adds on_wm_timer_uartpoll, patched no timer is added.
+from build import HOST_UART
+for patched in (True,False):
+    c=Machine(patched); c.u.reg_write(UC_MIPS_REG_SP,0x7000f000); c.word(0x7000f000+0x10,GP)
+    c.u.emu_start(HOST_UART[0]-0x10,HOST_UART[0]+8,count=20)
+    assert [x[1:] for x in c.calls if x[0]=='timer_add']==([] if patched else [(syms['on_wm_timer_uartpoll'],0,200)]),patched
+passed()
 # What stock's own key-up handlers do with a key ringnav lets through, on the pages and dialogs Q2 Pod keeps: stop it,
 # or pass it on to on_wm_keyup_fun (stock's volume, screen off and track keys), and the stock function that acts on it.
 # V1.34 changed two things here, in functions that hold no patch site: the toast and the confirm stop the wheel and

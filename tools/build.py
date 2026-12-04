@@ -823,6 +823,10 @@ DROP_CACHES = ((0x5207b0, 0x3c1c0052, 0x03e00008), (0x5207b4, 0x279cf970, 0x0000
 # that has the sound, so each press would act twice. btinput_thread_run returns NULL on entry, as DROP_CACHES' thread
 # does, which its caller (0x639760) takes as no such device: the thread never starts.
 BT_INPUT = ((0x63d2d0, 0x3c1c0040, 0x03e00008), (0x63d2d4, 0x279c2e50, 0x00001025))
+# Stock V1.39's home_page_init adds a 200 ms timer (on_wm_timer_uartpoll) whose host_uart_poll opens /dev/ttyUSB0 when a
+# USB serial adapter is there and acts on its AT commands: outputs, Bluetooth connect and pair, a yes to every pairing code
+# (bt_auto_pair), volume, power, Wi-Fi. Each would change what Q2 Pod's own systems set, so the timer_add call goes.
+HOST_UART = (0x5389c0, 0x0320f809, 0)
 # Two threads started at boot polled a start flag with usleep(10000) for the life of the player: Baidu
 # Pan's (baidu_pthread_playurl) and Tidal's URL worker (after tidalGetFavoritesIdsThd). Each poll call
 # (jalr $25) becomes jal to its payload function (tidal.c), which parks the thread: Tidal's wakes once
@@ -2441,6 +2445,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
         patch_word(patched, address, old, new, 'keep the page cache')
     for address, old, new in BT_INPUT:
         patch_word(patched, address, old, new, "a headset's keys are read once, by the headset worker")
+    patch_word(patched, *HOST_UART, 'AT commands on a USB serial adapter are not read')
     for address, name in STREAM_POLL_CALLS:
         patch_word(patched, address, 0x0320f809, jal(ps[name]), 'stream threads park while idle')
     patch_word(patched, STANDBY_UMOUNT, 0x0320f809, jal(ps['ringnav_standby_umount']),
