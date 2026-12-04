@@ -280,9 +280,9 @@ static int refused(void) {
  * its half, posted as SyncLink's keys are (ringnav_post_key, which Buttons Lock passes), by the
  * codes demo dispatches; the wheel's ticks (wheel_remote); a finger queued as the touch thread
  * queues one (tslib_run: type, x, y and the pressed byte at +0x24), in the panel's portrait
- * coordinates, the upright view's x its y and 319 less its y its x; wake as a USB cable's
- * (awake_screen: no lock window, no click), the screen's timers started again. -1 not one of them,
- * else as run. */
+ * coordinates, the upright view's x its y and 319 less its y its x; wake as a USB cable's with the
+ * lock screen off (awake_screen: no lock window, no click), the screen's timers started again. -1
+ * not one of them, else as run. */
 static const char *input(const char *l, const char *arg) {
     static const char *const names[] = { "centre", "return", "play", "next", "prev" };
     static const int codes[] = { KEY_CENTER, KEY_RETURN, KEY_PLAY, KEY_FWD_BTN, KEY_BACK_BTN };
