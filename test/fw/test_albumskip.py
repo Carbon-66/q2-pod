@@ -271,9 +271,9 @@ def test_a_scan_ends_the_order_as_ids_move(q2, what):
     assert opened(q) == ['Dusk'] and q.status == STOPPED
 
 
-def grid(q, artist, album, aa=0, unknown=0):
+def grid(q, artist, album, aa=0, unknown=0, where=None):
     """An artist's grid, as its page leaves it: stock's rows, a name each, the artist's order, All Songs last; then the
-    album's row picked and its songs on show (class 0xff11)."""
+    album's row picked and its songs on show (class 0xff11). where: the rows' match, when it isn't their own tag."""
     fw, field = q.fw, 'albumsonger' if aa else 'songer'
     who = lambda p: "''" if not p else "'" + C.string_at(p).decode() + "'"
 
@@ -288,8 +288,8 @@ def grid(q, artist, album, aa=0, unknown=0):
     fw.var('fw_ctx_g_artist_type', C.c_int).value = aa
     info = q.classinfo()
     info[0xa] = unknown
-    rows = q.library.db.execute(f"select id, album, {field}, fileurl from songtable where {field}=? and album<>'' "
-                                "group by album collate nocase order by album", (artist,)).fetchall()
+    rows = q.library.db.execute(f"select id, album, {field}, fileurl from songtable where {where or field}=? and "
+                                "album<>'' group by album collate nocase order by album", (artist,)).fetchall()
     q.deques[q.showlist][:] = [q.memory.record(kind=4, id_=i, album=a, artist=s, path=p) for i, a, s, p in rows] + \
         [q.memory.record(kind=4, id_=-2, album='All Songs', artist=artist)]
     (r,) = [r for r in q.rows() if text_of(r, 'album') == album]
@@ -344,6 +344,31 @@ def test_a_grids_album_tagged_with_several_artists_is_asked_by_the_pages_only_sp
     q.fw.mock('getMusicByAlbumAndSonger', songs)
     q.play_for(SONG)
     assert asked == [want]
+
+
+def test_a_grids_album_with_no_album_artist_tag_goes_on_by_the_pages_artist(q2):
+    """Album Artist's grid lists an album with none under its artist, its row's tag empty: the artist page's own name,
+    from its classinfo, is who the next album is asked by."""
+    q = start(q2)
+    q.library.db.execute("update songtable set albumsonger='' where songer='Beta'")
+    C.memmove(C.addressof(q.classinfo()) + 0x10d, b'Beta\0', 5)  # the artist page's name, as stock keeps it
+    grid(q, 'Beta', 'First', 1, where="ifnull(nullif(albumsonger,''),songer)")
+    q.pick('Other', GRID_SONGS)
+    q.play_for(SONG)
+    assert opened(q) == ['Other', 'Fall']
+
+
+def test_a_grids_album_crediting_a_featured_guest_is_asked_by_the_pages_name(q2):
+    """Split Artists splits an artist's tag at feat. too."""
+    q = q2(*music_card(), config={'ALBUMSKIP': '1', 'SPLITARTISTS': '1'})
+    q.update()
+    grid(q, 'Beta', 'First')
+    q.pick('Other', GRID_SONGS)
+    q.library.db.execute("update songtable set songer='Beta feat. Guest' where album='Second'")
+    asked = []
+    q.fw.mock('getMusicByAlbumAndSonger', lambda name, by, every, *_: asked.append(C.string_at(by)) or 0)
+    q.play_for(SONG)
+    assert asked == [b'Beta']
 
 
 def test_the_unknown_artists_grid_asks_for_no_artist(q2):
@@ -422,6 +447,32 @@ def test_view_queue_open_takes_the_new_albums_row_count(q2):
     q.fw.mock('table_client_set_rows', lambda w, n, *_: rows.append((w, n)) or 0)
     q.play_for(SONG)
     assert opened(q) == ['Dusk', 'Other'] and rows == [(table, 1)]
+
+
+def test_view_queue_closed_is_given_no_row_count(q2):
+    q = first_album(q2, 'Dusk')
+    q.play_for(SONG)
+    assert opened(q) == ['Dusk', 'Other'] and not q.fw.calls('table_client_set_rows')
+
+
+def test_view_queue_s_rows_are_found_inside_its_table_view(q2):
+    """Its table_client is the child of a table_view, as a list's is, not of the page."""
+    q = first_album(q2, 'Dusk')
+    page, table, rows = q.widget(0, 'window'), q.widget(0, 'table_client'), []
+    q.fw.mock('widget_lookup', lambda w, name, deep, *_: page if C.string_at(name) == b'playerqueue_page' else
+              table if w == page and deep and C.string_at(name) == b'table_client' else 0)
+    q.fw.mock('table_client_set_rows', lambda w, n, *_: rows.append((w, n)) or 0)
+    q.play_for(SONG)
+    assert opened(q) == ['Dusk', 'Other'] and rows == [(table, 1)]
+
+
+def test_cover_flow_over_search_goes_on_through_its_covers(q2, cf_fields):
+    """An artist opened from Search's results, its covers on top: they are Cover Flow's own list, so an order."""
+    q = start(q2)
+    q.fw.mock('widget_lookup', lambda w, name, *_: 8 if C.string_at(name) == b'search_dialog' else 0)
+    cover_flow(q, cf_fields, 1)
+    q.play_for(4 * SONG)
+    assert opened(q) == ['Fall', 'Dawn', 'Noon', 'Dusk', 'Other']
 
 
 def test_no_memory_for_the_order_stops_at_the_end_and_none_is_lost(q2):
