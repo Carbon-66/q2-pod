@@ -14,9 +14,9 @@ from build import FUNCTIONS, ROOT
 from peq import LIBC
 
 PROTOTYPES = {**FUNCTIONS, **LIBC}  # the stock calls the host shims stand in for
-# The tick cases' shelf, 1.8.0's Minimal: side covers at coverflow.c's first sine table's 60 degrees (CF_ANGLE)
+# The tick cases' shelf: side covers at coverflow.c's first sine table's 60 degrees (CF_ANGLE)
 SHELF_60 = {'cf.x1': 112, 'cf.xs': 48, 'cf.z1': 90, 'cf.zs': 20, 'cf.eye': 300, 'cf.tilt': 60, 'cf.horizon': 50, 'cf.swing': 0}
-# The thumb cases' shelf and follower, 1.8.0's Classic: the door's swing, the eye drawn back mid-turn, no arch
+# The thumb cases' shelf and follower: the door's swing, the eye drawn back mid-turn, no arch
 SHELF_180 = {'cf.eye': 94, 'cf.tilt': 89, 'cf.x1': 116, 'cf.xs': 34, 'cf.z1': 77, 'cf.zs': 1, 'cf.horizon': 63, 'cf.swing': 1,
              'cf.lift': 20, 'cf.eye_turn': 150, 'cf.art_persp': 13, 'cf.arch_span': 0, 'cf.land_ms': 0}
 
@@ -822,9 +822,7 @@ int toolsQueryDbTable(const char *db, const char *sql, void *row, int sort) {
         int music = strstr(sql, "fileurl not like") != 0;
         for (int i = 0; i < albums; ++i) {
             const char *path = *(const char **)(records[i] + REC_PATH);
-            if (music && (!strncasecmp(path, "/mnt/mmc/audiobooks/", 20) ||
-                          !strncasecmp(path, "/mnt/mmc/podcasts/", 18) ||
-                          (strlen(path) >= 4 && !strcasecmp(path + strlen(path) - 4, ".m4b")))) continue;
+            if (music && spoken_path(path)) continue;
             d->at[d->n++] = records[i];
         }
         if (music && unknown_songs) d->at[d->n++] = unknown_record;
@@ -1728,7 +1726,7 @@ static void classic_light_shelf(void) {
     assert(!memcmp(f, g, sizeof f));
     cf_back_test(0, 0, 0, 0), cf_shelf_still(0);
     /* The first paint of a way back after another's end (bk.ms left past its length) and a changed frame: its own ms
-       0, the side covers out, never the shelf at rest a frame before the motion (seen on a Q2, 2026-11-25). */
+       0, the side covers out, never the shelf at rest a frame before the motion. */
     static unsigned rest[CF_VIEW_H * CF_VIEW_W];
     coverflow_paint(s, canvas);
     memcpy(rest, shown, sizeof rest);
@@ -1964,7 +1962,7 @@ static void bgra_frames(void) {
     assert(raw[(CF_TOP + 80) * PITCH + CF_CX] == (0xff000000u | (a & 0xff00u) | (a & 255u) << 16 | (a >> 16 & 255u)));
 }
 
-/* column() as it was before its fast path (1.7.5): column_fuzz's reference, on a frame and solid
+/* column() without its fast path: column_fuzz's reference, on a frame and solid
    span of its own, c and paper as the open page has them. */
 #define ART_SIZE 160
 static unsigned ref_shade(unsigned p, unsigned b) {
@@ -2279,12 +2277,13 @@ static const char *album_at(int i) {
 static void order_is(const char *const *want) {
     for (int i = 0; want[i]; ++i) assert(!strcmp(album_at(i), want[i]));
 }
-static int saved_sort(void) {
+static int sort_in(const char *path) { /* a saved Sort's int, -1 with no file */
     int v = -1;
-    FILE *f = fopen(PEQ_ROOT "/mnt/data/ringnav-coversort", "rb");
+    FILE *f = fopen(path, "rb");
     if (f) assert(fread(&v, sizeof v, 1, f) == 1), fclose(f);
     return v;
 }
+static int saved_sort(void) { return sort_in(PEQ_ROOT "/mnt/data/ringnav-coversort"); }
 extern void coverflow_sort_step(void), coverflow_refresh_art(void);
 static void press_sort(void) {
     coverflow_sort_step();
@@ -2687,7 +2686,7 @@ static void player_cover(void) {
     memset(shim_id3, 0, sizeof(shim_id3));
 }
 
-/* ---- The thumb (1.8.0's Classic's covers here): the follower's numbers, as tuned. ---- */
+/* ---- The thumb: the follower's numbers, as tuned. ---- */
 volatile int wheel_raw, wheel_travel, wheel_held;
 static int test_wheel_pct = 50;
 int wheel_pct(void) { return test_wheel_pct; }
@@ -3314,7 +3313,6 @@ static void hold_formed(int lean) { /* the row held as an entry from the formed 
     cf_thumb_hold(lean, -lean * 3.2f, 0);
 }
 void cf_thumb_fold(int lean, unsigned at);
-int cf_path_x(int t, int u);
 static int orient(const double *p, const double *q, const double *r) {
     double v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     return (v > 0) - (v < 0);
@@ -4137,8 +4135,8 @@ static void thumb_shipped(void) {
     shim_themes[1].cf = shipped;
     cf_frame_window(0);
 
-    /* Under big_jump_at, however long: albums, never letters. That is a spin at 1.7.6's trigger,
-       jump_at up to under big_jump_at, held far past jump_ms: Fast Navigation off, it goes by
+    /* Under big_jump_at, however long: albums, never letters. That is a spin from jump_at up to
+       under big_jump_at, held far past jump_ms: Fast Navigation off, it goes by
        letters (on, a false start costs till the lift, so it takes a faster spin). */
     int l0 = letters;
     const float under[] = { 30, shipped.jump_at + 8, shipped.big_jump_at - 5 };
@@ -4195,7 +4193,7 @@ static void thumb_shipped(void) {
     #undef AT
 }
 
-/* ---- Fast Navigation off: 1.7.6's letters, as 1.7.6's own tests had them (Classic's shipped
+/* ---- Fast Navigation off's letters (Classic's shipped
    numbers): after the dwell the covers flow on and each letter is named on the moving row,
    jump_pace apart, shown for LETTER_MS; slowing, turning back or a lift ends them. No held row, no
    entry or fold, no letters' slots or loader. ---- */
@@ -4247,7 +4245,7 @@ static void letters_176(void) {
         assert(!letter_shown || letter_shown == (unsigned)initial_of(at));
         assert(!i || at == next_letter(letter_at, n, 1));
         letter_at = at;
-        /* 1.7.6's loads: FX_DECODES (two) a frame, whatever a decode takes (6 ms here, as on the
+        /* The loads: FX_DECODES (two) a frame, whatever a decode takes (6 ms here, as on the
            device); the poll asks for frames until done */
         int l0 = loads;
         decode_ms = 6;
@@ -4258,7 +4256,7 @@ static void letters_176(void) {
             twos += loads - l1 == 2;
         }
         decode_ms = 0;
-        /* and 1.7.6's window round the facing cover, the one in the middle: the arch has no facing
+        /* and the window round the facing cover, the one in the middle: the arch has no facing
            point ahead of the covers, and it stays formed through a letter */
         assert(!th[T_LEAD] && !cf_frame_window(0));
         arched += th[T_ARCH] > .9f;
@@ -4668,12 +4666,7 @@ static void flip_turn(void) {
     *(const char **)(records[a] + REC_TITLE) = 0;
 }
 
-static int rated_sort(void) {
-    int v = -1;
-    FILE *f = fopen(PEQ_ROOT "/mnt/data/ringnav-ratedsort", "rb");
-    if (f) assert(fread(&v, sizeof v, 1, f) == 1), fclose(f);
-    return v;
-}
+static int rated_sort(void) { return sort_in(PEQ_ROOT "/mnt/data/ringnav-ratedsort"); }
 /* An artist's All albums card plays every album of theirs, in the covers' order, as one library queue; Return closes
    the artist page under the covers too. The rated albums' Sort card steps their own order, saved apart from the
    library's, and stays on the card. Go to Album's page is the album's tracks alone. */
@@ -5028,8 +5021,8 @@ static void letters_slide(void) {
         th_pass(0, 17);
         /* The follower's tail goes at about .63 of its distance a slide_ms (measured, fold_vel against
            the left over), at most fold_near of an album: .63 x .5 x 33 px x 17 ms / 160 ms is about
-           1.1 px a pass, so 12/16 px is a speed worth measuring (it was 16 at slide_ms 120 and a
-           fold_near of 40); a fold that stopped would be off by all of it, against the 30% and 4/16 px. */
+           1.1 px a pass, so 12/16 px is a speed worth measuring; a fold that stopped would be off by all
+           of it, against the 30% and 4/16 px. */
         int was_v = xs[2] - xs[1], v = target_x(index, n, to) - xs[2];
         assert(abs(was_v) > 12 && abs(v - was_v) <= abs(was_v) * 3 / 10 + 4);
         for (int t = 0; t < CF_FOLD_MS + 34 && th[T_ON]; t += 17) th_pass(0, 17);
@@ -5695,7 +5688,6 @@ static void unlettered_sorts(void) {
     while (saved_sort() != 0) press_sort();
     close_page();
     page = &w[nw + 1];
-    extern int coverflow_rated(void);
     assert(coverflow_rated()); /* scoped, in its own order: Rating first */
     run();
     at_cap(0);

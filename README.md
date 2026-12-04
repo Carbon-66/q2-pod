@@ -141,7 +141,7 @@ The [user guide][guide] covers every control, EQ, Cover Flow and more tips.
   </tr>
   <tr valign="top">
     <td><b><a href="https://github.com/DiamondBond/q2-rockwheel">RockWheel</a></b></td>
-    <td>Sergei Sarkisian's iPod firmware, built on Rockbox, as a separate player: the iPod's menus, Cover Flow and Live Lyrics. Runs from Library → Apps; from Q2 Pod 1.9.6, Boot to in Power starts it at power-on.</td>
+    <td>Sergei Sarkisian's iPod firmware, built on Rockbox, as a separate player: the iPod's menus, Cover Flow and Live Lyrics. Runs from Library → Apps; Boot to in Power starts it at power-on.</td>
     <td></td>
   </tr>
   <tr valign="top">

@@ -801,9 +801,9 @@ if 'wheel_raw' in ps:  # iPod: while a card game (or the lyrics) sets wheel_raw,
         held=[]; h=lambda m: held.append(m.get(ps['wheel_held']))
         wheel([raw(on),(10,0),h,(10,1),h,(10+U,1),h,(10+U,0),h],m); assert held==[0,1,1,0],(on,held)
     checks+=1
-# Wheel sensitivity (Q2POD WHEELSENSITIVITY, 10-200% in tens, 1.0.6's key and scale): the travel
-# per tick is 50/pct of U, in sixteenths of a unit, so 50% is exactly U (28), the wheel before the
-# setting, and every step differs. A fresh card, a sample before the first read and any value that
+# Wheel sensitivity (Q2POD WHEELSENSITIVITY, 10-200% in tens): the travel
+# per tick is 50/pct of U, in sixteenths of a unit, so 50% is exactly U (28), the default, and
+# every step differs. A fresh card, a sample before the first read and any value that
 # is not a canonical ten in range all get 50%.
 SIXTEENTHS={pct:(U*16*50+pct//2)//pct for pct in range(10,201,10)}
 assert U==28 and SIXTEENTHS[50]==16*U and SIXTEENTHS[100]==8*U and SIXTEENTHS[200]==4*U

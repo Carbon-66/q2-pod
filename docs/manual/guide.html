@@ -126,9 +126,6 @@ p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ pre), .task, h2, h3, .lead { b
 </head>
 <body>
 
-</head>
-<body>
-
 <!-- ============ COVER ============ -->
 <section class="cover">
   <svg class="logo" viewBox="117 95 141 107" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Q2 Pod">
@@ -576,7 +573,7 @@ p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ pre), .task, h2, h3, .lead { b
 
   <div class="sec">
   <h2 id="lyrics">Lyrics and the visualizer</h2>
-  <p>For synced lyrics, put the song’s <code>.lrc</code> file in its folder. Embedded lyrics possibly do not show. Lyrics without times show, but do not follow the song. On Wi-Fi, you can also open <b>⋯</b> on Now Playing. <b>Download Cover &amp; Lyrics</b> finds them for the current song, and <b>Download Album Lyrics</b> adds its album’s missing lyrics, also lyrics without times.</p>
+  <p>For synced lyrics, put the song’s <code>.lrc</code> file in its folder. Without one, the lyrics in the song’s tags show. Lyrics in an ID3 SYLT frame do not show. Lyrics without times show, but do not follow the song. On Wi-Fi, you can also open <b>⋯</b> on Now Playing. <b>Download Cover &amp; Lyrics</b> finds them for the current song, and <b>Download Album Lyrics</b> adds its album’s missing lyrics, also lyrics without times.</p>
   <ul>
     <li><b>Scroll</b> with the wheel. Lyrics keep their position until you go out or the song changes.</li>
     <li><b>Full screen:</b> tap the lyrics. To go back, tap again or push Return.</li>
@@ -605,7 +602,7 @@ p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ pre), .task, h2, h3, .lead { b
       <tr><td>Rate a song</td><td>On Now Playing, hold the heart, or hold Play/Pause and select <b>Rate</b>. Turn the wheel, then push Centre to save or Return to cancel. Or tap a heart. Tap the current one to clear it.</td></tr>
       <tr><td>Add a song to favourites, or remove it</td><td>Tap the heart on Now Playing. A song with a rating of 1 to 4 fills the bottom of the empty heart: one fifth of it for each heart.</td></tr>
       <tr><td>Rate an album</td><td>Hold Play/Pause on it in Cover Flow, Albums or an artist’s albums, then select <b>Rate Album</b>. <b>Add to Favourites</b> gives it five hearts and adds all its songs to favourites. <b>Remove from Favourites</b> cancels the two.</td></tr>
-      <tr><td>Rate an artist</td><td>Hold Play/Pause on it in Artists, then select <b>Rate Artist</b>. <b>Add to Favourites</b> gives it five hearts; its songs stay as they are. <b>Unknown Artist</b> can’t be rated.</td></tr>
+      <tr><td>Rate an artist</td><td>Hold Play/Pause on it in Artists, then select <b>Rate Artist</b>. <b>Add to Favourites</b> gives it five hearts. Its songs stay as they are. You cannot rate <b>Unknown Artist</b>.</td></tr>
     </tbody>
   </table>
   <ul>
@@ -817,7 +814,7 @@ p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ pre), .task, h2, h3, .lead { b
       <tr><td>Resume Songs</td><td>Songs of this length or longer continue where you stopped, as podcasts do: 20 to 120 minutes, 30 by default, or Off.</td></tr>
       <tr><td>Max Volume</td><td>Limits the volume: turn the wheel to set it, then push Centre. The volume bar shows a triangle at the limit.</td></tr>
       <tr><td>Mono Audio</td><td>Mixes the channels for each ear. DSD and AirPlay stay stereo.</td></tr>
-      <tr><td>Crossfeed</td><td>Mixes some of each channel into the other: Off (default), Low, Medium or High. Not for Internet Radio or Spotify.</td></tr>
+      <tr><td>Crossfeed</td><td>Mixes some of each channel into the other: Off (default), Low, Medium or High. Not for Line Out, a USB DAC, Internet Radio or Spotify.</td></tr>
       <tr><td>Swap L/R</td><td>Swaps the left and right channels. DSD and AirPlay do not change. For Spotify on the jack, pause and play after the change.</td></tr>
       <tr><td>Require Output (Beta)</td><td>Plays only to headphones, Bluetooth, a USB DAC or AirPlay. Off by default. If headphones do not play, set it off and on.</td></tr>
       <tr><td>Enlarged Album Art</td><td>Fills the screen with the cover after 10 s on Now Playing.</td></tr>
@@ -979,7 +976,7 @@ API_SECRET=fedcba9876543210fedcba9876543210</pre>
   <p>To get a session key with your key, use <b>Link Last.fm</b>.</p>
   <p>A <code>PASSWORD</code> line works only with your own key. If Last.fm refuses it, <b>Upload Scrobbles</b> opens <b>Link Last.fm</b>. After you link, remove the line. To use the Q2’s key, remove <code>API_KEY</code> and <code>API_SECRET</code>, then link again.</p>
   </div>
-  <div class="note important"><p><span class="label">Caution:</span> Keep the card safe. <code>.scrobble.ini</code> contains your credentials in plain text. If you lose the card, revoke the app in <b>Settings → Applications</b> on Last.fm. A password previously stored on the card may still be recoverable. If you install an app that keeps logins, <b>Upload Scrobbles</b> moves your session key, password and token into the app and asks if it can remove them from the card. Your own API key and secret stay in the file.</p></div>
+  <div class="note important"><p><span class="label">Caution:</span> Keep the card safe. <code>.scrobble.ini</code> contains your credentials in plain text. If you lose the card, revoke the app in <b>Settings → Applications</b> on Last.fm. A password previously stored on the card may still be recoverable. If you install an app that keeps logins, <b>Upload Scrobbles</b> moves your session key, password and token into the app. Then it asks if it can remove them from the card. Your own API key and secret stay in the file.</p></div>
   </div>
 
 </section>
@@ -1112,8 +1109,8 @@ ffmpeg -ss HH:MM:SS -i book.m4b -map 0:a -c copy "book part 2.m4b"</pre>
 <section class="chapter" style="page: ch9">
   <div class="opener"><h1 id="c9">Settings</h1><div class="num">9</div></div>
   <p class="lead">Select the look of Q2 Pod, the feel of its controls, and the battery life.</p>
-  <p>The settings are in <b>Settings → System</b> (System settings) and <b>Settings → Playback</b>. Each table shows the default first. Set the clock in <b>System settings → Date &amp; Time</b>: <b>Automatic Time Set</b> gets it from Wi-Fi, or select <b>Set Time Manually</b> and <b>Time Zone Selection</b>.</p>
-  <p>For a different language, install <b>Languages</b> from the App Store (<a href="#apps">Install apps</a>) and select it in <b>System settings → Language</b>. The Q2 starts again in it. Remove the app for English.</p>
+  <p>The settings are in <b>Settings → System</b> (System settings) and <b>Settings → Playback</b>. Each table shows the default first. Set the clock in <b>System settings → Date &amp; Time</b>: <b>Automatic Time Set</b> gets it from Wi-Fi, or select <b>Set Time Manually</b> and <b>Time Zone Selection</b>. <b>24-Hour</b> sets the clock in the status bar and on the lock screen to 24-hour time.</p>
+  <p>For a different language, install <b>Languages</b> from the App Store (<a href="#apps">Install apps</a>) and select it in <b>System settings → Language</b>. The Q2 starts again in it. Remove the app for English. Some Chinese, Japanese and Korean characters show as empty spaces until you install <b>Languages</b>.</p>
 
   <div class="sec">
   <h2 id="settings-controls">Controls</h2>
@@ -1376,7 +1373,7 @@ ffmpeg -ss HH:MM:SS -i book.m4b -map 0:a -c copy "book part 2.m4b"</pre>
   <h2 id="trouble">Problems with the Q2 and your library</h2>
     <p><b>The Q2 does not start, does not charge, or is frozen.</b> Connect it to the charger. Hold Centre for 15 seconds, through the shutdown prompt, until it starts again (in Rockbox, hold Play/Pause). A Q2 that gives no response starts again in less than one minute, and <code>q2-crash.log</code> on the card records why. A Q2 that freezes when it goes into or comes out of Standby does not start again by itself.</p>
   <p><b>The charge sign shows, but the battery level decreases.</b> Hold Centre while you connect the Q2 to the charger. This resets its power controller.</p>
-  <p><b>A song is missing.</b> Examine its format (<a href="#card">Files on the microSD card</a>), then start Update Library. DRM-protected files do not show. Then examine its tags (<a href="#tagging">Music tags</a>).</p>
+  <p><b>A song is missing.</b> Start Update Library. DRM-protected files do not show. Then examine its tags (<a href="#tagging">Music tags</a>).</p>
   <p><b>An album shows as two.</b> Give its tracks the same Album Artist, then start Update Library.</p>
   <p><b>The screen goes off when you select a row.</b> Centre pushed two times quickly puts the Q2 to sleep. Push one time and wait.</p>
   <p><b>Playback goes into a different folder.</b> Set <b>Folder Skip</b> to off (<a href="#libset">Library &amp; Folders</a>).</p>

@@ -1245,7 +1245,7 @@ assert m.stops==1; m.asks=[]; pl_ready(m,12); assert not m.asks; passed()
 # ... Import, which writes every song it reads, stops the builds before stock's import runs; its rebuild asks again.
 m=ClassicPlaylistMachine(rowart='1'); m.rebuild(); m.tap(m.row_button(EDIT)); m.stack_rows(); stops=m.stops
 m.tap(m.row_button('Import Playlists')); assert m.stops==stops+1 and any(c[0]=='importPlayList' for c in m.calls); passed()
-# Minimal and Modern, which have no Row Art, keep 1.7.6's rows: stock's placeholder, nothing asked, read or stopped;
+# Minimal and Modern, which have no Row Art, keep plain rows: stock's placeholder, nothing asked, read or stopped;
 # and the Add to Playlist picker shares the page and stays as it is.
 for theme,mode in (('0',0),('2',0),('0',1),('0',2)):
     CONFIG.update(THEME=theme); m=PlaylistMachine(0,mode); CONFIG.clear(); pl_art_lists(m,3); m.art={11:PL_ART(11)}; kids=m.rebuild()
@@ -1593,8 +1593,8 @@ m=SpecFolderMachine(); m.enter(); m.enter(0); m.tick(0); m.back(); assert m.back
 # Seventeen ticks outgrow the list's first block of sixteen and all reach the scan.
 m=SpecFolderMachine(); m.TREE={'/mnt/mmc':tuple(f'/mnt/mmc/{i}' for i in range(17))}; m.enter(); m.ticks=[1]*17
 assert m.scan()==sorted(m.TREE['/mnt/mmc']) and len(m.resized)==1; passed()
-# Update Library: the stock scanner, nested folders and all, has no song limit: stock's 20,000 went with V1.36, and
-# Q2 Pod's own 65,000 with it. Only the folder listing, paths and database insert are mocked.
+# Update Library: the stock scanner, nested folders and all, has no song limit. Only the folder listing, paths and
+# database insert are mocked.
 SONGS,STOP,LISTING=0xa56164,0xa56168,0xa55d58  # toolsGetMusicNum's count, toolsStopUpdateMusic's flag, the listing deque
 class ScanMachine(Machine):
     def __init__(self,tree,songs,patched=True,stop_at=None):
@@ -2223,8 +2223,8 @@ for path,artist,want in (('/p/x','Artist','Album\x1fBaroness'),('/z/x','STP','Al
     m.split=[m.song('Baroness'),m.song('STP')]; m.word(m.split[1]+O['REC_PATH'],m.string('/q/STP'))
     for e in m.split: m.word(e+O['REC_ALBUM_ARTIST'],m.get(e+O['REC_NAME']))
     assert m.call(address=HOOKS['load_localartist_list'][0],args=(1,0,0,0),gap=0)==2
-    # Run the stock Album-tab and page-return call sites, not just the key helper: 9.8
-    # left these unhooked, so the worker wrote the old cache name the renderer never read.
+    # Run the stock Album-tab and page-return call sites, not just the key helper: left
+    # unhooked, the worker writes a cache name the renderer never reads.
     m.mock('pthread_mutex_lock@GLIBC_2.0','pthread_mutex_unlock@GLIBC_2.0')
     m.cover_flags=0x101  # an old job completes between stock init and key renaming
     for site in (0x4aece0,0x4b0960,0x4b141c):
@@ -3710,7 +3710,7 @@ def ended(m,seeks,label=''):  # the scrub is over: fill, stock timer and the whe
     assert m.nodes[m.slider][FG]==FILL_HI and not m.timers and m.call()==0 and not did(m,'player_seek_time'), label
 m=scrub_page(); centre(m)
 assert did(m,'playing_timer_clear')==[m.win] and m.nodes[m.slider][FG]==-1 and not m.screens; passed()
-# Ticks a second apart, far past the old 150 ms seek, each preview at once and none seeks.
+# Ticks a second apart, each preview at once and none seeks.
 assert step(m)==11 and m.nodes[m.slider]['value']==105 and m.nodes[m.elapsed]['text']=='1:45'
 assert m.nodes[m.remain]['text']=='-2:00'
 assert step(m,gap=1500)==11 and m.nodes[m.slider]['value']==110 and m.nodes[m.elapsed]['text']=='1:50'
@@ -4051,7 +4051,7 @@ import subprocess
 got=next(int(l.split()[0],16) for l in subprocess.run(['readelf','-AW',B/'stock-demo'],capture_output=True,text=True).stdout.splitlines() if l.endswith(' taglib_file_new'))
 lib=symbols(B/'libtag_c.so.2.0.1')
 assert got==O['TAGLIB_NEW_GOT'] and [lib[n] for n in ('taglib_file_new','taglib_property_get','taglib_property_free')]==[O['TAGLIB_FILE_NEW'],O['TAGLIB_PROPERTY_GET'],O['TAGLIB_PROPERTY_FREE']]
-m=Machine(); assert m.get(GP-0x7f44)==0xa50000 and m.get(0x5c0e54)==0x8c445bc4 and m.get(0x5c0e40)==0x26245bd0; passed()  # -0x68c, -0x680
+m=Machine(); assert m.get(GP-0x7f44)==0xa50000 and m.get(0x5c0e54)==0x8c445bc4 and m.get(0x5c0e40)==0x26245bd0; passed()  # lw $a0, MCL_LYRICS and addiu $a0, MCL_LYRIC_LOCK off the 0xa50000 page
 m=LyricMachine({'LYRICS':'x'},lrc=['[00:01.00]a']); assert m.load()==1 and m.tag_calls==['stock'] and m.lines==['[00:01.00]a']; passed()
 m=LyricMachine({'LYRICS':'First\r\n\nThird\n'}); assert m.load()==1 and m.asked==['LYRICS']
 assert m.lines==[(FAR,'First'),(FAR,'Third')] and m.tag_calls==['stock',('new','/p/A'),'pfree','free'],m.tag_calls; passed()
@@ -5404,7 +5404,7 @@ assert len(did(m,'reset_poweroptions_timer'))>=20*3-2 and len(did(m,'buzzeer_swi
 m.calls=[]
 for _ in range(10): tp(m)
 assert not did(m,'reset_poweroptions_timer') and not did(m,'buzzeer_switch'); passed()
-# At the cap for jump_ms a spin goes by letters, as Minimal's wheel does. Fast Navigation off, 1.7.6's: the covers
+# At the cap for jump_ms a spin goes by letters, as Minimal's wheel does. Fast Navigation off: the covers
 # flow on and each names the next letter's first album, its letter shown, jump_pace apart. Once in, a turn from
 # fast_at keeps them, one each jump_ticks; slowing under fast_at gives albums back under the thumb, and a lift lands
 # on the letter's first album. None of the held row, its entry or fold, nor the letters' slots or stage.
@@ -5470,7 +5470,7 @@ for _ in range(17):  # 289 ms of CF_FOLD_MS
 trest(m); assert tindex(m)==index and toff(m)==0 and tcaption(m)==FRUIT[index]
 m.letters=[]; tpaint(m); assert not m.letters; passed()
 # Fast Navigation's letters last till the lift, so they start at a faster spin of their own: big_jump_at for big_jump_ms,
-# where off keeps 1.7.6's jump_at for jump_ms. 42 and 64 ticks/s, held past jump_ms, stay albums with it on and go by
+# where off keeps jump_at for jump_ms. 42 and 64 ticks/s, held past jump_ms, stay albums with it on and go by
 # letters off; on, letters start big_jump_ms after the rate reaches big_jump_at.
 for big in (1,0):
     for units in (-4,-6):
@@ -5633,7 +5633,7 @@ demo=(B/'demo').read_bytes(); assert STOCK_DB_OPEN[0]==0x5ccb34
 assert struct.unpack_from('<I',demo,fileoff(demo,0x5ccb34))[0]==jal(payload_syms['stock_db_open'])
 m=PlArtMachine(); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
 assert m.call(address=0x5ccb00,args=(m.string('/mnt/data/database.db'),0,0,0),gap=0)==1
-# stock's own pragma (since V1.36) on the connection it has just opened, after the hook's
+# stock's own pragma on the connection it has just opened, after the hook's
 assert m.sql==[('open','/mnt/data/database.db'),('exec',0xdb,'PRAGMA busy_timeout=500'),('exec',0xdb,'PRAGMA auto_vacuum=INCREMENTAL;')],m.sql; passed()
 
 # Centre opens the album the caption names, at once, however far ahead of the covers that is (letters off).
@@ -8417,7 +8417,7 @@ m.page=m.top; assert m.nodes[m.page]['name']=='mostplayed_page' and m.nodes[m.pa
 assert m.texts()==['No plays yet'] and not m.nodes[m.find('scroll_view')]['children']
 assert m.call(address=f,args=(ctx,m.event,0,0),gap=0)==0 and m.top==m.page; m.close(); passed()
 # page_list under Classic: the bar holds the caption, so the page has no title row: the list from y 0 down to
-# client_h() (294: a page without "h" no longer falls back to 290). Plain rows 28 px; a detail row Songs' two lines at
+# client_h() (294, a page without "h" too). Plain rows 28 px; a detail row Songs' two lines at
 # 52 px; a row with an empty detail centres its title over the separators. The mock measures 10 px a character.
 def classic_light_client(pm,fail=lambda page:False):
     classic_light(pm); pm.u.mem_protect(*TEXT,5); pm.record_syscalls(fail)
@@ -10418,8 +10418,8 @@ m.top=m.page; m.status=m.alloc(0x200); m.nodes[m.find('scroll_view')]['_ringnav_
 assert m.hold()==11; m.answer('ok','Downloading the folder','',[]); assert m.requests[-1]==('downloadfolder','12.3') and m.toasts[-1][3]=='Downloading the folder'
 m.answer('ok','refresh','50',[('action','download','01 Xtal.flac','bob','12.3','downloadfolder')])
 m.pick(1); m.answer('ok','','100',[('info','','Second','','','')]); assert m.requests[-1]==('search','aphex%09twin','50'),m.requests[-1]
-# More… again: the list's own arguments and the newest cursor alone, Q2SPOT/1's last argument (to 1.4.1 each
-# cursor followed the ones before, "search aphex 50 100", which q2-deezer read as the second page again).
+# More… again: the list's own arguments and the newest cursor alone, Q2SPOT/1's last argument (not each cursor
+# after the ones before, "search aphex 50 100", which a card app reads as the second page again).
 m.pick(1); m.answer('ok','','',[]); assert m.requests[-1]==('search','aphex%09twin','100'),m.requests[-1]
 m.back(); m.answer('ok','','100',[('info','','Second','','','')]); assert m.requests[-1]==('search','aphex%09twin','50'); passed()
 # Full lists (addon.c page_next): a reply whose message is "pages" (the app opts in) and that has a cursor is
@@ -11392,8 +11392,8 @@ d=m.files[DONE]; m.poll(); assert m.files[DONE] is d
 m.files[LIB]=bytearray(f'{LONG}8\nscan\n'.encode()); m.poll(); assert m.files[DONE]==f'{LONG}8 error Seq too long\n'.encode() and len(m.opened)==n
 m.files[LIB]=bytearray(('8'*23+'\n').encode()); m.poll(); assert m.files[DONE]==('8'*23+' ok\n').encode(),m.files[DONE]
 m.files[LIB]=bytearray(b'305'); m.poll(); assert m.files[DONE]==b'305 ok\n',m.files[DONE]; passed()
-# A request holds up to LIB_MAX (32 KB): 200 imports of the longest names (63 bytes, 93-byte paths) run (about 20 KB,
-# which the old 2 KB of paths refused whole); a longer one is "Request too long", nothing run. A name with an
+# A request holds up to LIB_MAX (32 KB): 200 imports of the longest names (63 bytes, 93-byte paths) run (about
+# 20 KB); a longer one is "Request too long", nothing run. A name with an
 # ellipsis is a playlist like any other (only a "/" would leave the folder).
 many=[f'Playlist {i:03} '+'n'*50 for i in range(200)]
 for x in many: m.files[f'{EXP}/{x}.m3u']=bytearray(b'#EXTM3U\n')
@@ -12048,12 +12048,12 @@ passed()
 # Return is on_home_playing_onclick.
 assert home_keyup(True)[0]==[] and home_keyup(False)[0]==[(O['EVT_KEY_UP'],home_keyup(True)[1])]
 assert home_return(home_keyup(True)[1])==(0xb,['on_home_playing_onclick']); passed()
-# Buttons lock acts only with the screen off, as on V1.32 (build.py KEYLOCK_LIT): stock V1.39's on_wm_keyup_before_fun
+# Buttons lock acts only with the screen off (build.py KEYLOCK_LIT): stock V1.39's on_wm_keyup_before_fun
 # applies it on the lit lock window too, where Q2 Pod's wheel and keys already have their own rules. Its own test, from
 # the backlight's byte, with Next under lock mode 1: locked, it leaves by the STOP exit; else it goes on to 0x4f2dfc.
 assert [lock_applies(True,*s) for s in ((0,0),(0,1),(1,0),(1,1))]==[True,True,False,False] and not lock_applies(True,0,0,on=0)
 assert [lock_applies(False,*s) for s in ((0,0),(0,1),(1,0),(1,1))]==[True,True,False,True]; passed()
-# A press the window in front changed under stays ended until its release, as on V1.32 (build.py KEY_ABORTED, #303).
+# A press the window in front changed under stays ended until its release (build.py KEY_ABORTED, #303).
 # Stock's own input_device_status, a held Play/Pause: its press, its hold, the window change (the abort a window's open
 # event makes), the button's next repeat, time for another hold, its release. Stock V1.39 takes the repeat as a new press:
 # a key-down with a new time, a second hold, and the release delivered, which played or paused under the hold's menu.
@@ -12086,9 +12086,8 @@ for patched in (True,False):
 passed()
 # What stock's own key-up handlers do with a key ringnav lets through, on the pages and dialogs Q2 Pod keeps: stop it,
 # or pass it on to on_wm_keyup_fun (stock's volume, screen off and track keys), and the stock function that acts on it.
-# V1.34 changed two things here, in functions that hold no patch site: the toast and the confirm stop the wheel and
-# Centre themselves (how the Shut Down prompt lost its Centre, #303), and with the screen off a handler passes every
-# key on untouched. V1.36 changed a third: Now Playing's handler
+# In these functions, which hold no patch site, the toast and the confirm stop the wheel and Centre themselves (the
+# Shut Down prompt's, #303), with the screen off a handler passes every key on untouched, and Now Playing's handler
 # takes Centre, for a screen-off of its own 350 ms on, which NP_CENTRE undoes (below). Each runs alone, lit then dark,
 # with g_wheelmode as WHEEL_MODE holds it; whatever it calls answers 0 (no widget, nothing playing) and is named if
 # stock exports it, widget lookups aside. Q2 Pod patches none of the others, so stock's own answer the same.

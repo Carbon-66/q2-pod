@@ -27,10 +27,10 @@ Rockbox is a separate player and is not needed for Q2 Pod. Skip this step unless
 
 1. Download `rockbox.zip` here: https://github.com/DiamondBond/q2-rockbox/releases
 2. Unzip it onto the card (the main folder). It adds a `.rockbox` folder.
-3. Turn the Q2 on. Rockbox starts.
+3. Turn the Q2 on and select **Rockbox** in **Library → Apps**. To start it at power-on, set **System settings → Power → Boot to: Rockbox**.
 4. Optional themes: download the zip here: https://github.com/DiamondBond/q2-rockbox-themes/releases, unzip it onto the card (it fills in the `.rockbox` folder), then on the Q2: **Settings → Theme Settings → Browse Theme Files**. Pick one and load it.
 
-Or, with Q2 Pod on Wi-Fi: **Library → App Store → Rockbox** installs it (press twice: it becomes what the Q2 starts at power-on), then **Rockbox Themes** installs the themes. The same page updates and removes them.
+Or, with Q2 Pod on Wi-Fi: **Library → App Store → Rockbox** installs it, then **Rockbox Themes** installs the themes. The same page updates and removes them.
 
 ## 4. Optional: a card app that isn't in the App Store
 
@@ -38,10 +38,10 @@ Or, with Q2 Pod on Wi-Fi: **Library → App Store → Rockbox** installs it (pre
 
 ## How to use it
 
-- **Want Q2 Pod instead of Rockbox?** Hold Play/Pause while turning the Q2 on. It only lasts that time; the next start is Rockbox. To always start Q2 Pod, set **System settings → Power → Boot to: Q2 Pod**.
+- **Want Q2 Pod instead of Rockbox?** With **Boot to: Rockbox** set, hold Play/Pause while turning the Q2 on. It only lasts that time; the next start is Rockbox. To always start Q2 Pod, set **System settings → Power → Boot to: Q2 Pod**.
 - **To copy music over USB:** turn on with Play/Pause held, plug in, drag your files over.
 - **No card in it?** It starts Q2 Pod.
-- **Bluetooth headphones with Rockbox:** shut Rockbox down (it goes to Q2 Pod), turn on Bluetooth and connect your headphones, and pick **Rockbox** on the Home menu (above Streaming). Rockbox starts and plays through the headphones. When it shuts down, you are back in Q2 Pod.
+- **Bluetooth headphones with Rockbox:** shut Rockbox down (it goes to Q2 Pod), turn on Bluetooth and connect your headphones, and pick **Rockbox** in **Library → Apps**. Rockbox starts and plays through the headphones. When it shuts down, you are back in Q2 Pod.
 
 ## If something goes wrong
 

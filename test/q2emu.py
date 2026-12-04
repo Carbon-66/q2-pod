@@ -2427,8 +2427,8 @@ class PlaylistLifecycleMachine(PlaylistEditMachine):
     def delete(self):
         return self.call(address=HOOKS['playlist_delete_click'][0],args=(self.more,0,0,0),gap=0)
     def reload_pending(self):
-        # Run stock's parent-show gate with the playlist category unchanged after More closes. Since V1.36 the page loads
-        # its list again whatever the gate says (the jalr at 0x4b5b1c); the gate's own branch only clears the flag.
+        # Run stock's parent-show gate with the playlist category unchanged after More closes. The page loads its list
+        # again whatever the gate says (the jalr at 0x4b5b1c); the gate's own branch only clears the flag.
         self.word(syms['g_class_type'],0xf00b); self.u.reg_write(UC_MIPS_REG_GP,0xa40120)
         reached=[]
         def stop(u,address,size,unused):
@@ -2613,8 +2613,6 @@ def diamond(x):
 def vol_up(m):
     m.dlg=m.node('dialog','volume_dialog'); m.word(m.dlg+O['W_PARENT'],m.wm)
     m.nodes[m.wm]={'children':[m.win,m.dlg]}; m.stack=[m.win,m.dlg]; m.top=m.dlg; m.word(m.wm+O['W_KEY_TARGET'],m.dlg)
-
-sleep_hook=HOOKS['main_loop_sleep_default'][0]
 
 from build import GP
 
@@ -3718,7 +3716,6 @@ class RestartMachine(QueueMachine):
         if self.handlers.get(address)=='q:navigator_to_with_context' and self.text(u.reg_read(REGS[0]))=='dialog/confirminfo_dialog':
             self.prompts.append(self.text(u.reg_read(REGS[1])+8)); self.returns(self.answer); return
         super().hook(u,address,size,unused)
-def offered(k): classic_light(k); k.config['THEME']='1'  # Classic, its light half unless LIGHT is stored
 
 def font_row(setup,text):
     k=Machine()
@@ -3828,8 +3825,6 @@ class ShuffleMachine(CoverflowMachine):
         else: return False
         self.calls.append(('toolsQueryDbTable' if address==syms['toolsQueryDbTable'] else 'dbquery',a,b,c))
         self.returns(len(rows),clobber=True); return True
-
-demo=(B/'demo').read_bytes()
 
 def shuffle_note(m,row=0):  # row: Shuffle's (Classic's Library has Search first)
     view=m.node('scroll_view','scroll_view_localmusic',[m.node('list_item') for _ in range(11)]); m.top=m.node('window','localmusic_page',[view])
@@ -4555,7 +4550,7 @@ def stream_shows(m):  # what the pane shows: the bitmap's name, its source and s
     m.call(address=payload_syms['coverflow_home_clip'],args=(art,m.canvas,0,0),gap=0)
     return m.image_loads,[d[2:4] for d in m.draws],[l['text'] for l in m.letters]
 
-SBIN,SBROWSE,SSTATE,SPID='/mnt/mmc/.soulseek/q2-soulseek','/tmp/q2-soulseek.browse.sock','/tmp/q2-soulseek.state','/tmp/q2-soulseek'
+SSTATE,SPID='/tmp/q2-soulseek.state','/tmp/q2-soulseek'
 class SlskMachine(AppMachine): pass
 SMENU=[('remote','','Phone Remote','192.168.1.23:8080','',''),('search','','Search','Online as alice','',''),
        ('list','downloads','Downloads','None yet','',''),('action','set','Sharing: Off','Nothing is shared','sharing',''),

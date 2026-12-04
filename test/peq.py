@@ -148,7 +148,7 @@ def parser_check(lib, tmp):
     q.automatic = 0  # older files lack it; parse sets 2
     v1.write_bytes(b'Q2PEQ01\0' + bytes(q)[:16 + 10*32])
     assert lib.peq_load(bytes(v1), C.byref(p)) and bytes(p) == bytes(q)  # q's bands 11-30 are the defaults
-    v1.write_bytes(b'Q2PEQ02\0' + bytes(q)[:V2])  # 1.3.5's, before automatic: unknown (0)
+    v1.write_bytes(b'Q2PEQ02\0' + bytes(q)[:V2])  # no automatic field: unknown (0)
     assert lib.peq_load(bytes(v1), C.byref(p)) and bytes(p) == bytes(q) and p.automatic == 0
     v1.write_bytes(b'Q2PEQ02\0' + bytes(q)[:V2 - 8])
     assert not lib.peq_load(bytes(v1), C.byref(p))
@@ -363,7 +363,7 @@ def headroom_check(lib, ui):
     ui.check_headroom.argtypes = [C.POINTER(Preset)]
     ui.check_headroom.restype = C.c_double
     auto = ui.check_headroom(C.byref(p))  # 3EQ's: the loudest standard rate's
-    assert -12.37 < auto < -12.34, auto  # strongest response is at 32 kHz, not the old 48 kHz estimate
+    assert -12.37 < auto < -12.34, auto  # strongest response is at 32 kHz
     assert bytes(p) == before and ui.check_headroom(C.byref(p)) == auto
     p.preamp = auto
     for rate in (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100,
@@ -372,7 +372,7 @@ def headroom_check(lib, ui):
         peak = max(response(e, rate, f, ch)
                    for f in [0] + [(rate/2)**(i/4095) for i in range(4096)] for ch in range(2))
         assert peak <= 1.00001, (rate, peak, auto)
-    # Flat/cut-only Auto stays +0; shelves include DC and Nyquist outside the old 20..20k grid.
+    # Flat/cut-only Auto stays +0; shelves include DC and Nyquist, outside 20 Hz..20 kHz.
     for source, want in (('', 0), ('Filter: ON PK Fc 1000 Hz Gain -12 dB Q 1', 0),
                          ('Filter: ON LSC Fc 20 Hz Gain 6 dB Q 0.707', -6),
                          ('Filter: ON HSC Fc 20000 Hz Gain 6 dB Q 0.707', -6),
@@ -449,7 +449,7 @@ void *widget_factory_create_widget(void *f, const char *type, void *p, int x, in
     if (!strcmp(type, "edit")) { edit_name[0] = 0; edit_widget = (int)(long)e; edit_parent = (int)(long)p; edit_bottom = y + h; keyboard[0] = 0; focused = 0; select_none = selected[0] = selected[1] = 0; }
     return e;
 }
-/* The curve's vgcanvas drawing (peq_paint) is checked on the device; here it only has to link. Filled
+/* The curve's vgcanvas drawing (peq_paint) only has to link here. Filled
    rectangles land in screen and captions in texts, for 3EQ's captures. */
 static unsigned fill_color, screen[290 * 375];
 static struct { int r[4]; unsigned px, color; char s[32]; } texts[64];
@@ -758,7 +758,6 @@ const char *shim_text(int i, int *r, unsigned *px, unsigned *color) {
     memcpy(r, texts[i].r, sizeof texts[i].r); *px = texts[i].px; *color = texts[i].color; return texts[i].s;
 }
 int shim_backs(void) { return backs; }
-int shim_screen_off(void) { return offs; }
 unsigned shim_list_bg(void) { return (unsigned)w[2].bg; }
 """
 
@@ -1005,7 +1004,7 @@ def editor_check(lib, tmp):
     shown = lambda a: ui.shim_click(f'Preamp {auto(p) if a else f"{want:.1f} dB"}'.encode(), 2)
     def reopen(preamp, automatic, v2=False):
         p.preamp, p.automatic, s.peq, s.mode = preamp, automatic, p, EQ_PEQ; assert lib.eq_save(C.byref(s))
-        if v2: active.write_bytes(b'Q2PEQ03\0' + bytes(s)[:8] + bytes(s.peq)[:V2] + bytes(s.eq3)[:V2])  # 1.3.5's
+        if v2: active.write_bytes(b'Q2PEQ03\0' + bytes(s)[:8] + bytes(s.peq)[:V2] + bytes(s.eq3)[:V2])  # V2-sized presets, no automatic field
         ui.shim_close(); advanced()
     reopen(-1, 1)  # Auto saved with another number: Auto, plays as Auto, and opening writes nothing
     before = active.read_bytes()
@@ -1019,7 +1018,7 @@ def editor_check(lib, tmp):
     assert shown(False) and not shown(True)
     click('1  '); click('Gain +6.0 dB'); click('+7.0 dB'); ui.shim_return(); click('Apply changes')
     assert read().preamp == want and read().automatic == 2 and lib.eq_load(C.byref(t)) and t.peq.automatic == 2
-    reopen(-1, 0, v2=True)  # 1.3.5's state loads; never picked, so Auto, in the editor and playing
+    reopen(-1, 0, v2=True)  # a state with V2-sized presets loads; never picked, so Auto, in the editor and playing
     assert lib.eq_load(C.byref(t)) and t.peq.automatic == 0 and bytes(t.eq3) == bytes(s.eq3) and shown(True)
     assert ui.shim_click(b'Nothing to apply', 2) and read().automatic == 1
     # An import is on Auto, its file's Preamp: line unused; a pick sticks to the saved preset, not the card's file.
