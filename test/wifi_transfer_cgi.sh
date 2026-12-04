@@ -678,9 +678,65 @@ if [ "$FS" = vfat ]; then
     bad "no short name found for .scrobbler.log.tmp, so the mid-upload case can't run"
   fi
   rm -rf /mnt/mmc/.scrobbler.log.tmp
+  # Network Update's part by its short name (firmware()): a rename over that name would replace the part itself
+  rm -f /mnt/mmc/update.tar.part; printf 'PART' > /mnt/mmc/update.tar.part; A_PART=$(short /mnt/mmc/update.tar.part UPDATE .PAR)
+  if [ -n "$A_PART" ]; then
+    mp /tmp/mp_a5 ----q2a5 /mnt/mmc/ "$A_PART" ATTACKER
+    run upload POST '' 'multipart/form-data; boundary=----q2a5' /tmp/mp_a5
+    { refused && [ "$(cat /mnt/mmc/update.tar.part)" = PART ]; } && ok "upload under update.tar.part's short name ($A_PART) refused, the part untouched" || bad "short-name upload over update.tar.part ($(status), now='$(cat /mnt/mmc/update.tar.part 2>/dev/null)')"
+  else
+    bad "no short name found for update.tar.part, so its case can't run"
+  fi
+  rm -f /mnt/mmc/update.tar.part
 else
-  echo "  SKIP: /mnt/mmc is a $FS, which keeps no short names: run with --fat (see the header) for these 17 cases"
+  echo "  SKIP: /mnt/mmc is a $FS, which keeps no short names: run with --fat (see the header) for these 18 cases"
 fi
+
+echo; echo "############ FIRMWARE: the image the updater flashes never comes from this page"
+# The card root's update.tar is what TF card update flashes, by MD5s the tar itself carries;
+# update.tar.part is what Network Update checks and then renames over it.
+fw_up() { mp /tmp/mp_fw ----q2fw "$1" "$2" ATTACKER; run upload POST '' 'multipart/form-data; boundary=----q2fw' /tmp/mp_fw; }
+rm -rf /mnt/mmc/update.tar* /mnt/mmc/UPDATE.TAR* /mnt/mmc/Update.Tar*
+keep
+for f in update.tar UPDATE.TAR Update.Tar update.tar. 'update.tar ' 'update.tar. .' update.tar.part UPDATE.TAR.PART Update.tar.Part.; do
+  fw_up /mnt/mmc/ "$f"
+  { refused && kept; } && ok "upload of '$f' to the card's root refused, nothing made" || bad "upload of '$f' ($(status))"
+  rm -f "/mnt/mmc/$f"
+done
+printf OWNER > /mnt/mmc/update.tar; printf PART > /mnt/mmc/update.tar.part
+fw_up /mnt/mmc/ update.tar; { refused && [ "$(cat /mnt/mmc/update.tar)" = OWNER ]; } && ok "the owner's update.tar is not replaced" || bad "update.tar replaced ($(status), now '$(cat /mnt/mmc/update.tar)')"
+fw_up /mnt/mmc/ update.tar.part; { refused && [ "$(cat /mnt/mmc/update.tar.part)" = PART ]; } && ok "Network Update's download is not replaced" || bad "update.tar.part replaced ($(status), now '$(cat /mnt/mmc/update.tar.part)')"
+fw_up /mnt/mmc update.tar; { refused && [ "$(cat /mnt/mmc/update.tar)" = OWNER ]; } && ok "nor with the root named without its slash" || bad "update.tar by /mnt/mmc ($(status))"
+# a card with symlinks (FAT has none): the root reached through one is still the root
+ln -s /mnt/mmc /mnt/mmc/Keep/root 2>/dev/null
+fw_up /mnt/mmc/Keep/root update.tar; { refused && [ "$(cat /mnt/mmc/update.tar)" = OWNER ]; } && ok "update.tar through a symlink to the root refused" || bad "update.tar through a symlink ($(status), now '$(cat /mnt/mmc/update.tar)')"
+rm -f /mnt/mmc/Keep/root
+# The card's other name for the part is refused as well. On FAT that is its short name (the FAT section's
+# case); here a link beside it stands in, which firmware() refuses the same way.
+if ln /mnt/mmc/update.tar.part /mnt/mmc/Second.bin 2>/dev/null; then
+  fw_up /mnt/mmc/ Second.bin; { refused && [ "$(cat /mnt/mmc/Second.bin)" = PART ]; } && ok "upload under a second name for update.tar.part refused" || bad "second name for update.tar.part ($(status), now '$(cat /mnt/mmc/Second.bin)')"
+  rm -f /mnt/mmc/Second.bin /mnt/mmc/update.tar.part   # and the part made, under that name too, while an upload is under way
+  mp /tmp/mp_fw2 ----q2fw2 /mnt/mmc/ Second.bin ATTACKER
+  midway /tmp/mp_fw2 ----q2fw2 'printf PART > /mnt/mmc/update.tar.part; ln /mnt/mmc/update.tar.part /mnt/mmc/Second.bin'
+  { [ -e /tmp/midway.ran ] && refused && [ "$(cat /mnt/mmc/Second.bin)" = PART ] && ! ls /mnt/mmc/.q2upload/out.* > /dev/null 2>&1; } && ok "the part made under an upload's name during it: refused, no work file left" || bad "the part made during an upload ($(status), now '$(cat /mnt/mmc/Second.bin 2>/dev/null)')"
+  rm -f /mnt/mmc/Second.bin
+else
+  echo "  SKIP: this filesystem has no hard links: these 2 cases need one"
+fi
+# seeing it, fetching it and deleting it are any file's
+run list GET 'path=/mnt/mmc/' '' -; leaks 'update\.tar' && ok "update.tar is listed" || bad "update.tar not listed ($(status))"
+run download GET 'path=/mnt/mmc/update.tar' '' -; [ "$(body)" = OWNER ] && ok "update.tar downloads" || bad "update.tar download ($(status))"
+post delete /mnt/mmc/update.tar; [ ! -e /mnt/mmc/update.tar ] && ok "update.tar can be deleted" || bad "update.tar delete ($(status))"
+rm -f /mnt/mmc/update.tar.part
+# the two names are the root's alone, and no other name is theirs
+for f in update.tar update.tar.part; do
+  fw_up /mnt/mmc/Keep "$f"; [ "$(cat "/mnt/mmc/Keep/$f" 2>/dev/null)" = ATTACKER ] && ok "'$f' in a folder is an ordinary file" || bad "'$f' in a folder ($(status))"
+done
+for f in update.tar.gz update.tarx 'my update.tar' update.zip firmware.bin update.tar.part2; do
+  fw_up /mnt/mmc/ "$f"; [ "$(cat "/mnt/mmc/$f" 2>/dev/null)" = ATTACKER ] && ok "'$f' in the root is an ordinary file" || bad "'$f' in the root ($(status))"
+  rm -f "/mnt/mmc/$f"
+done
+rm -rf /mnt/mmc/Keep
 
 echo; echo "############ DEVICE APPLET: no dependency on 'stat' (absent on device busybox 1.31.1)"
 grep -qE 'stat -c|busybox stat' "$CGI" && bad "q2cgi invokes the 'stat' applet, which the device busybox lacks" || ok "no 'stat' applet dependency (size via ls -ln, mtime via date -r)"
