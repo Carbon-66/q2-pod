@@ -241,11 +241,13 @@ def test_a_json_string_fits_to_the_byte(fw):
     assert fw.fn('netupdate__json_string', C.c_int, C.c_void_p, C.c_void_p, C.c_uint)(None, None, 0) == 0
 
 
-def release(fw, json, tn=32, un=256):
-    tag, url, size = block(fw, size=tn), block(fw, size=un), C.c_uint(0)
-    fn = fw.fn('shelf_release', C.c_int, C.c_void_p, C.c_void_p, C.c_uint, C.c_void_p, C.c_uint, C.POINTER(C.c_uint))
-    ok = fn(block(fw, json), tag, tn, url, un, C.byref(size))
-    return (C.string_at(tag), C.string_at(url), size.value) if ok else None
+def release(fw, json, tn=32, un=256, full=False):
+    """shelf_release's tag, URL and size; full: and the zip's SHA-256, '' when the release gives it none."""
+    tag, url, size, sha256 = block(fw, size=tn), block(fw, size=un), C.c_uint(0), block(fw, b'?' * 64)
+    fn = fw.fn('shelf_release', C.c_int, C.c_void_p, C.c_void_p, C.c_uint, C.c_void_p, C.c_uint, C.POINTER(C.c_uint), C.c_void_p)
+    ok = fn(block(fw, json), tag, tn, url, un, C.byref(size), sha256)
+    out = (C.string_at(tag), C.string_at(url), size.value)
+    return (out + (C.string_at(sha256).decode(),) if full else out) if ok else None
 
 
 def github(tag='1.0', *assets):
@@ -327,6 +329,23 @@ def test_the_tar_s_size_and_digest_by_its_name(fw):
 
 def test_github_s_own_json_for_a_release(fw):
     assert asset(fw, RELEASE.read_bytes()) == (53964800, 'a58ac483393a733aa3070d5959d888f3eec918dc2daa8571c57585a066d82ac3')
+
+
+def test_a_zip_s_digest_comes_with_it_never_the_next_asset_s(fw):
+    json = github('1.0', ('notes.txt', 9, digest(b'notes')), ('a.zip', 5, digest(b'zip')), ('b.zip', 6, digest(b'other')))
+    assert release(fw, json, full=True) == (b'1.0', b'https://h/a.zip', 5, sha(b'zip'))
+    assert release(fw, github('1.0', ('a.zip', 5), ('b.zip', 6, digest(b'other'))), full=True) == (b'1.0', b'https://h/a.zip', 5, '')
+
+
+@pytest.mark.parametrize('value', ['null', '5', '"md5:x"', '"sha256:%s"' % ('a' * 63), '"sha256:%s"' % ('A' * 64), '"sha512:%s"' % ('a' * 64)])
+def test_a_digest_that_is_no_sha256_is_none(fw, value):
+    assert release(fw, github('1.0', ('a.zip', 5, value)), full=True) == (b'1.0', b'https://h/a.zip', 5, '')
+
+
+def test_each_real_release_names_its_zip_s_digest(fw):
+    for path in sorted(SHELF.glob('*.json')):
+        own = re.search(r'"name":\s*"[^"]*\.zip".*?"digest":\s*"sha256:([0-9a-f]{64})"', path.read_text(), re.S)
+        assert own and release(fw, path.read_bytes(), full=True)[3] == own[1]
 
 
 @pytest.mark.parametrize('value', [
@@ -1269,8 +1288,9 @@ def json_get(fw, card, body, code=200, result=0):
     Net(fw, {b'https://api': (result, code, None)})
     card.files[JSON_PATH] = body
     table = apps(fw, b'me/foo')
-    tag, url, size = block(fw, size=32), block(fw, size=256), C.c_uint(0)
-    r = fw.fn('netupdate__release', C.c_int, C.c_void_p, C.c_void_p, C.c_void_p, C.POINTER(C.c_uint))(C.byref(table[0]), tag, url, C.byref(size))
+    tag, url, size, sha = block(fw, size=32), block(fw, size=256), C.c_uint(0), block(fw, size=65)
+    fn = fw.fn('netupdate__release', C.c_int, C.c_void_p, C.c_void_p, C.c_void_p, C.POINTER(C.c_uint), C.c_void_p)
+    r = fn(C.byref(table[0]), tag, url, C.byref(size), sha)
     return r, table[0].latest
 
 
@@ -2437,7 +2457,7 @@ def store_net(fw, files=FOO, listed=b'me/q2-foo Foo\n', size=None, **replies):
     data = app_zip(files)
     return Net(fw, {b'https://raw': (0, 200, None, listed),
                     b'https://github.com/': replies.get('latest', redirect(b'2.0')),
-                    b'https://api': replies.get('api', (0, 200, None, github('2.0', ('app.zip', size or len(data))))),
+                    b'https://api': replies.get('api', (0, 200, None, github('2.0', ('app.zip', size or len(data), digest(data))))),
                     b'https://h/': replies.get('zip', (0, 200, None, data))})
 
 
@@ -3369,6 +3389,41 @@ def test_an_install_that_fails_says_why_and_leaves_the_card_alone(fw, case, said
     s.click()
     assert s.run() == 0 and s.toasts == [said] and s.labels() == ['Install']
     assert sorted(card.files) == [SOURCES, MOUNTS]
+
+
+@pytest.mark.refusal('addon:hash')
+def test_a_zip_that_isnt_the_one_the_release_s_digest_names_is_never_unpacked(fw):
+    """A sound zip of the release's size, with one other byte in the app: nothing is listed, unpacked or kept."""
+    card = Disk(fw, {SOURCES: b'me/q2-foo Foo\n'})
+    other = app_zip({**FOO, '.foo/q2-foo': b'\x7fELF fox'})
+    assert len(other) == len(app_zip(FOO))
+    store_net(fw, zip=(0, 200, None, other))
+    s = Store(fw, card, wifi=0)
+    s.wifi = 1
+    s.click()
+    assert s.run() == 0 and s.toasts == ['The download is not a usable app'] and s.labels() == ['Install']
+    assert sorted(card.files) == [SOURCES, MOUNTS] and not [c for c, in card.of('system') if b'unzip' in c]
+
+
+def test_a_zip_the_card_cant_give_back_is_a_card_error(fw):
+    card = Disk(fw, {SOURCES: b'me/q2-foo Foo\n'})
+    part = f'{STAGING}/foo.part'.encode()
+    fw.mock('fw_fopen', lambda path, mode, *_: 0 if C.string_at(path) == part and b'r' in C.string_at(mode) else card.fopen(path, mode))
+    store_net(fw)
+    s = Store(fw, card, wifi=0)
+    s.wifi = 1
+    s.click()
+    assert s.run() == 0 and s.toasts == ["Can't write to the card"] and sorted(card.files) == [SOURCES, MOUNTS]
+
+
+def test_a_release_whose_zip_has_no_digest_installs_as_before(fw):
+    """A zip uploaded before GitHub recorded digests."""
+    card = Disk(fw, {SOURCES: b'me/q2-foo Foo\n'})
+    store_net(fw, api=(0, 200, None, github('2.0', ('app.zip', len(app_zip(FOO))))))
+    s = Store(fw, card, wifi=0)
+    s.wifi = 1
+    s.click()
+    assert s.run() == 0 and s.toasts == ['Foo is ready in Streaming'] and card.files[FOO_APP] == FOO['.foo/q2-foo']
 
 
 def test_rockbox_installs_keeping_its_config_and_says_where_its_row_is(fw):

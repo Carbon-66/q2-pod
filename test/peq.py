@@ -3206,7 +3206,7 @@ def shelf_check(tmp, lib):
     import shutil, zipfile
     def release(json):
         tag, url, size = C.create_string_buffer(32), C.create_string_buffer(256), C.c_uint()
-        ok = lib.shelf_release(json, tag, 32, url, 256, C.byref(size))
+        ok = lib.shelf_release(json, tag, 32, url, 256, C.byref(size), C.create_string_buffer(65))
         return (tag.value.decode(), url.value.decode(), size.value) if ok else None
     gh = 'https://github.com/DiamondBond/'
     assert release((ROOT/'test/shelf/q2-rockbox.json').read_bytes()) == ('v3.2', gh + 'q2-rockbox/releases/download/v3.2/rockbox.zip', 13018581)

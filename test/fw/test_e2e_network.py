@@ -982,10 +982,10 @@ def latest(repo):
     return f'https://github.com/{repo}/releases/latest'
 
 
-def release_json(tag, url, size):
-    """GitHub's releases/latest, trimmed: a notes file, then the zip."""
+def release_json(tag, url, size, digest):
+    """GitHub's releases/latest, trimmed: a notes file, then the zip with GitHub's record of its bytes."""
     assets = [{'name': 'notes.txt', 'size': 5, 'browser_download_url': 'https://h/notes.txt'},
-              {'name': url.rsplit('/', 1)[1], 'size': size, 'browser_download_url': url}]
+              {'name': url.rsplit('/', 1)[1], 'size': size, 'digest': digest, 'browser_download_url': url}]
     return json.dumps({'url': 'x', 'tag_name': tag, 'name': 'Release', 'assets': assets, 'body': 'notes'}).encode()
 
 
@@ -1007,7 +1007,7 @@ class GitHub:
         data = zipped(files)
         url = f'https://github.com/{repo}/releases/download/{tag}/{repo.split("/")[1]}.zip'
         self.w.net.route(latest(repo), Reply(302, location=f'https://github.com/{repo}/releases/tag/{tag}'))
-        self.w.net.route(api(repo), Reply(200, release_json(tag, url, len(data))))
+        self.w.net.route(api(repo), Reply(200, release_json(tag, url, len(data), 'sha256:' + hashlib.sha256(data).hexdigest())))
         self.w.net.route(url, Reply(200, data, chunk=len(data) // 4 + 1, **reply))
         return url, data
 
@@ -1197,6 +1197,23 @@ def test_an_install_without_room_says_how_much_more_and_downloads_nothing(w):
     short = -(-(len(data) + 64 * MB - have) // MB)  # its zip and 64 MB beside it, in whole MB
     assert w.ui.toasts == [f'Needs {short} MB more space'] and url not in w.net.asked
     assert set(w.card.tree()) == {'.q2/sources.list'} and store.rows() == [('Foo', 'Install')]
+
+
+@pytest.mark.refusal('addon:hash')
+def test_an_update_whose_zip_isnt_the_release_s_leaves_the_app_as_it_was(w):
+    """Another build's zip where the release's should be: it is never unpacked, and the app installed stays."""
+    w.ui.wifi = 3
+    installed(w)
+    hub = GitHub(w, 'me/q2-foo Foo\n')
+    url, _ = hub.release('me/q2-foo', '1.1', app_zip('binary 2'))
+    w.net.route(url, Reply(200, zipped(app_zip('binary 3'))))
+    store = AppStore(w)
+    w.ui.run(500)
+    before = w.card.tree()
+    store.press('Foo')
+    w.ui.run(500)
+    assert w.ui.toasts[-1] == 'The download is not a usable app' and store.rows() == [('Foo', 'Update')]
+    assert w.card.tree() == before and before['.foo/q2-foo'] == b'binary 1' and STAGING not in w.card.dirs
 
 
 @pytest.mark.refusal('addon:truncated')

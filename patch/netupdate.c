@@ -154,10 +154,25 @@ static int json_string(const char *p, char *out, unsigned n) {
     return i && p[i] == '"';
 }
 
-/* GitHub's releases/latest JSON: the tag, and the first asset whose name ends in .zip, its URL and
- * size. 0 when any is missing. */
-int shelf_release(const char *json, char *tag, unsigned tn, char *url, unsigned un,
-                  unsigned *size) {
+/* The asset whose name is at p: its SHA-256 as 64 hex digits in sha (65 bytes), from its own
+ * "digest": "sha256:…", GitHub's record of the bytes uploaded. 0 when it has none before its last
+ * key, so never the next asset's (uploads before June 2025 have none). */
+static int asset_sha(const char *p, char *sha) {
+    char s[128];
+    const char *end = strstr(p, "\"browser_download_url\""), *d = json_at(p, "\"digest\"");
+    if (!end || !d || d > end || !json_string(d, s, sizeof s)) return 0;
+    /* NOLINTNEXTLINE(clang-analyzer-unix.cstring.UninitializedRead): strlen(s) is 71 */
+    if (strlen(s) != 71 || memcmp(s, "sha256:", 7)) return 0;
+    for (int i = 7; i < 71; ++i)
+        if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0;
+    memcpy(sha, s + 7, 65);
+    return 1;
+}
+
+/* GitHub's releases/latest JSON: the tag, and the first asset whose name ends in .zip, its URL,
+ * size and SHA-256 (asset_sha's, sha "" for a zip GitHub gives none). 0 when another is missing. */
+int shelf_release(const char *json, char *tag, unsigned tn, char *url, unsigned un, unsigned *size,
+                  char *sha) {
     char name[128];
     if (!json_string(json_at(json, "\"tag_name\""), tag, tn)) return 0;
     for (const char *p = json_at(json, "\"assets\""); (p = json_at(p, "\"name\""));) {
@@ -165,28 +180,22 @@ int shelf_release(const char *json, char *tag, unsigned tn, char *url, unsigned 
         if (n > 4 && !strcmp(name + n - 4, ".zip")) {
             const char *s = json_at(p, "\"size\"");
             *size = s ? (unsigned)atoi(s) : 0;
+            if (!asset_sha(p, sha)) *sha = 0;
             return *size && json_string(json_at(p, "\"browser_download_url\""), url, un);
         }
     }
     return 0;
 }
 
-/* GitHub's release JSON: the asset called name, its size and its SHA-256 as 64 hex digits in sha
- * (65 bytes), from the asset's own "size" and "digest": "sha256:…", GitHub's record of the bytes
- * uploaded. 0 when any is missing or not before the asset's last key, so never the next asset's:
- * a release without digests (uploads before June 2025 have none) is not installed. */
+/* GitHub's release JSON: the asset called name, its size and its SHA-256 (asset_sha's), from the
+ * asset's own "size" and "digest". 0 when any is missing or not before the asset's last key, so
+ * never the next asset's: a release without digests is not installed. */
 int netupdate_asset(const char *json, const char *name, unsigned *size, char *sha) {
     char s[128];
     for (const char *p = json_at(json, "\"assets\""); (p = json_at(p, "\"name\""));) {
         if (!json_string(p, s, sizeof s) || strcmp(s, name)) continue;
-        const char *end = strstr(p, "\"browser_download_url\""), *z = json_at(p, "\"size\""),
-                   *d = json_at(p, "\"digest\"");
-        if (!end || !z || z > end || !d || d > end || !json_string(d, s, sizeof s)) return 0;
-        /* NOLINTNEXTLINE(clang-analyzer-unix.cstring.UninitializedRead): strlen(s) is 71 */
-        if (strlen(s) != 71 || memcmp(s, "sha256:", 7)) return 0;
-        for (int i = 7; i < 71; ++i)
-            if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0;
-        memcpy(sha, s + 7, 65);
+        const char *end = strstr(p, "\"browser_download_url\""), *z = json_at(p, "\"size\"");
+        if (!end || !z || z > end || !asset_sha(p, sha)) return 0;
         *size = (unsigned)atoi(z);
         return *size != 0;
     }
@@ -833,13 +842,14 @@ static unsigned file_mode(const char *path) {
 
 static char *get(const char *url, long *code) { return get_by(url, code, SH_JSON, &sh.cancel); }
 
-/* The release's tag (also a->latest), its zip's URL and size. */
-static int release(shelf_app *a, char *tag, char *url, unsigned *size) {
+/* The release's tag (also a->latest), its zip's URL and size, and its SHA-256, "" where GitHub
+ * gives none. */
+static int release(shelf_app *a, char *tag, char *url, unsigned *size, char *sha) {
     char api[160];
     long code = 0;
     snprintf(api, sizeof api, "https://api.github.com/repos/%s/releases/latest", a->repo);
     char *json = get(api, &code);
-    int r = !json ? SH_NET : shelf_release(json, tag, 32, url, 256, size) ? SH_OK : SH_MISSING;
+    int r = !json ? SH_NET : shelf_release(json, tag, 32, url, 256, size, sha) ? SH_OK : SH_MISSING;
     if (code == 404) r = SH_MISSING;             /* no release */
     if (code == 403 || code == 429) r = SH_BUSY; /* 60 unauthenticated requests an hour */
     free(json);
@@ -956,13 +966,15 @@ static int listed(int i) {
 }
 
 /* Cancel lands during the download, else after the step it was pressed in; never once moving
- * starts. ponytail: TLS and curl's length check are the only checks on the zip; unzip's CRCs the
- * only ones in it. */
+ * starts. The zip is unpacked only when it is, as the card gives it back, of the size and SHA-256
+ * GitHub recorded for the release's (Network Update's check of its tar). ponytail: a zip uploaded
+ * before GitHub recorded digests (June 2025) has none and is checked by TLS and curl's length check
+ * alone; unzip's CRCs are the only checks in a zip. */
 static int install(int i) {
-    char tag[32], url[256], part[96], path[96];
-    unsigned size = 0, total = 0;
+    char tag[32], url[256], part[96], path[96], want[65] = "", got[65];
+    unsigned size = 0, total = 0, n = 0;
     long code = 0;
-    int r = apps[i].dropped ? SH_MISSING : release(&apps[i], tag, url, &size);
+    int r = apps[i].dropped ? SH_MISSING : release(&apps[i], tag, url, &size, want);
     if (sh.cancel) return SH_CANCELLED;
     if (r) return r;
     system("rm -rf " STAGING); /* an interrupted install's, too */
@@ -975,7 +987,12 @@ static int install(int i) {
     int err = fetch_on(0, url, f, 0, 0, &code, &sh.cancel, 0), bad = ferror(f);
     bad = fclose(f) || bad;
     r = sh.cancel ? SH_CANCELLED : bad ? SH_CARD : err ? SH_NET : code != 200 ? SH_MISSING : SH_OK;
-    if (!r) sh.stage = 2, r = shelf_list(i, &total);
+    if (!r) sh.stage = 2;
+    if (!r && *want)
+        r = !netupdate_sha256(part, got, &n) ? SH_CARD
+            : n != size || strcmp(got, want) ? SH_BAD
+                                             : SH_OK;
+    if (!r) r = shelf_list(i, &total);
     if (!r) r = room(total, &sh.need);
     if (!r) r = shelf_unpack(i);
     if (!r && sh.cancel) r = SH_CANCELLED;
