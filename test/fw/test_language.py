@@ -1017,6 +1017,14 @@ def test_a_cjk_font_sfnt_refuses_is_never_copied(fw, cjk, bad):
     assert CJK_COPY not in cjk.files and CJK_COPY + '.tmp' not in cjk.files
 
 
+def test_a_cjk_font_past_16_MB_is_never_copied(fw, cjk):
+    """map_font maps none past 16 MB, so such a file is not streamed to the flash at all."""
+    Config(fw)
+    cjk_pack(cjk, sfnt() + bytes(16 * MB))
+    fw.fn('language_sync', None)()
+    assert not fw.calls('fw_fwrite') and CJK_COPY not in cjk.files
+
+
 def test_a_cjk_copy_that_would_leave_less_than_16_MB_on_data_is_skipped(fw, cjk):
     """The copy's 1 MB, rounded up, and CJK_ROOM_MB's 16 MB free after it: 17 MB in all."""
     Config(fw)
