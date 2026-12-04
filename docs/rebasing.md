@@ -101,6 +101,15 @@ analyzeHeadless PROJ demo -process demo -noanalysis -scriptPath docs/rebasing -p
 - Stock can rework a subsystem Q2 Pod reshapes. V1.36 gave most rows' labels AWTK's seamless loop through one helper; one dropped call there keeps every label's pass as Q2 Pod's hooks expect it. Decide such a change as a new stock option is decided: taken, or held at what behaved as before.
 - An arithmetic in a test (a GOT page less a low half, `GP` less an import's offset) is not carried. Write the address whole and `apply` carries it.
 
+## What V1.36 to V1.39 taught
+
+- `hciplayer` changed for the first time since V1.34, its `.bss` by `0x440`. `apply` carries whole addresses, not a low half written by hand in a hook's asm (`0x1de8($v0)` for the preload state, `0x1e70` for the stop flag), and `sweep.py mem` reads instruction words, not asm text. Write `%lo(ADDR)` in asm and `ADDR & 0xffff` in C, so the next `apply` carries them. `test/hci_natural.py` found the preload's: every gapless change opened the next file again.
+- Where two binaries' ranges overlap (`hciplayer`'s `.text` covers all of `demo`'s), `apply` judges a bare literal by its line and file, and a test or doc line about one binary can get another's map: `bluealsa`'s `-0x20` on `hciplayer` lines, `hciplayer`'s `+0xe30` on `demo` lines. `weaksweep.py` finds some; reading each moved literal of a file against its own binary finds the rest. Colours in that range move too (`0x5c5c5c`, `0x8cc4f8`).
+- A check can move where it stores. V1.39's DSF and DFF checks store the stop at two places each, mid-function and only past the file's magic, so a bad file that V1.36 stopped there now goes on to lavf. One hook shape that returns the store's base for stock's next store (`STOP_STORE`) took all four. What a test expects of stock (where a bad file stops) moves with stock.
+- Stock can bring back what it dropped: V1.39's player probes every FLAC and PCM stream for MQA again, as V1.32's did, with the mode that turns it off never sent. Read a rewritten function for what it calls, not only for the sites in it.
+- Stock can take over a patch's job (the dark volume dialog, `bluealsa`'s AAC 44.1 kHz bit) or undo one without touching its site (a new `hwclock -s` at boot against `RTC_WRITE`'s UTC clock). New strings and new calls in `platform_init` and `config_init` are where to look.
+- `libtag.so` is outside `rebase.py`: `patch_id3_frames`' file offsets and `test/m4b.py`'s addresses were found by hand, against the function each names.
+
 ## Writing hooks that survive
 
 GOT offsets move in every build, so an expected word of the form `lw reg, off($gp)` changes where the code did not; `apply` rewrites such a word itself and leaves to the build's checks only the words that really changed. A mid-function word patch still has to be found again whenever its function is rewritten. When a site has to be re-derived anyway, and an entry hook on an exported function or a call site named by its callee would do the same job at equal cost, prefer that, and say so in the site's note. Sites that still map are left as they are.
