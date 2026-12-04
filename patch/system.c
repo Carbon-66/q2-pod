@@ -69,7 +69,7 @@ static void charge_poll(void) {
 }
 
 /* A row's switch off, as stock's handler reads it: Auto-standby's byte at 0, Auto-shutdown's mode
- * (a signed byte, 1 to 4 its times) at 0 or less */
+ * (a signed byte, 1 to SHUTDOWN_TIMES its times) at 0 or less */
 static int switch_off(int row) { return row ? (signed char)g_savepower_mode <= 0 : !g_standbyflag; }
 
 /* The Standby page's two questions (docs/internals.md#standby-limit, #charge-limit). Waking from
@@ -104,6 +104,22 @@ int ringnav_standby_row(widget_t *button, event_t *event) {
         if (!held || !switch_off(row)) return 0;
     }
     return stock_standby_row_trampoline(button, event);
+}
+
+/* Auto-shutdown's times (docs/internals.md#auto-shutdown-times) in seconds, by its mode: stock's
+ * four (setsavepower_time's table), then six more. The Standby page's row k picks mode k - 1. */
+static const unsigned short shutdown_secs[SHUTDOWN_TIMES] = { 60,   180,  300,  600,  900,
+                                                              1200, 1500, 1800, 2700, 3600 };
+int ringnav_shutdown_time(int mode) {
+    return (unsigned)mode - 1 < SHUTDOWN_TIMES ? shutdown_secs[mode - 1] : 0;
+}
+
+/* A Standby row's label (a tr key), for the row builder's strcpy from stock's six on its stack:
+ * rows 0 to 5 keep stock's keys, so the language packs' lines for them hold; the rest are ours. */
+void ringnav_standby_label(char *dst, int row, const char (*stock)[64]) {
+    static const char *const more[SHUTDOWN_TIMES - 4] = { N_("15min"), N_("20min"), N_("25min"),
+                                                          N_("30min"), N_("45min"), N_("1h") };
+    tk_snprintf(dst, 64, "%s", row < 6 ? stock[row] : more[row - 6]);
 }
 
 /* The Wi-Fi signal (docs/internals.md#battery), for networkGetWifiSignal's two pollers: the status

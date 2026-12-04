@@ -6,6 +6,7 @@
   - Scrobbling: with your logins in a secrets app such as Vault, **Upload Scrobbles** waits up to 15 seconds for it to start, not 5. When it does not answer, the Q2 says **Vault didn't answer: try again**, not **Logins missing**, so you do not link Last.fm again for nothing.
   - Scrobbling: `tools/lastfm_key.py` is gone. **Link Last.fm**, under **System settings → Network**, links the account without a computer.
   - Library: with **Artists** set to **Album Artist**, **Go to Artist**, and the artist's row on Now Playing's ⋯ page, open the song's album artist, as the Artists list groups it (#702). A song with no album artist tag opens its artist as before.
+  - Power: **Auto-shutdown**, under **Power → Standby**, adds **15min**, **20min**, **25min**, **30min**, **45min** and **1h** after stock's **1min** to **10min**.
   - Languages: the rarer Chinese, Japanese and Korean characters, those outside the common sets, draw once a language pack is installed. Until then they show as blanks, and so do some of the characters that the pinyin keyboard shows.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.

@@ -172,6 +172,8 @@ HOOKS = {
     'check_cardmount_status': (0x4f41c4, 'ringnav_cardmount', 'cardmount'),
     # The Standby page's row click, which has no symbol: turning Auto-standby or Auto-shutdown on asks first (system.c)
     'standby_row': (0x4d24e8, 'ringnav_standby_row', 'standby_row'),
+    # Auto-shutdown's seconds by its mode: stock's four times, then six more (system.c, SHUTDOWN_TIMES)
+    'setsavepower_time': (0x5024bc, 'ringnav_shutdown_time', None),
     # Every settings save: one at a time, on a copy that replaces the file by rename (system.c)
     'toolsWriteConfig': (0x5d4234, 'ringnav_config_write', 'config_write'),
     'playset_playset_page_init': (0x4bd640, 'ringnav_audioset', 'audioset'),
@@ -580,6 +582,15 @@ KEY_EMITTED = (0x6b7a78, 0x24020001, 0x8ea20000)
 # device_standby's bal awake_screen after the resume from Standby becomes li $v0, 1: the screen stays dark,
 # so the resuming key acts as it does dark (Play plays, centre wakes).
 STANDBY_WAKE = (0x505ed8, 0x0411ff1d, 0x24020001)
+# Auto-shutdown's times past stock's four (docs/internals.md#auto-shutdown-times, SHUTDOWN_TIMES): config_init keeps a
+# saved SAVEPOWERMODE only below 5 (sltiu $v1, $v0, 5), systemset_standby_rows makes time rows 2 to 5 (li $v0, 6 ends its
+# loop), and systemset_standby_row strcpy's a row's label from six 64-byte keys on its stack ($s4) by the row ($s2 << 6):
+# the strcpy goes to system.c ringnav_standby_label with the row and the six.
+SHUTDOWN_KEEP = (0x5088d4, 0x2c430005)
+SHUTDOWN_ROWS = (0x4d2420, 0x24020006)
+SHUTDOWN_LABEL = ((0x4d1f80, 0x00122980, 0x02402821),  # sll $a1, $s2, 6 -> move $a1, $s2: the row
+                  (0x4d1f94, 0x02852821, 0x02803021))  # addu $a1, $s4, $a1 -> move $a2, $s4: stock's six
+SHUTDOWN_LABEL_CALL = 0x4d1f90  # jalr strcpy, between them
 # config_init reads SYSSET NAVHIDE and WHEELMODE, V1.39's Show Navigation Bar and Wheel Function, into g_navhide_flag and
 # g_wheelmode. Q2 Pod's themes own the bar and every list's box, and its wheel is built on stock's Volume Mode (1): NAVHIDE's
 # sb stores $zero (the bar shown) and WHEELMODE's movz $v0, $zero, $v1 becomes li $v0, 1, whatever the keys hold. Neither
@@ -2037,7 +2048,7 @@ GLOBALS = ['tidal_albuminfo_thread_run', 'tidal_collection_thread_run',  # 2: a 
            'g_autochange_flag', 'g_forcerefresh_flag', 'g_playcover_finishflag',
            'g_usbvol_mode',  # USB DAC volume: 0 fixed, else the volume (config_usbvolmode, device_set_volume)
            'g_usbdac_chargeflag',  # USB mode's charge choice, which switch_charge_enable gets there
-           'g_savepower_mode',  # Auto-shutdown's time: 0 off, 1 to 4 (system.c ringnav_standby_row)
+           'g_savepower_mode',  # Auto-shutdown's time: 0 off, 1 to SHUTDOWN_TIMES (system.c ringnav_standby_row)
            'g_memory_play', 'g_carmode', 'g_carmode_state',  # In-Vehicle Mode (pod_click)
            'g_block_withoutphone_flag',  # Require Output (check_forbid_play_no_headset's switch)
            'g_bigcovermode', 'g_foldercover_flag',  # Enlarged Album Art (1 on) and Folder Album Cover (pod_click)
@@ -2465,6 +2476,12 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     patch_word(patched, *KEY_ABORTED, 'A press the window changed under stays ended until its release')
     patch_word(patched, *KEY_EMITTED, 'A hold released inside its own dispatch leaves no mark')
     patch_word(patched, *STANDBY_WAKE, 'Standby resume stays dark')
+    patch_word(patched, *SHUTDOWN_KEEP, 0x2c430001 + inc('SHUTDOWN_TIMES'), "a saved Auto-shutdown time past stock's four stays")
+    patch_word(patched, *SHUTDOWN_ROWS, 0x24020002 + inc('SHUTDOWN_TIMES'), 'the Standby page lists every Auto-shutdown time')
+    for address, old, new in SHUTDOWN_LABEL:
+        patch_word(patched, address, old, new, "a Standby row's label comes from ringnav_standby_label")
+    patch_word(patched, SHUTDOWN_LABEL_CALL, 0x0320f809, jal(ps['ringnav_standby_label']),
+               "a Standby row's label comes from ringnav_standby_label")
     patch_word(patched, *NAV_SHOWN, "stock's navigation bar stays shown")
     patch_word(patched, *WHEEL_MODE, "stock's wheel stays in Volume Mode")
     patch_word(patched, *LANGUAGE_EN, 'every unit boots in English')

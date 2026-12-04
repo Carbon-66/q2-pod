@@ -62,6 +62,44 @@ m=StandbyMachine({'STANDBYLIMIT':'1'},key=7200,refuse=True); assert m.standby()=
 for usb,play in ((1,3),(0,2)):  # a cable in, or playing: it stays on, and no later pass powers off
     m=StandbyMachine({'STANDBYLIMIT':'1'}); m.standby(); m.byte(syms['g_usbdet_value'],usb); m.word(0xa55cc4,play)
     assert not m.off() and not m.off(); passed()
+# Auto-shutdown's times (docs/internals.md#auto-shutdown-times): setsavepower_time gives each of the ten modes its
+# seconds, any other 0. config_init's own SAVEPOWERMODE read keeps a saved mode up to SHUTDOWN_TIMES (stock's up to 4)
+# and reads a later one as off. Stock's Standby rows (0x4d211c) and its row builder, run as stock with Auto-shutdown on,
+# list Auto-standby, Auto-shutdown and the ten times, the mode's row selected; a click on the last time row, through
+# ringnav_standby_row to stock's handler, picks the last mode and moves the selection there.
+n=O['SHUTDOWN_TIMES']; m=Machine()
+assert [m.call(address=syms['setsavepower_time'],args=(k,0,0,0),gap=0) for k in range(-1,n+2)]==[0,0,60,180,300,600,900,1200,1500,1800,2700,3600,0]; passed()
+for held in ('4','5','10','11'):
+    for patched in (True,False):
+        c=Machine(patched); c.config['SAVEPOWERMODE']=held; c.byte(syms['g_savepower_mode'],0x7f)
+        for r,v in ((UC_MIPS_REG_SP,0x7000f000),(UC_MIPS_REG_S0,c.alloc(0x100)),(UC_MIPS_REG_S1,0x780000),(UC_MIPS_REG_S3,0x780000),(UC_MIPS_REG_S2,c.string('0'))):
+            c.u.reg_write(r,v)
+        c.word(0x7000f000+0x18,GP); c.u.emu_start(0x508898,0x5088f4,count=100000)
+        assert c.u.reg_read(UC_MIPS_REG_PC)==0x5088f4 and [r[:3] for r in c.config_reads]==[('/mnt/data/config.ini','SYSSET','SAVEPOWERMODE')]
+        assert c.u.mem_read(syms['g_savepower_mode'],1)[0]==(int(held) if int(held)<=(n if patched else 4) else 0),(held,patched)
+passed()
+class StandbyPageMachine(ShuffleMachine):
+    """Stock's Standby page: its row click reads a button's name from the widget itself and asks for its window."""
+    def __init__(self):
+        super().__init__(); self.mock('widget_set_tr_text'); self.mock('widget_get_window',prefix='standby:')
+    def hook(self,u,address,size,unused):
+        if self.handlers.get(address)!='standby:widget_get_window': return super().hook(u,address,size,unused)
+        self.returns(self.top,clobber=True)
+m=StandbyPageMachine()
+view=m.node('scroll_view','scroll_view_standby'); m.top=m.node('window','standby_page',[m.node('list_view','list_view_standby',[view])])
+m.byte(syms['g_standbyflag'],0); m.byte(syms['g_savepower_mode'],3)
+def standby_rows():
+    buttons=[m.nodes[r]['children'][0] for r in m.nodes[view]['children']]
+    return [(m.nodes[b].get('name'),m.nodes[m.nodes[b]['children'][0]].get('text'),m.nodes[m.nodes[b]['children'][1]].get('image')) for b in buttons],buttons
+assert m.call(address=0x4d211c,args=(m.top,0,0,0),gap=0)==0
+rows,buttons=standby_rows()
+for w in (*m.nodes[view]['children'],*buttons): m.word(w+0x10,m.string(m.nodes[w]['name']))  # the click reads both names itself
+labels=['standbyoff_deep','standbyoff_saver','standbyoff_1min','standbyoff_3min','standbyoff_5min','standbyoff_10min','15min','20min','25min','30min','45min','1h']
+assert rows==[(str(k),labels[k],('switch_off','switch_on')[k] if k<2 else 'select' if k==4 else 'unselect') for k in range(n+2)],rows; passed()
+f,ctx=m.handler(buttons[n+1],O['EVT_CLICK']); m.calls=[]
+assert m.call(address=f,args=(ctx,m.event,0,0),gap=0)==0 and m.u.mem_read(syms['g_savepower_mode'],1)[0]==n
+assert [(c[1],m.text(c[2]),m.text(c[3])) for c in m.calls if c[0]=='write_int_config']==[(n,'SYSSET','SAVEPOWERMODE')]
+assert [image for _,_,image in standby_rows()[0][2:]]==['unselect']*(n-1)+['select']; passed()
 # Hardware watchdog and the state record (docs/internals.md#watchdog). The first pass opens
 # /dev/jz_watchdog and starts it at WDT_MS, every pass feeds it, Standby stops it around the suspend
 # and starts it again, and a clean end stops it and removes the record; nothing is fed or written

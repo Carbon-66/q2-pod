@@ -264,6 +264,7 @@ demo	0x4d0380	0xc8	screensaver_timer_start	Adds the 500 ms page timer once, stor
 demo	0x4d0448	0x50	screensaver_page_on_foreground	Page handler for window to foreground: refreshes the navbar play gif, then starts the page timer.
 demo	0x4d0498	0x108	screensaver_row_on_click	Lock screen row click by row name: 0 flips g_screensaver_timeshow, saves SSAVERTIMESHOW and swaps the imgtime_switch image; 1 opens systemset/screensaver_about.
 demo	0x4d05a0	0x3f4	screensaver_rows	Rebuilds the Lock screen page's rows and its picture grid.
+demo	0x4d1e04	0x318	systemset_standby_row	Builds one of the standby page's rows by its index: its button named by the index, its label from six tr keys (Auto-standby, Auto-shutdown, then its four times) copied to its stack, a switch image for rows 0 and 1, select or unselect for a time row by Auto-shutdown's mode.
 demo	0x4d211c	0x3cc	systemset_standby_rows	Builds the standby page's rows (scroll_view_standby, list_view_standby) and its deep-standby text.
 demo	0x4d24e8	0x340	standby_row	The standby page's row click, by the button's name: row 0 flips Auto-standby, row 1 Auto-shutdown (turning one on turns the other off), a later row picks Auto-shutdown's time; each saves, reloads the idle counters and rebuilds the rows.
 demo	0x4d3920	0xdc	systemset_sysset_page_on_background	Page handler for window to background: removes the page timer kept in the timer_idex prop.

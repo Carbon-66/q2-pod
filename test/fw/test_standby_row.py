@@ -181,3 +181,23 @@ def test_each_line_of_a_two_line_confirm_keeps_to_its_own_room(fw):
     assert confirm(fw, first + b'\n' + second) == (2, first, second[:0x1ff])  # the second cut at its room, 0x1ff and a 0
     kind, text, _ = confirm(fw, first + b'a\n' + second)  # a first line over stock's room for it: one line, as before
     assert kind == 1 and text == (first + b'a\n' + second)[:0x3ff]
+
+
+def test_auto_shutdown_has_stocks_four_times_then_six_more(fw):
+    """setsavepower_time's place (docs/internals.md#auto-shutdown-times): seconds by mode, 0 for off or past the ten."""
+    time = fw.fn('ringnav_shutdown_time', C.c_int, C.c_int)
+    assert [time(mode) for mode in range(-1, 12)] == [0, 0, 60, 180, 300, 600, 900, 1200, 1500, 1800, 2700, 3600, 0]
+
+
+def test_a_standby_rows_label_is_stocks_key_to_row_5_then_ours(fw):
+    """The row builder's strcpy from its six 64-byte keys, by the row: past them, the new times' English."""
+    keys = [b'standbyoff_deep', b'standbyoff_saver', b'standbyoff_1min', b'standbyoff_3min', b'standbyoff_5min',
+            b'standbyoff_10min']
+    stock = C.create_string_buffer(b''.join(key.ljust(64, b'\0') for key in keys), 6 * 64)
+    label = fw.fn('ringnav_standby_label', None, C.c_void_p, C.c_int, C.c_void_p)
+    got = []
+    for row in range(12):
+        dst = C.create_string_buffer(b'x' * 0xff, 0x100)
+        label(C.addressof(dst), row, C.addressof(stock))
+        got.append(dst.value)
+    assert got == keys + [b'15min', b'20min', b'25min', b'30min', b'45min', b'1h']

@@ -200,7 +200,11 @@ demo	0x4d19a0	0x4	systemset_sleepshutdown_page_init	`addiu $7, $zero, 0x6e`, bef
 demo	0x4d1a7c	0x4	systemset_sleepshutdown_page_init	`addiu $5, $zero, 0xbd`, before 2nd of 3 calls to image_create, after "s_img_return"; patch/ipod.json immediates toolbar switch pages: the title spans to the switch (toolbar switch pages: the switch takes the right-hand slot)
 demo	0x4d1b08	0x4	systemset_sleepshutdown_page_init	`addiu $7, $zero, 0x32` (2nd of 3 such), before 3rd of 3 calls to image_create, after "switch_on"; patch/ipod.json immediates toolbar switch pages: the switch takes the right-hand slot (toolbar switch pages: no Home or Now Playing button (the keys go there))
 demo	0x4d1b74	0x4	systemset_sleepshutdown_page_init	`addiu $7, $zero, 0x32` (3rd of 3 such), before the only call to gif_image_create, after "g_img_home"; patch/ipod.json immediates toolbar switch pages: the switch takes the right-hand slot (toolbar switch pages: no Home or Now Playing button (the keys go there))
+demo	0x4d1f80	0x4	systemset_standby_row	`sll $5, $18, 0x6`, before the only call to strcpy, after "s_btn_listitem"; tools/build.py SHUTDOWN_LABEL
+demo	0x4d1f90	0x4	systemset_standby_row	the only call to strcpy, after "s_btn_listitem"; tools/build.py SHUTDOWN_LABEL_CALL
+demo	0x4d1f94	0x4	systemset_standby_row	`addu $5, $20, $5`, the delay slot of the only call to strcpy, after "s_btn_listitem"; tools/build.py SHUTDOWN_LABEL
 demo	0x4d2200	0x4	systemset_standby_rows	the load of $25 for the only call to widget_move_resize, after "list_view_standby"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
+demo	0x4d2420	0x4	systemset_standby_rows	`addiu $2, $zero, 0x6`, before the only call to a pointer, after "standbyoff_deepinfo"; tools/build.py SHUTDOWN_ROWS
 demo	0x4d386c	0x4	systemset_synclink_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_synclink"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d3bd0	0x4	systemset_sysset_item_on_click	`lw $2, GOT[a page]` (2nd of 2 such), after "switch_on"; patch/settings.c pod_click
 demo	0x4d3c98	0x4	systemset_sysset_row_build	the load of $25 for the only call to widget_move_resize, after "list_view_sysset"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
@@ -272,6 +276,7 @@ demo	0x5082d0	0x4	config_init	24th of 47 calls to atoi, after "===first not set 
 demo	0x50860c	0x4	config_init	`sb $2, 0x0($3), forming g_navhide_flag`, the delay slot of 36th of 52 calls to memset, after "NAVHIDE"; tools/build.py NAV_SHOWN
 demo	0x508650	0x4	config_init	`movz $2, $zero, $3` (17th of 27 such), before 37th of 52 calls to memset, after "WHEELMODE"; tools/build.py WHEEL_MODE
 demo	0x5087d0	0x4	config_init	4th of 5 calls to access, after "SCREENSAVERPATH"; tools/build.py build
+demo	0x5088d4	0x4	config_init	`sltiu $3, $2, 0x5` (1st of 2 such), before 44th of 52 calls to memset, after "SAVEPOWERMODE"; tools/build.py SHUTDOWN_KEEP
 demo	0x508998	0x4	config_init	`sltiu $3, $2, 0x1b`, before the only call to select_timezone, after "TIMEZONE"; tools/build.py patch_timezones
 demo	0x5091d0	0x4	get_screensaver_image	the only call to access, after "screensaver_default"; tools/build.py build
 demo	0x50abe4	0x4	sub_50ab70	the load of $25 for the only call to strcmp; tools/build.py ARTIST_ALBUM_MATCH

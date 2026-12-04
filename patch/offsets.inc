@@ -512,6 +512,9 @@ static inline int arc_out(int r, int y) {
 #define STANDBY_LIMIT_1 1
 #define STANDBY_LIMIT_2 8
 #define STANDBY_LIMIT_3 24
+/* Auto-shutdown's times (docs/internals.md#auto-shutdown-times): stock's four, then six more
+ * (system.c ringnav_shutdown_time), on the Standby page's rows 2 to SHUTDOWN_TIMES + 1. */
+#define SHUTDOWN_TIMES 10
 /* check_cardmount_status's request for on_wm_timer_dialog's TF card toast, and how long after a
  * Standby resume ringnav_cardmount drops it (docs/internals.md#standby-limit). */
 #define CARD_TOAST 0xa51277
