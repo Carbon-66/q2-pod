@@ -42,6 +42,10 @@ AO_INIT_SLOT, AO_INIT = 0x890b1c, 0x4389b8
 # Its uninit slot (stock 0x4386bc), which becomes ao_uninit: it notes a file played to its end, so ao_init drains
 # that track's last audio before a reopen, and a skip stays mute-first (peq_player.c).
 AO_UNINIT_SLOT, AO_UNINIT = 0x890b20, 0x4386bc
+# reinit_audio_chain probes each FLAC and PCM stream for MQA again (V1.39) and runs every probed one through the MQA
+# decoder, after the filters, whether it is MQA or not. Its decode mode 2 skips probe and decoder, and demo never sends a
+# mode: the branch on mode 2 is taken always, as V1.36 behaved (docs/internals.md#mqa-detection).
+MQA_OFF = (0x42eb08, 0x10e500b8, 0x10000000 | 0x10e500b8 & 0xffff)  # beq $a3, $a1 (mode 2) -> b
 # Stock skips the equalizer above 48 kHz (address, stock word, patched word); see docs/internals.md.
 EQ_RATE_GATES = ((0x42cf20, 0x8c42b270, 0),            # mpctx: the three loads below fed only that gate, and faulted with
                  (0x42cf24, 0x8c42002c, 0),            # no sh_audio (docs/internals.md#music-info-between-songs)
@@ -346,7 +350,7 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
         patch_word(data, a, s, jal(ps[n]), n)
     for a, s, n in j_hooks:
         patch_word(data, a, s, j(ps[n]), n)
-    for a, s, v in (*EQ_RATE_GATES, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF,
+    for a, s, v in (*EQ_RATE_GATES, MQA_OFF, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF,
                     *MEDIA_INFO_NULL, LAVF_PRIV, MOV_EDITS):
         patch_word(data, a, s, v, 'player word')
     patch_word(data, SEEK_SLOT, STOCK_SEEK, ps['mp3_seek'], 'Audio demuxer seek slot')
