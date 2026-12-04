@@ -4,10 +4,12 @@ already has, a file that is gone, or another playlist's row; a stop writes nothi
 import ctypes as C
 import sqlite3
 
+import faults
 import pytest
 
 from conftest import Card, O, claim
 from test_coverflow import SONGTABLE
+from test_durations import NR_IOPRIO_SET, NR_SETPRIORITY
 from test_playlist_art import real_sqlite
 
 PLAYLIST = ('create table playlist(id integer primary key,filename,fileurl,album,songer,style,name,composer,'
@@ -163,6 +165,19 @@ GONE = '/mnt/mmc/Old/01.mp3'
     (('Intro', 'Album', 'Band', 0), [('/mnt/mmc/New/07.mp3', 'Intro', 'Album', 'Band', 4)], 0),
     (('Intro', 'Album', 'Band', 3), [('/mnt/mmc/A/07.mp3', 'Intro', 'Album', 'Band', 4),
                                      ('/mnt/mmc/B/08.mp3', 'Intro', 'Album', 'Band', 3)], 1),
+    # a title that is its file name's, with neither artist nor album, is none: a tagged song of that name and folder
+    (('01', '', ''), [('/mnt/mmc/Music/old/01.mp3', 'Other', 'Hits', 'Other Band')], 0),
+    # with an artist, or an album, it is a title: a tagged song of it anywhere
+    (('01', '', 'Band'), [('/mnt/mmc/New/01.mp3', '01', '', 'Band')], 0),
+    (('01', 'Album', ''), [('/mnt/mmc/New/01.mp3', '01', 'Album', '')], 0),
+    (('Intro', 'Album', ''), [('/mnt/mmc/New/07.mp3', 'Intro', 'Album', '')], 0),  # of any file name
+    # the library's song whose title is its file name's, with neither artist nor album, is untagged
+    (('', '', ''), [('/mnt/mmc/New/01.mp3', '01', '', '')], 0),
+    (('', '', ''), [('/mnt/mmc/New/01.mp3', '01', '', 'Band')], None),
+    (('', '', ''), [('/mnt/mmc/New/01.mp3', '01', 'Album', '')], None),
+    # 1 and 2 are track numbers too
+    (('Intro', 'Album', 'Band', 1), [('/mnt/mmc/New/07.mp3', 'Intro', 'Album', 'Band', 2)], None),
+    (('Intro', 'Album', 'Band', 2), [('/mnt/mmc/New/07.mp3', 'Intro', 'Album', 'Band', 1)], None),
 ])
 def test_which_song_takes_a_missing_ones_place(fw, tmp_path, row, songs, want):
     path = tmp_path / 'database.db'
@@ -172,6 +187,69 @@ def test_which_song_takes_a_missing_ones_place(fw, tmp_path, row, songs, want):
     real_sqlite(fw, path)
     assert run_worker(fw, cd=2).repaired == (want is not None)
     assert rows_of(path)[101][0] == (GONE if want is None else songs[want][0])
+
+
+def test_every_ascii_letter_folds_and_no_other_byte(fw):
+    """As SQLite's NOCASE: A to Z are a to z, and '@' and '[', beside them, are not '`' and '{'."""
+    tag = fw.fn('playlist_repair__rp_tag_key', C.c_ulonglong, C.c_char_p, C.c_char_p, C.c_char_p, C.c_char_p)
+    path = b'/mnt/mmc/A/01.flac'
+    upper, lower = bytes(range(0x41, 0x5b)), bytes(range(0x61, 0x7b))
+    assert tag(path, upper, b'Band', b'Album') == tag(path, lower, b'Band', b'Album')
+    assert all(tag(path, bytes([c]), b'Band', b'Album') != tag(path, bytes([c + 32]), b'Band', b'Album') for c in b'@[')
+
+
+def test_words_split_otherwise_between_title_and_artist_are_another_song(fw, tmp_path):
+    """The title "Song A" by Band is not "Song" by A Band."""
+    path = tmp_path / 'database.db'
+    build(path, [(1, '/mnt/mmc/New/01.mp3', 'Song', 'Album', 'A Band', 0, 0)],
+          [(101, 2, GONE, 'Song A', 'Album', 'Band', 0, 0)])
+    Card(fw, files={'/mnt/mmc/New/01.mp3': b''})
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 0
+
+
+@pytest.mark.parametrize('rows, want', [
+    # one title alone twice: the row named as the library's song takes it, the other stays
+    ([(101, 2, '/mnt/mmc/Old/x.flac', 'Alpha', '', '', 0, 0), (102, 2, '/mnt/mmc/Old/z.flac', 'Alpha', '', '', 0, 0)],
+     {102}),
+    # neither named as it is: neither takes it, nor does the row of a song the library hasn't
+    ([(101, 2, '/mnt/mmc/Old/x.flac', 'Alpha', '', '', 0, 0), (102, 2, '/mnt/mmc/Old/y.flac', 'Alpha', '', '', 0, 0),
+      (103, 2, '/mnt/mmc/Old/b.flac', 'Beta', 'Album', 'Band', 0, 0)], set()),
+])
+def test_rows_of_one_song_are_each_matched_for_themselves(fw, tmp_path, rows, want):
+    path = tmp_path / 'database.db'
+    build(path, [(1, '/mnt/mmc/New/z.flac', 'Alpha', '', '', 0, 0)],
+          rows + [(110, 2, '/mnt/mmc/R/d.flac', 'Delta', 'Album', 'Band', 0, 0)])  # and a song that is there
+    Card(fw, files={'/mnt/mmc/New/z.flac': b'', '/mnt/mmc/R/d.flac': b''})
+    real_sqlite(fw, path)
+    r = run_worker(fw, cd=2)
+    got = rows_of(path)
+    assert {i for i in got if got[i][0] == '/mnt/mmc/New/z.flac'} == want and r.repaired == len(want)
+
+
+def test_a_row_stored_with_no_cue_times_or_track_is_a_whole_file(fw, tmp_path):
+    """time, time_end and track NULL, as a row written without them: no CUE track, no number."""
+    path = tmp_path / 'database.db'
+    build(path, [(1, '/mnt/mmc/New/a.flac', 'Alpha', 'Album', 'Band', 0, 0, 5)],
+          [(101, 2, '/mnt/mmc/Old/a.flac', 'Alpha', 'Album', 'Band', 0, 0, 5)])
+    db = sqlite3.connect(path)
+    db.execute('update playlist set time=null,time_end=null,track=null')
+    db.commit()
+    db.close()
+    Card(fw, files={'/mnt/mmc/New/a.flac': b''})
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 1
+    assert rows_of(path)[101][0] == '/mnt/mmc/New/a.flac'
+
+
+def test_a_cue_track_needs_its_start_too(fw, tmp_path):
+    """A CUE sheet's last track starts and has no end: the whole file, start and end 0, is another song."""
+    path = tmp_path / 'database.db'
+    build(path, [(1, '/mnt/mmc/W/rest.flac', 'Track 9', 'Album', 'Band', 0, 0)],
+          [(101, 2, '/mnt/mmc/Old/rest.flac', 'Track 9', 'Album', 'Band', 300, 0)])
+    Card(fw, files={'/mnt/mmc/W/rest.flac': b''})
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 0
 
 
 def test_a_cue_track_needs_its_end_too(fw, tmp_path):
@@ -237,6 +315,96 @@ def test_a_song_added_to_the_playlist_meanwhile_gets_no_second_copy(fw, tmp_path
     got = rows_of(path)
     assert got[101][0] == '/mnt/mmc/Old/a.flac' and got[102][0] == '/mnt/mmc/Y/b.flac'
     assert got[106][0] == '/mnt/mmc/Z/album.flac'
+
+
+def test_two_rows_of_one_song_take_it_once(fw, tmp_path):
+    """The first row takes it; the second would be a copy, and stays."""
+    path = tmp_path / 'database.db'
+    build(path, [(1, '/mnt/mmc/New/a.flac', 'Alpha', 'Album', 'Band', 0, 0)],
+          [(101, 2, '/mnt/mmc/Old/a.flac', 'Alpha', 'Album', 'Band', 0, 0),
+           (102, 2, '/mnt/mmc/Older/a.flac', 'Alpha', 'Album', 'Band', 0, 0),
+           (103, 2, '/mnt/mmc/R/d.flac', 'Delta', 'Album', 'Band', 0, 0)])
+    Card(fw, files={'/mnt/mmc/New/a.flac': b'', '/mnt/mmc/R/d.flac': b''})
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 1
+    got = rows_of(path)
+    assert got[101][0] == '/mnt/mmc/New/a.flac' and got[102][0] == '/mnt/mmc/Older/a.flac'
+
+
+# a live album's file, moved to New/, and its CUE sheet's first and last tracks
+LIVE = [(1, '/mnt/mmc/New/live.flac', 'Intro', 'Live', 'Band', 0, 120),
+        (2, '/mnt/mmc/New/live.flac', 'Outro', 'Live', 'Band', 300, 0)]
+
+
+def test_the_whole_file_in_the_playlist_is_no_copy_of_its_tracks(fw, tmp_path):
+    """The file whole starts as its first track does and ends as its last: a copy is its path and both times."""
+    path = tmp_path / 'database.db'
+    build(path, LIVE, [(101, 2, '/mnt/mmc/Old/live.flac', 'Intro', 'Live', 'Band', 0, 120),
+                       (102, 2, '/mnt/mmc/Old/live.flac', 'Outro', 'Live', 'Band', 300, 0),
+                       (103, 2, '/mnt/mmc/New/live.flac', 'Live', 'Live', 'Band', 0, 0)])
+    Card(fw, files={'/mnt/mmc/New/live.flac': b''})
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 2
+
+
+@pytest.mark.parametrize('moved', [101, 102])
+def test_a_track_moved_where_its_whole_file_was_is_not_written_over(fw, tmp_path, moved):
+    """A reorder swaps a track's row with the whole file's, of the same path and start or end: another song."""
+    path = tmp_path / 'database.db'
+    build(path, LIVE, [(101, 2, '/mnt/mmc/Old/live.flac', 'Intro', 'Live', 'Band', 0, 120),
+                       (102, 2, '/mnt/mmc/Old/live.flac', 'Outro', 'Live', 'Band', 300, 0),
+                       (103, 2, '/mnt/mmc/Old/live.flac', 'Live', 'Live', 'Band', 0, 0)])
+    Card(fw, files={'/mnt/mmc/New/live.flac': b''})
+
+    def swap(sql):
+        if sql == b'begin immediate':
+            db = sqlite3.connect(path)
+            for old, new in ((moved, 9), (103, moved), (9, 103)):
+                db.execute('update playlist set id=? where id=?', (new, old))
+            db.commit()
+            db.close()
+    real_sqlite(fw, path, swap)
+    assert run_worker(fw, cd=2).repaired == 1  # the other track
+    assert rows_of(path)[moved][:2] == ('/mnt/mmc/Old/live.flac', 'Live')
+
+
+def test_a_usb_song_in_the_library_or_a_row_with_no_path_stops_nothing(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path, SONGS + [(14, '/usb/z.flac', 'Zulu', 'Album', 'Band', 0, 0)])
+    db = sqlite3.connect(path)
+    db.executemany('insert into playlist(id,fileurl,cd_num) values(?,?,2)', [(113, ''), (114, None)])
+    db.commit()
+    db.close()
+    Card(fw, files={p: b'' for p in CARD})
+    real_sqlite(fw, path)
+    r = run_worker(fw, cd=2)
+    assert (r.failed, r.missing, r.repaired) == (0, 10, 4)
+
+
+def test_an_empty_playlist_has_no_missing_songs_and_reads_no_library(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path, rows=[(201, 3, '/mnt/mmc/Old/a.flac', 'Alpha', 'Album', 'Band', 0, 0)])
+    Card(fw, files={p: b'' for p in CARD})
+    _, sqls = real_sqlite(fw, path)
+    r = run_worker(fw, cd=2)
+    assert (r.done, r.failed, r.missing) == (1, 0, 0) and not any(b'songtable' in s for s in sqls)
+
+
+def test_only_a_missing_rows_twins_are_looked_for(fw, tmp_path):
+    """Not a song no missing row has the tags or the file name of, nor one only a row still there has."""
+    path = tmp_path / 'database.db'
+    build(path, SONGS + [(14, '/mnt/mmc/U/z.flac', 'Zulu', 'Album', 'Band', 0, 0),
+                         (15, '/mnt/mmc/U/y.flac', 'Yankee', 'Album', 'Band', 0, 0)],
+          ROWS + [(113, 2, '/mnt/mmc/U/z.flac', 'Zulu', 'Album', 'Band', 0, 0)])
+    files, looks = {*CARD, '/mnt/mmc/U/z.flac', '/mnt/mmc/U/y.flac'}, []
+
+    def look(p, *_):
+        looks.append(C.string_at(p).decode())
+        return looks[-1] not in files
+    fw.mock('fw_access', look)
+    real_sqlite(fw, path)
+    assert run_worker(fw, cd=2).repaired == 4
+    assert looks.count('/mnt/mmc/U/z.flac') == 1 and '/mnt/mmc/U/y.flac' not in looks
 
 
 def test_an_error_at_a_row_saves_none_and_says_so(fw, tmp_path):
@@ -426,9 +594,231 @@ def test_a_commit_that_fails_saves_nothing_and_says_so(fw, tmp_path, at):
     assert (r.failed, r.repaired) == (1, 0) and rows_of(path) == before
 
 
+LIBRARY_PAGE = b'select id,fileurl,name,album,songer,time,time_end,track from songtable'  # a page of the library
+
+
+class TestNoRoom:
+    @pytest.fixture(scope='class')
+    @classmethod
+    def library(cls, library, tmp_path_factory):
+        return faults.wrapped(library, tmp_path_factory.mktemp('faults'))
+
+    def repair(self, fw, tmp_path, each=None, **fault):
+        """The worker over build's library and CARD with fault armed: rp, whether the rows stayed as they were, and the
+        blocks it left held."""
+        path = tmp_path / 'database.db'
+        build(path)
+        before = rows_of(path)
+        card = Card(fw, files={p: b'' for p in CARD})
+        fw.mock('fw_access', lambda p, *_: -1 if not p else card.name(p) not in card.files)  # access(NULL): EFAULT
+        real_sqlite(fw, path, each)
+        held = faults.held(fw)
+        faults.arm(fw, **fault)
+        r = run_worker(fw, cd=2)
+        faults.arm(fw)
+        return r, rows_of(path) == before, faults.held(fw) - held
+
+    @pytest.mark.parametrize('fault', [
+        dict(strdup_of=b'/mnt/mmc/Old/d.flac'),  # a playlist row's path, the fourth
+        dict(realloc=1),                         # the library's matches
+        dict(strdup_of=b'/mnt/mmc/Q/c2.flac'),   # a library song's path: row 103's second twin
+    ])
+    def test_no_room_saves_nothing_and_says_so(self, fw, tmp_path, fault):
+        r, kept, held = self.repair(fw, tmp_path, **fault)
+        assert faults.failed(fw) >= 1
+        assert (r.done, r.failed, r.repaired) == (1, 1, 0) and kept and held == 0
+
+    def test_a_whole_repair_holds_nothing_and_closes_its_connection(self, fw, tmp_path):
+        r, _, held = self.repair(fw, tmp_path)
+        assert (r.done, r.failed, r.repaired) == (1, 0, 4) and held == 0
+        assert len(fw.calls('sqlite3_open')) == len(fw.calls('sqlite3_close')) == 1
+
+    def test_a_rows_path_is_let_go_once_its_file_is_looked_for(self, fw, tmp_path):
+        """As the library is read, the rows and their table are held, and no row's path."""
+        start, at = faults.held(fw), []
+        self.repair(fw, tmp_path, lambda sql: sql.startswith(LIBRARY_PAGE) and at.append(faults.held(fw) - start))
+        assert at == [2]
+
+
+@pytest.mark.parametrize('at, code', [
+    (b'select count(*) from playlist', 10),  # SQLITE_IOERR as the rows are counted
+    (b'begin immediate', 5),  # SQLITE_BUSY: a writer kept the lock past the wait
+    (b'select fileurl,time,time_end from playlist where id=102', 10),  # SQLITE_IOERR at the second row's look
+])
+def test_a_statement_that_fails_saves_nothing_and_says_so(fw, tmp_path, at, code):
+    path = tmp_path / 'database.db'
+    build(path)
+    before = rows_of(path)
+    Card(fw, files={p: b'' for p in CARD})
+    lib, _ = real_sqlite(fw, path)
+    fw.mock('sqlite3_exec', lambda db, sql, cb, ctx, err, *_:
+            code if C.string_at(sql).startswith(at) else lib.sqlite3_exec(db, sql, cb, ctx, err))
+    r = run_worker(fw, cd=2)
+    assert (r.done, r.failed, r.repaired) == (1, 1, 0) and rows_of(path) == before
+
+
+def test_a_stop_while_the_files_are_looked_for_looks_no_further(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path)
+    before = rows_of(path)
+    r, looked = fw.var('playlist_repair__rp', Repair), []
+
+    def look(p, *_):
+        looked.append(C.string_at(p).decode())
+        r.cancel = 1  # Return, as the first file is looked for
+        return -1
+    fw.mock('fw_access', look)
+    real_sqlite(fw, path)
+    run_worker(fw, cd=2)
+    assert looked == ['/mnt/mmc/Old/a.flac'] and rows_of(path) == before and (r.failed, r.repaired) == (0, 0)
+
+
+def test_a_stop_as_the_library_is_read_looks_for_no_twin_and_begins_no_write(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path)
+    r, looked = fw.var('playlist_repair__rp', Repair), []
+    fw.mock('fw_access', lambda p, *_: looked.append(C.string_at(p).decode()) or -1)
+    _, sqls = real_sqlite(fw, path, lambda sql: sql.startswith(LIBRARY_PAGE) and setattr(r, 'cancel', 1))
+    run_worker(fw, cd=2)
+    assert looked == [row[2] for row in ROWS if row[1] == 2 and row[2].startswith('/mnt/mmc/')]  # the rows' own
+    assert (r.failed, r.repaired) == (0, 0) and not any(s.startswith(b'begin') for s in sqls)
+
+
+
 
 def test_the_poll_goes_on_until_the_worker_is_done(fw):
     r = fw.var('playlist_repair__rp', Repair)
     r.done, r.running, r.timer = 0, 1, 7
     assert fw.fn('playlist_repair__rp_poll', C.c_int, C.c_void_p)(None) == 8  # RET_REPEAT: no timer to make
     assert r.running == 1 and not fw.calls('timer_add')
+
+
+PAGE, TITLE = 0x5100, 0x5200  # the Playlists list and its title label
+PAGE_NAME = C.create_string_buffer(b'playlist_page')
+THREAD = C.CFUNCTYPE(C.c_void_p, C.c_void_p)
+
+
+class Run:
+    """Repair Playlist from the Playlists list's hold, on a card with CARD's files and the library at path: the thread
+    it starts runs when the test says, then the poll."""
+    def __init__(self, fw, path):
+        self.fw, self.threads, self.said = fw, [], []
+        Card(fw, files={**{p: b'' for p in CARD}, '/tmp/mmc_add': b''})
+        real_sqlite(fw, path)
+        fw.mock('timer_add', lambda *_: 7)
+        fw.mock('fw_pthread_create', lambda t, attr, fn, arg, *_: self.threads.append(fn) or 0)
+        fw.mock('navigator_to_with_context', lambda w, info, *_: self.said.append(C.string_at(info + 8)))
+        fw.mock('widget_get_prop_str', lambda w, name, default, *_:
+                C.addressof(PAGE_NAME) if w == PAGE and C.string_at(name) == b'name' else default)
+        fw.mock('widget_lookup', lambda w, name, *_:
+                TITLE if w == PAGE and C.string_at(name) == b'scrlabel_title' else 0)
+        self.rp = fw.var('playlist_repair__rp', Repair)
+
+    def start(self, cd=2):
+        self.fw.fn('repair_playlist', None, C.c_void_p, C.c_int)(PAGE, cd)
+
+    def work(self):
+        assert self.threads, 'no worker started'
+        THREAD(self.threads[0])(None)
+
+    def poll(self):
+        return self.fw.fn('playlist_repair__rp_poll', C.c_int, C.c_void_p)(None)
+
+    def titles(self):
+        """The title label's texts, in order; stock's own as 'tr:' and its key."""
+        return [('tr:' if n == 'widget_set_tr_text' else '') + C.string_at(a[1]).decode() for n, a in self.fw.calls()
+                if n in ('widget_set_text_utf8', 'widget_set_tr_text') and a[0] == TITLE]
+
+    def close_page(self):
+        """Return: the page's EVT_DESTROY handlers run."""
+        heard = [(a[2], a[3]) for _, a in self.fw.calls('widget_on') if a[0] == PAGE and a[1] == O['EVT_DESTROY']]
+        assert heard, 'nothing hears the page close'
+        for fn, ctx in heard:
+            C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_void_p)(fn)(ctx, None)
+
+
+def test_a_repair_after_update_library_repairs(fw, tmp_path):
+    """Update Library first, as the changelog says: a library written before the repair starts doesn't stop it."""
+    path = tmp_path / 'database.db'
+    build(path)
+    fw.var('library_gen', C.c_uint).value += 3
+    run = Run(fw, path)
+    run.start()
+    run.work()
+    assert run.poll() == 0 and run.said == [b'4 songs repaired, 6 songs still missing']
+    assert rows_of(path)[101][0] == '/mnt/mmc/New/a.flac'
+
+
+def test_the_playlists_title_reads_working_until_it_is_done(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path)
+    run = Run(fw, path)
+    run.start()
+    run.work()
+    assert run.titles() == ['Working…']
+    run.poll()
+    assert run.titles() == ['Working…', 'tr:local_playlist']
+
+
+def test_the_art_is_asked_again_after_a_repair(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path)
+    run = Run(fw, path)
+    run.start()
+    run.work()
+    run.poll()
+    assert run.threads[1:] == [C.cast(fw.lib.playlist_art__pl_worker, C.c_void_p).value]
+
+
+def test_return_on_the_page_while_it_works_saves_and_says_nothing(fw, tmp_path):
+    path = tmp_path / 'database.db'
+    build(path)
+    before = rows_of(path)
+    run = Run(fw, path)
+    run.start()
+    run.close_page()
+    run.work()
+    run.poll()
+    assert rows_of(path) == before and run.said == [] and run.rp.running == 0
+
+
+@pytest.mark.parametrize('cd', [0, 100])
+def test_the_first_and_last_user_playlists_are_repaired(fw, tmp_path, cd):
+    path = tmp_path / 'database.db'
+    build(path, rows=[(101, cd, '/mnt/mmc/Old/a.flac', 'Alpha', 'Album', 'Band', 0, 0)])
+    run = Run(fw, path)
+    run.start(cd)
+    run.work()
+    run.poll()
+    assert run.said == [b'1 song repaired'] and rows_of(path)[101][0] == '/mnt/mmc/New/a.flac'
+
+
+def test_a_repair_that_cannot_start_says_so(fw):
+    Card(fw, files={'/tmp/mmc_add': b''})
+    said = []
+    fw.mock('navigator_to_with_context', lambda page, info, *_: said.append(C.string_at(info + 8)))
+    fw.mock('timer_add', lambda *_: 7)
+    fw.mock('fw_pthread_create', lambda *_: 11)  # EAGAIN: no thread to be had
+    fw.fn('repair_playlist', None, C.c_void_p, C.c_int)(None, 2)
+    assert said == [b'Could not save playlist'] and fw.var('playlist_repair__rp', Repair).running == 0
+
+
+def test_a_failed_repair_says_so_in_place_of_the_counts(fw):
+    r, said = fw.var('playlist_repair__rp', Repair), []
+    fw.mock('navigator_to_with_context', lambda page, info, *_: said.append(C.string_at(info + 8)))
+    r.missing, r.repaired, r.failed = 2, 0, 1
+    fw.fn('playlist_repair__rp_say', None)()
+    assert said == [b'Could not save playlist']
+
+
+def test_the_worker_is_lowered_as_the_art_worker_is(fw, tmp_path):
+    """Nice 19 and best effort's lowest I/O level, not the idle class: its write lock is one stock's writers wait on."""
+    path = tmp_path / 'database.db'
+    build(path)
+    Card(fw, files={p: b'' for p in CARD})
+    real_sqlite(fw, path)
+    lowered = lambda: [(a[0], a[3]) for _, a in fw.calls('cf_syscall') if a[0] in (NR_SETPRIORITY, NR_IOPRIO_SET)]
+    run_worker(fw, cd=2)
+    repair = lowered()
+    fw.fn('playlist_art__pl_worker', C.c_void_p, C.c_void_p)(None)
+    assert repair == lowered()[len(repair):] == [(NR_SETPRIORITY, 19), (NR_IOPRIO_SET, 2 << 13 | 7)]
