@@ -4823,12 +4823,6 @@ def lock_applies(patched,lit,window,on=1):
     c.u.emu_start(0x4f2da4,0x4f2dfc,count=12)
     return c.u.reg_read(UC_MIPS_REG_PC)!=0x4f2dfc
 
-def vol_steps(patched,lit):
-    c=Machine(patched); c.mock('device_set_volume','write_int_config','widget_get_prop','value_uint32','timer_count','widget_remove_timer','value_set_uint32','widget_set_prop','widget_add_timer')
-    for name,v in (('g_backlight_status',lit),('g_volume',10),('g_maxvolume',100)): c.byte(syms[name],v)
-    ret=c.call(O['KEY_NEXT'],address=0x4a3808,args=(c.node('dialog','volume_dialog'),c.event,0,0),gap=0)
-    return ret,c.u.mem_read(syms['g_volume'],1)[0],[x[0] for x in c.calls if x[0] in ('device_set_volume','write_int_config')]
-
 def held_key(patched,changed=True):
     c=Machine(patched); c.mock('widget_on_keydown','widget_on_keyup'); c.mock('log_get_log_level',prefix='one:')
     c.handlers[syms['widget_get_window_manager']]='window_manager'; c.handlers.pop(syms['key_event_init'],None)
