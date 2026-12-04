@@ -15,6 +15,7 @@ from test_nav_display_library import Ple  # playlists.c's editor state
 from test_navigation import directory
 from test_coverflow import PLAYLISTS, Cf  # coverflow.c's state, and its scope for the playlists' covers
 from test_e2e_library import QA  # queue_menu.c's actions by name
+from test_playlist_repair import Repair  # playlist_repair.c's state
 
 W_X, W_PARENT, W_EMITTER = O['W_X'], O['W_PARENT'], O['W_EMITTER']
 EMIT_TYPE, EMIT_PENDING_REMOVE, EMIT_NEXT = O['EMIT_TYPE'], O['EMIT_PENDING_REMOVE'], O['EMIT_NEXT']
@@ -1957,6 +1958,17 @@ def test_a_choice_is_its_sort_text_past_the_colon(fw, text, word):
     assert fw.fn('after_colon', C.c_char_p, C.c_char_p)(text) == word
 
 
+def test_a_playlist_cover_s_hold_under_classic_adds_new_playlist_and_select_playlists(hold, classic, ui, fw):
+    """Classic's Playlists page has no toolbar: its covers' menu offers the list's own two rows."""
+    p = classic()
+    cf = cover_flow(fw, ui, 1)  # COVERS
+    slide = C.create_string_buffer(0x100)
+    cf.slide, cf.albums, cf.scoped = C.addressof(slide), p.deques.new([p.headers[1]]), PLAYLISTS  # Road Trip's cover
+    hold.hold()
+    assert hold.menu() == ['Play Next', 'Add to Queue', 'Shuffle', 'Repair Playlist', 'More…', 'New Playlist',
+                           'Select Playlists…']
+
+
 def test_go_to_folder_opens_the_songs_folder(hold, recs, ui, st):
     hold.now_playing([song(recs, i) for i in range(3)])
     hold.folders.add('/mnt/mmc/Music')
@@ -3102,6 +3114,27 @@ def test_a_playlist_rows_more_opens_its_dots_page(hold, recs, ui, st, fw, stock_
     assert hold.menu() == ['Play Next', 'Add to Queue', 'Shuffle', 'Repair Playlist', 'More…'] and hold.title() == 'Road Trip'
     hold.pick('More…')
     assert ui.contexts[-1] == ('localmusic/playlistsmore_page', 1)
+
+
+@pytest.mark.parametrize('cd_num, repair', [(-1, False), (0, True), (100, True), (101, False)])
+def test_repair_playlist_is_a_user_playlist_s_from_cd_num_0_to_100(hold, recs, ui, fw, stock_globals, cd_num, repair):
+    p = Playlists(fw, ui, recs)
+    struct.pack_into('<i', (C.c_char * 0x60).from_address(p.headers[1]), REC_DISC, cd_num)  # Road Trip's
+    p.ring(p.win)
+    fw.fn('ringnav_select', None, C.c_void_p, C.c_int, C.c_int)(p.view, 3, 5)  # Import, Export, Gym, then Road Trip
+    hold.hold()
+    assert hold.menu() == ['Play Next', 'Add to Queue', 'Shuffle'] + ['Repair Playlist'] * repair + ['More…']
+
+
+def test_repair_playlist_picked_starts_that_playlist_s_repair(hold, recs, ui, fw, stock_globals):
+    p = Playlists(fw, ui, recs)
+    hold.card.files['/tmp/mmc_add'] = b''  # the card is in
+    p.ring(p.win)
+    fw.fn('ringnav_select', None, C.c_void_p, C.c_int, C.c_int)(p.view, 3, 5)  # Road Trip, cd_num 2
+    hold.hold()
+    hold.menu()
+    hold.pick('Repair Playlist')
+    assert fw.var('playlist_repair__rp', Repair).cd == 2 and len(fw.calls('fw_pthread_create')) == 1
 
 
 @pytest.mark.parametrize('add, menu', [(0, ['Play Next', 'Add to Queue', 'Shuffle', 'Repair Playlist', 'More…']), (1, None)])
