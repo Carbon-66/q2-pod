@@ -633,7 +633,7 @@ MAINSCHEDULING_CALL = (0x4f4ac4, 0x0320f809)
 # screen_action(0)'s bal disable_fb: with the lock screen on and no lock window up, the framebuffer goes black first
 # (lockscreen.c lockscreen_dark, docs/internals.md#lock-screen)
 LOCK_DARK_CALL = (0x5059f0, 0x0411f0c2)
-# poweroff_page_init's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format since V1.39 (its
+# saverscreen_battery_timer's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format since V1.39 (its
 # delay slot, the format, stays): jal lock_clock_format, which gives H:mm, "5:07", with 24-Hour off (lockscreen.c)
 LOCK_CLOCK_FORMAT = (0x542ba4, 0x0320f809)
 # mclStartPlayer's wired mute and sleep from the idle player (crossfade.c start_mute, docs/internals.md#wired-start).

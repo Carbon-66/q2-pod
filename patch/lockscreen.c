@@ -360,8 +360,8 @@ static void info_label(widget_t *w, int x, int y, int ww, int h, int px, const c
     slider_label(w, x, y, ww, h, px, "classic-light");
     widget_set_prop_str(w, "style:normal:text_align_h", align);
 }
-/* poweroff_page_init's one format for the lock clock (tools/build.py LOCK_CLOCK_FORMAT), stock's
- * hh:mm since V1.39: with 24-Hour off, H:mm, the 12-hour hour without a leading zero. */
+/* saverscreen_battery_timer's one format for the lock clock (tools/build.py LOCK_CLOCK_FORMAT),
+ * stock's hh:mm since V1.39: with 24-Hour off, H:mm, the 12-hour hour without a leading zero. */
 int lock_clock_format(widget_t *clock, const char *format) {
     return digit_clock_set_format(clock, g_time24h_flag ? format : "H:mm");
 }
