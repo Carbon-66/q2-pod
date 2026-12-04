@@ -3252,8 +3252,8 @@ def test_a_round_fill_is_row_by_row_in_classic(fw):
     assert all(r[3] == 1 for r, _ in canvas.rects)
 
 
-def test_a_round_fill_in_classic_draws_a_pill_s_rows_as_round_row_does(fw):
-    """Classic Modern's scan bar, 4 px high at R 2: every row is a corner row, its ends antialiased as round_row's."""
+def test_the_scan_bar_s_round_fill_draws_round_row_s_rows(fw):
+    """The scan bar, 4 px high at R 2: every row is a corner row, so round_fill draws the rows round_row does."""
     rect = struct.pack('<4i', 88, 222, 200, 4)
     theme(fw, CLASSIC_SET)
     rows = Canvas(fw)

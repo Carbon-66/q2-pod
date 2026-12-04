@@ -331,14 +331,15 @@ def test_a_grids_album_with_no_album_artist_is_asked_by_the_pages_artist(q2):
     assert asked == [b'Beta']
 
 
-@pytest.mark.parametrize('split, want', [('1', b'Beta'), ('0', b'Beta; Guest')])
-def test_a_grids_album_tagged_with_several_artists_is_asked_by_the_pages_only_split(q2, split, want):
+@pytest.mark.parametrize('split, tag, want', [('1', 'Beta; Guest', b'Beta'), ('0', 'Beta; Guest', b'Beta; Guest'),
+                                              ('1', 'Beta feat. Guest', b'Beta')])
+def test_a_grids_album_tagged_with_several_artists_is_asked_by_the_pages_only_split(q2, split, tag, want):
     """Off, as when the switch was turned off since: the tag is one name, and the page's finds no song of it."""
     q = q2(*music_card(), config={'ALBUMSKIP': '1', 'SPLITARTISTS': split})
     q.update()
     grid(q, 'Beta', 'First')
     q.pick('Other', GRID_SONGS)
-    q.library.db.execute("update songtable set songer='Beta; Guest' where album='Second'")
+    q.library.db.execute("update songtable set songer=? where album='Second'", (tag,))
     asked = []
     songs = lambda name, by, every, *_: asked.append(C.string_at(by)) or 0
     q.fw.mock('getMusicByAlbumAndSonger', songs)
@@ -356,19 +357,6 @@ def test_a_grids_album_with_no_album_artist_tag_goes_on_by_the_pages_artist(q2):
     q.pick('Other', GRID_SONGS)
     q.play_for(SONG)
     assert opened(q) == ['Other', 'Fall']
-
-
-def test_a_grids_album_crediting_a_featured_guest_is_asked_by_the_pages_name(q2):
-    """Split Artists splits an artist's tag at feat. too."""
-    q = q2(*music_card(), config={'ALBUMSKIP': '1', 'SPLITARTISTS': '1'})
-    q.update()
-    grid(q, 'Beta', 'First')
-    q.pick('Other', GRID_SONGS)
-    q.library.db.execute("update songtable set songer='Beta feat. Guest' where album='Second'")
-    asked = []
-    q.fw.mock('getMusicByAlbumAndSonger', lambda name, by, every, *_: asked.append(C.string_at(by)) or 0)
-    q.play_for(SONG)
-    assert asked == [b'Beta']
 
 
 def test_the_unknown_artists_grid_asks_for_no_artist(q2):
@@ -456,7 +444,7 @@ def test_view_queue_closed_is_given_no_row_count(q2):
 
 
 def test_view_queue_s_rows_are_found_inside_its_table_view(q2):
-    """Its table_client is the child of a table_view, as a list's is, not of the page."""
+    """The page's table_client is found by a deep (recursive) lookup, not a direct child of the page; no table_view is modelled."""
     q = first_album(q2, 'Dusk')
     page, table, rows = q.widget(0, 'window'), q.widget(0, 'table_client'), []
     q.fw.mock('widget_lookup', lambda w, name, deep, *_: page if C.string_at(name) == b'playerqueue_page' else
@@ -466,8 +454,8 @@ def test_view_queue_s_rows_are_found_inside_its_table_view(q2):
     assert opened(q) == ['Dusk', 'Other'] and rows == [(table, 1)]
 
 
-def test_cover_flow_over_search_goes_on_through_its_covers(q2, cf_fields):
-    """An artist opened from Search's results, its covers on top: they are Cover Flow's own list, so an order."""
+def test_cover_flow_s_album_songs_go_on_through_its_covers_with_search_up(q2, cf_fields):
+    """With the Search dialog up, Cover Flow's ALBUM_SONGS page still goes on through Cover Flow's covers (albumskip.c)."""
     q = start(q2)
     q.fw.mock('widget_lookup', lambda w, name, *_: 8 if C.string_at(name) == b'search_dialog' else 0)
     cover_flow(q, cf_fields, 1)

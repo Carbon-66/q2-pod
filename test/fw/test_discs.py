@@ -7,11 +7,9 @@ import struct
 import pytest
 
 from conftest import Config, Files, O, libc
-from test_nav_display_library import Rows, Ui, default_layout, geometry, stand_in  # noqa: F401  the last three are fixtures
+from test_nav_display_library import Rows, Ui, default_layout, geometry, stand_in, theme_of  # noqa: F401  the last three are fixtures
 from test_language import COPY, lang, lines  # noqa: F401  lang is a fixture
 
-
-from test_nav_display_library import theme_of
 
 SPACING = 6
 ALBUM = 0xff10
@@ -322,26 +320,7 @@ def test_what_a_caption_may_not_do_on_a_row_of_another_list(fw, ui):  # Search's
 ])
 def test_cover_flow_s_tracks_take_captions_at_the_row_s_right(fw, theme, scoped, shown):
     """to_tracks' own rows, from the album's songs to the labels' boxes. No song has a length."""
-    from test_coverflow import Cf, Fx, themed
-    from test_nav_library_pages import Songs as Records, Ui as Pages
-    Files(fw)
-    ui, song = Pages(fw), Records()
-    themed(fw, theme)
-    fw.mock('widget_move_resize', lambda w, *box: struct.pack_into('<4i', ui.blocks[w], 0, *(C.c_int(v).value for v in box[:4])))
-    fw.mock('widget_resize', lambda w, *size: struct.pack_into('<2i', ui.blocks[w], 8, *(C.c_int(v).value for v in size[:2])))
-    fw.mock('bitmap_create_ex', lambda *_: libc.calloc(1, 0x48))
-    tracks = [song(b'/m/%d.flac' % i, b'Song %d' % i, album=b'Blue', track=i, disc=d) for i, d in enumerate((1, 1, 2))]
-    staging = fw.var('fw_ctx_tools_pdeq_directory', C.c_uint)
-    for query in ('getMusicByAlbum', 'getMusicByPlayList'):
-        fw.mock(query, lambda *_: ui.deques[staging.value].extend(tracks) or len(tracks))
-    c = fw.var('cf', Cf)
-    page = ui.new('window_create', 0, 0, 0, 0, 0)
-    c.page, c.body, c.covers, c.scoped, c.album = page, page, ui.new('view', page, 0, 0, 0, 0), scoped, 0
-    fw.var('fx', Fx).frame = 1
-    c.albums = ui.deques.new([song(title=b'Mix', album=b'Blue', id_=-1)])
-    fw.fn('coverflow__to_tracks', C.c_int, C.c_void_p)(None)
-    items = ui.kids[ui.view(page)]
-    caps = [next((k for k in ui.kids[w] if ui.name.get(k) == 'disc'), None) for w in items]
+    ui, items, caps = cover_flow_tracks(fw, theme, scoped)
     assert [k and ui.text[k] for k in caps] == (['Disc 1', None, 'Disc 2'] if shown else [None] * 3)
     for item, cap in zip(items, caps):
         if cap:
@@ -352,7 +331,7 @@ def test_cover_flow_s_tracks_take_captions_at_the_row_s_right(fw, theme, scoped,
 
 
 def cover_flow_tracks(fw, theme, scoped, seconds=0, room=True):
-    """The test above's album of two discs through to_tracks: each song seconds long in the duration cache when
+    """An album of two discs through to_tracks: each song seconds long in the duration cache when
     seconds is set, and no room for Classic's panel unless room. The Ui, the rows, and each row's caption or None."""
     from test_coverflow import Cf, Fx, themed
     from test_nav_library_pages import LENGTHS, Probe, lengths, Songs as Records, Ui as Pages
@@ -362,7 +341,7 @@ def cover_flow_tracks(fw, theme, scoped, seconds=0, room=True):
     themed(fw, theme, SCANDURATIONS=int(bool(seconds)))
     if seconds:
         Probe(fw, {})  # each file as the cache stamped it
-        fw.mock('toolsTimeItoa', lambda out, sec, *_: C.memmove(out, b'%d:%02d\0' % (sec // 60, sec % 60), 8) and 0)
+        fw.mock('toolsTimeItoa', lambda out, sec, *_: C.memmove(out, text := b'%d:%02d\0' % (sec // 60, sec % 60), len(text)) and 0)
     fw.mock('widget_move_resize', lambda w, *box: struct.pack_into('<4i', ui.blocks[w], 0, *(C.c_int(v).value for v in box[:4])))
     fw.mock('widget_resize', lambda w, *size: struct.pack_into('<2i', ui.blocks[w], 8, *(C.c_int(v).value for v in size[:2])))
     fw.mock('bitmap_create_ex', lambda *_: libc.calloc(1, 0x48) if room else 0)  # the turn's frame

@@ -1,6 +1,7 @@
 """playlist_repair.c: a playlist's song whose file is gone is pointed at its library twin on the card, on real
 SQLite. One match, or the one with its file name; never a CUE track of another start, a path the playlist
-already has, a file that is gone, or another playlist's row; a stop writes nothing."""
+already has, a file that is gone, or another playlist's row; a stop before the write writes nothing, one
+during it keeps what it wrote."""
 import ctypes as C
 import sqlite3
 
@@ -610,7 +611,7 @@ class TestNoRoom:
         build(path)
         before = rows_of(path)
         card = Card(fw, files={p: b'' for p in CARD})
-        fw.mock('fw_access', lambda p, *_: -1 if not p else card.name(p) not in card.files)  # access(NULL): EFAULT
+        fw.mock('fw_access', lambda p, *_: card.name(p) not in card.files)
         real_sqlite(fw, path, each)
         held = faults.held(fw)
         faults.arm(fw, **fault)
@@ -682,8 +683,6 @@ def test_a_stop_as_the_library_is_read_looks_for_no_twin_and_begins_no_write(fw,
     run_worker(fw, cd=2)
     assert looked == [row[2] for row in ROWS if row[1] == 2 and row[2].startswith('/mnt/mmc/')]  # the rows' own
     assert (r.failed, r.repaired) == (0, 0) and not any(s.startswith(b'begin') for s in sqls)
-
-
 
 
 def test_the_poll_goes_on_until_the_worker_is_done(fw):
@@ -770,7 +769,7 @@ def test_the_art_is_asked_again_after_a_repair(fw, tmp_path):
     assert run.threads[1:] == [C.cast(fw.lib.playlist_art__pl_worker, C.c_void_p).value]
 
 
-def test_return_on_the_page_while_it_works_saves_and_says_nothing(fw, tmp_path):
+def test_return_before_the_first_write_saves_nothing_and_says_nothing(fw, tmp_path):
     path = tmp_path / 'database.db'
     build(path)
     before = rows_of(path)

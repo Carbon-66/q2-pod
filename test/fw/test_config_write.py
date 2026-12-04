@@ -108,8 +108,7 @@ def test_a_save_rewrites_a_copy_and_renames_it_over_the_file(fw):
 
 
 def test_a_file_that_is_there_takes_the_copy_whatever_its_mode(fw):
-    """config.ini is on UBIFS, which keeps mode bits: the file being there, not its being runnable, sends a save through
-    the copy rather than stock's writer on the file itself."""
+    """A save goes through config.ini.new whenever access(path, F_OK) finds config.ini, whatever its mode."""
     flash = Flash(fw, {INI: WHOLE})
     fw.mock('fw_access', lambda path, mode, *_: 0 if name(path) in flash.files and not mode else -1)  # F_OK alone
     assert saved(flash) == 0 and flash.events[:2] == [('copy', INI, NEW), ('stock', NEW)]

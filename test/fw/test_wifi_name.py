@@ -40,15 +40,12 @@ def scan(fw, text):
     (b'\n', b'\n'),
     (b'', b''),
     (b'\\x41' * 40, b'A' * 40),
+    (b'a\\rb', b'a'),
     (b'a' * 200, b'a' * 127),
     (b'a' * 200 + b'\n', b'a' * 127 + b'\n'),
 ])
 def test_scan_names_decode(fw, text, want):
     assert scan(fw, text) == want
-
-
-def test_a_carriage_return_in_a_name_ends_it(fw):
-    assert scan(fw, b'a\\rb') == b'a'
 
 
 def test_a_name_decoded_over_a_longer_one_is_its_own(fw):
@@ -92,7 +89,7 @@ def test_a_line_without_a_closing_quote_gets_stock_strchr_answer(fw):
 def test_the_closing_quote_is_looked_for_in_the_text_alone(fw):
     """Never past the text's end, whatever the buffer holds after it: in a line with no newline, and in text with no
     closing quote at all, where strchr finds none."""
-    line = b'\tssid="ab"\0"\n'
+    line = b'\tssid="ab"\0"'
     start = line.index(b'ssid="') + 6
     assert close(fw, line, start + 1) == line.index(b'"', start)
     line = b'\tssid="ab\n\0"x'
