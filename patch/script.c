@@ -226,6 +226,8 @@ int sfnt_file(const char *path) {
 }
 
 volatile unsigned cjk_gen;
+/* ponytail: not synchronised, as pack_font isn't: a second thread drawing text can at worst map
+ * the file twice or draw one glyph blank. */
 static font_t *cjk_font(void) {
     static struct {
         unsigned tried; /* cjk_gen + 1 at the last read */
