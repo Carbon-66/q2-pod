@@ -80,7 +80,7 @@ static int fm_ready(char c[][256]) {
 }
 
 /* Bit 0 ListenBrainz, bit 1 Last.fm: its API pair with a session key (SESSION_KEY, which
- * tools/lastfm_key.py puts in the password's place) or with the user and password that fetch one
+ * Link Last.fm saves) or with the user and password that fetch one
  * at each upload. toolsReadConfig leaves the value alone for a missing file. A section the file
  * doesn't complete counts with SECRETS=1 too, its logins in a secrets app (*marks). *own: the file
  * has its own API pair; a file with neither half takes Q2 Pod's, which signs only a session key: a

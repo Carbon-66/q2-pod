@@ -4,6 +4,7 @@
   - Q2 Pod now runs on Shanling's V1.39 firmware. Files with 64-bit samples, such as a 64-bit WAV, play. **System settings** ends with Shanling's new **Certification** page, after **About**.
   - App Store: an app's download is checked against the size and SHA-256 that GitHub records for its release before it is unpacked. One that differs says **The download is not a usable app**, and the app on the card stays as it was.
   - Scrobbling: with your logins in a secrets app such as Vault, **Upload Scrobbles** waits up to 15 seconds for it to start, not 5. When it does not answer, the Q2 says **Vault didn't answer: try again**, not **Logins missing**, so you do not link Last.fm again for nothing.
+  - Scrobbling: `tools/lastfm_key.py` is gone. **Link Last.fm**, under **System settings → Network**, links the account without a computer.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.

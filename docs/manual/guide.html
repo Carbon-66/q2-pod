@@ -976,9 +976,7 @@ TOKEN=12345678-1234-1234-1234-123456789abc</pre>
   <pre>[LASTFM]
 API_KEY=0123456789abcdef0123456789abcdef
 API_SECRET=fedcba9876543210fedcba9876543210</pre>
-  <p>To get a session key with your key, use <b>Link Last.fm</b>. Or, on a computer, download <a href="https://github.com/DiamondBond/q2-pod/raw/main/tools/lastfm_key.py">lastfm_key.py</a> and run it with Python 3.9 or newer and the path to your card’s file. On Windows, use <code>py</code>.</p>
-  <pre>python3 lastfm_key.py /path/to/card/.scrobble.ini</pre>
-  <p>Approve access in your browser, then press Enter in the terminal. If the browser does not open, use the printed link. The helper saves <code>SESSION_KEY</code> and removes any old Last.fm password from the file.</p>
+  <p>To get a session key with your key, use <b>Link Last.fm</b>.</p>
   <p>A <code>PASSWORD</code> line works only with your own key. If Last.fm refuses it, <b>Upload Scrobbles</b> opens <b>Link Last.fm</b>. After you link, remove the line. To use the Q2’s key, remove <code>API_KEY</code> and <code>API_SECRET</code>, then link again.</p>
   </div>
   <div class="note important"><p><span class="label">Caution:</span> Keep the card safe. <code>.scrobble.ini</code> contains your credentials in plain text. If you lose the card, revoke the app in <b>Settings → Applications</b> on Last.fm. A password previously stored on the card may still be recoverable. If you install an app that keeps logins, <b>Upload Scrobbles</b> moves your session key, password and token into the app and asks if it can remove them from the card. Your own API key and secret stay in the file.</p></div>

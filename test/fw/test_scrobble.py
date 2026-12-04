@@ -377,7 +377,7 @@ def test_listens_go_in_batches_of_50_with_one_session(fw):
     assert [t for b in net.listens() for t, *_ in b] == list(range(1700000000, 1700000051))
 
 
-# A session key in the file (tools/lastfm_key.py puts it where the password was).
+# A session key in the file (Link Last.fm saves it).
 
 KEYED = {('LASTFM', 'USER'): 'u', ('LASTFM', 'SESSION_KEY'): 'SK9', ('LASTFM', 'API_KEY'): 'key',
          ('LASTFM', 'API_SECRET'): 'sec'}
