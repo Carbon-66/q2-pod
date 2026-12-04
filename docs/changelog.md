@@ -2,6 +2,7 @@
 
 - **2.0.0**:
   - Q2 Pod now runs on Shanling's V1.39 firmware. Files with 64-bit samples, such as a 64-bit WAV, play. **System settings** ends with Shanling's new **Certification** page, after **About**.
+  - App Store: an app's download is checked against the size and SHA-256 that GitHub records for its release before it is unpacked. One that differs says **The download is not a usable app**, and the app on the card stays as it was.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.
@@ -16,7 +17,6 @@
   - Controls: after **Shut Down?** is cancelled, the next hold of another button works. It did nothing, once.
   - Now Playing: when you skip to a song whose cover takes a moment to read, the last cover stays up for up to a second instead of the blank one. This is for songs on the card, not DLNA, Tidal or Baidu. Classic is as before.
   - Library: an MP3 whose ID3v2 tag has an empty frame, or an old ID3v2.2 cover picture, shows its artist, album and title. Any tag after that frame or picture was dropped, so the song showed under **Unknown Artist** (#685). Run **Update Library** once. Thanks to brian-sumpter for the report.
-  - App Store: an app's download is checked against the size and SHA-256 that GitHub records for its release before it is unpacked. One that differs says **The download is not a usable app**, and the app on the card stays as it was.
   - Playback: **Crossfeed**, under **Mono Audio**, lets each ear hear a little of the other channel, as speakers do: **Off**, **Low**, **Medium** or **High**. It works on the headphone jacks and Bluetooth, not on Line Out, USB, DSD, Internet Radio or Spotify. Off by default. Its design is Boris Mikhaylov's bs2b.
   - Playback: **Album Skip**, in **Library & Folders**, plays the next album when one ends. Shuffle, repeat or a changed queue stop this. Off by default.
   - Library: **Split Artists** and **Split Genres**, in **Library & Folders**, list a song tagged "A; B" or "A / B" under each name, and **Split Artists** one tagged "A feat. B". **AC/DC** and **Simon & Garfunkel** stay whole. Off by default.
