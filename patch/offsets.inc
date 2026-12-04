@@ -756,7 +756,7 @@ static inline int arc_out(int r, int y) {
 /* Where coverflow_art.c's PNG guards send a libpng error: one of stock's own endings in each routine. */
 #define PNG_READ_FAIL 0x5cd1c0 /* the embedded-PNG reader (0x5ccf8c), out of memory: the read structs destroyed, the file closed, no picture */
 #define PNG_GRAY_FAIL 0x5cf904 /* toolsGrayPngConvRgbPng (0x5cf74c), a cover that isn't gray: lw $gp, the read structs destroyed, the file closed, -1 */
-#define PNG_RGB_FAIL 0x5cbc00  /* and its last steps after writing one: lw $gp, the rows freed from $s0 on, the write structs destroyed, the file closed */
+#define PNG_RGB_FAIL 0x5cfb98  /* and its last steps after writing one: lw $gp, the rows freed from $s0 on, the write structs destroyed, the file closed */
 /* mclUsbAudioSetVol (0x5c2798): the USB DAC's volume control, -1 before the first set, -2 when it
  * has none and hciplayer's soft volume (mcl-softvolflag) applies instead (0x5be648 opens hw:1). */
 #define USB_MIXER 0xa55c84

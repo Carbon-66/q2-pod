@@ -1550,9 +1550,9 @@ class ClassicPlaylistMachine(PlaylistMachine):
         self.nodes[self.top]['children'].insert(0,self.nav)
         # Stock's page init binds Return as widget_on(win, EVT_KEY_UP, on_common_keyup, win) at 0x4b6194; the bytes and the
         # GOT entries it loads ($25 widget_on, $6 on_common_keyup) pin this fixture's ctx to what the device runs.
-        gp=0x4b611c+0x584b34
+        gp=GP
         assert [self.get(0x4b6194+4*i) for i in range(7)]==[0x24050114,0x8fbc0010,0x02003825,0x8f99a7c0,0x8f86a7e8,0x0320f809,0x02002025]
-        assert self.get(gp-0x5844)==syms['widget_on'] and self.get(gp-0x5820)==syms['on_common_keyup']==0x4f2a24
+        assert self.get(gp-0x5840)==syms['widget_on'] and self.get(gp-0x5818)==syms['on_common_keyup']==0x4f2a24
         self.nodes[self.top].setdefault('handlers',[]).append((O['EVT_KEY_UP'],0x4f2a24,self.top))
         self.word(syms['g_class_type'],0xf00b)
         self.marks=[]; self.answer=10; self.confirms=[]; self.exports=[]; self.deletes=[]; self.dialogs=[]; self.mores=[]

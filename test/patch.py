@@ -1512,7 +1512,7 @@ from build import WIFI_NAME_CALLS
 # Wi-Fi page, the network joined (which stock compares with the row) and the saved name are the name's own bytes.
 def wifi_names():
     for address, _, name in WIFI_NAME_CALLS: assert struct.unpack_from('<I',demo,fileoff(demo,address))[0]==jal(payload_syms[name])
-    m=Machine(); sp,gp=0x70008000,0x470000+0x76cc+syms['networkGetWifiResult']
+    m=Machine(); sp,gp=0x70008000,GP
     def run(start,end,saved_gp,**regs):  # part of a stock function: its frame at sp, its gp, the registers it holds there
         m.word(sp+saved_gp,gp)
         for r,v in dict(regs,SP=sp,GP=gp).items(): m.u.reg_write(globals()['UC_MIPS_REG_'+r],v)

@@ -16,7 +16,7 @@ ALBUM_LESS = 0x509ea0  # getMusicByAlbum's comparator: two loads each, one store
 # toolsQueryDbTable's, toolsQueryDbTableAndSort's and toolsQueryContentDbTable's calls, named here, not read back
 NAME_SORTS = (0x5dee40, 0x5df078, 0x5df444)
 # stock's other algo_sort_if calls (toolsLoadDirectory, getAllOftenRecord, getMusicByAlbum and its kin): stock's jalr
-OTHER_SORTS = (0x5d5560, 0x509de4, 0x50a494, 0x50a6e8, 0x50a9b4, 0x50ac80, 0x50af4c)
+OTHER_SORTS = (0x5d9510, 0x50d894, 0x50df44, 0x50e198, 0x50e464, 0x50e730, 0x50e9fc)
 assert tuple(RECORD_SORTS) == NAME_SORTS, RECORD_SORTS
 for at in NAME_SORTS:  # the algo_sort_if import's load, then the payload's call where stock's jalr was
     assert struct.unpack_from('<II', demo, fileoff(demo, at - 4)) == (0x8f99fa58, jal(SORT)), hex(at)
