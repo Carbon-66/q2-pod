@@ -1,6 +1,7 @@
 # Changelog
 
 - **1.9.9**:
+  - Q2 Pod now runs on Shanling's V1.39 firmware. Files with 64-bit samples, such as a 64-bit WAV, play. **System settings** ends with Shanling's new **Certification** page, after **About**. **Date & Time** no longer has a **24-Hour** row, and the lock screen's clock always shows 24-hour time.
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.
   - Albums: hold Play/Pause on an album to change the order of the list. **Sort**, the last row, lists Album, Artist, Year, Recently Added and Most Played, and the album you held stays selected.
