@@ -169,7 +169,7 @@ def check(directory):
     stock, patched = extract('stock.squashfs'), extract('rootfs.squashfs')
     # Execute stock argument construction independently of the reset patch's
     # metadata: it must identify the actual caller's PCM tail, not nearby memory.
-    layouts = ((0x406454, 0x220, 0x294), (0x4150a8, 0x118, 0x14c),
+    layouts = ((0x406454, 0x220, 0x294), (0x415088, 0x118, 0x14c),
                (0x417418, 0x280, 0x318), (0x4180c0, 0x220, 0x254),
                (0x418c30, 0x220, 0x280), (0x41a6b8, 0x2a0, None))
     for (caller, offset), (start, io, ffb) in zip(BT_PCM_CALLERS, layouts):
