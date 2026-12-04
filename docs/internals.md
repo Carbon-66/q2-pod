@@ -367,7 +367,7 @@ Limits: ponytail: a Devanagari syllable whose whole key the table lacks takes th
 
 Q2 Pod runs in English with nothing Chinese left in stock's interface:
 
-- **Strings:** `en_US.bin`'s About row `system_prove` reads Certification (stock: 技术证明), with the other `LABELS`.
+- **Strings:** `en_US.bin`'s Settings row `system_prove` reads Certification (stock: Technical Proof, 技术证明 before V1.39), with the other `LABELS`.
 - **UI assets:** stock's `.bin` layouts carry Chinese `text` in about 40 of them, designers' placeholders that stock's code mostly replaces, but some shows in every language: Search's tabs (单曲, 歌手, 专辑, 风格), Now Playing's info labels, Folder's and Streaming's titles, Quick Settings' rows, the factory test pages. The build finds every asset with Chinese text (`CJK`) and `english_ui` gives each such `text` in English (`ENGLISH`, with per-asset choices in `ENGLISH_IN`), checking the round trip and that nothing Chinese is left. Layouts the build already rewrote (`patch_asset`) are given English after that.
 - **Keyboard:** the T9 keyboard's EN key opened its Chinese pinyin page (`page:chinese`); it is a case key now (ABC on the lowercase page, abc on the capitals), so that page is reached only with a Chinese language pack ([Languages](#languages), The keyboard), and its 《》 key types «». The pinyin page stays whole in the asset: its `lang` (`zh_cn`), its keys and the candidate bar; its 中 key reads abc.
 - **Streaming:** stock's Baidu Netdisk row (a Chinese cloud drive, signed in to from Baidu's app) is removed (`ringnav_stream` destroys the row whose image is `list_baidu`).
