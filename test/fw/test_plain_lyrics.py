@@ -8,8 +8,8 @@ import pytest
 
 import faults
 from test_lyrics import FAR, Loader, lrc, state, stock_words, taglib  # noqa: F401 (fixtures)
-from test_onlinematch import (LJ_CARD, LJ_DONE, LRC_NONE, LRC_PLAIN, LRC_SAVED, LRCLIB, Card, Net, Track, Written,
-                              album, keyinfo, lrclib, search)
+from test_onlinematch import (LJ_CARD, LJ_DONE, LRC_CANCELLED, LRC_CARD, LRC_NONE, LRC_OFFLINE, LRC_PLAIN, LRC_SAVED,
+                              LRCLIB, Card, Net, Track, Written, album, keyinfo, lrclib, search)
 
 
 @pytest.fixture(scope='module')
@@ -83,6 +83,18 @@ def test_a_stamped_lrc_that_stock_read_none_of_still_gives_way_to_the_tags(fw, m
     assert loader.load() == 1 and loader.list == [(2, b'tag')]
 
 
+def test_a_stamped_lrc_that_stock_read_none_of_shows_nothing_and_sends_no_times(fw, mcl, stock_words):
+    loader = Loader(fw, mcl, b'[00:01.00]a\n')
+    assert loader.load() == 0 and loader.list == [] and not state(fw).next
+
+
+def test_a_stamped_lrc_that_stock_read_none_of_gives_way_to_a_tags_plain_lyrics(fw, mcl, stock_words, taglib):
+    loader = Loader(fw, mcl, b'[00:01.00]a\n')
+    loader.playing(b'/mnt/mmc/a.flac')
+    taglib({'LYRICS': b'plain tag\n'})
+    assert loader.load() == 1 and loader.list == [(FAR, b'plain tag')]
+
+
 def test_a_stamp_less_lrc_keeps_its_brackets(fw, mcl, stock_words):
     loader = Loader(fw, mcl, b'[Chorus]\nSung [2x] here\n')
     assert loader.load() == 1 and loader.list == [(FAR, b'[Chorus]'), (FAR, b'Sung [2x] here')]
@@ -92,6 +104,18 @@ def test_lrc_id_tags_are_no_lines_unsynced(fw):
     assert lrc(fw, b'[AR:Me]\n[offset:+5]\n[re:x]\n[Verse: loud]\n[Chorus]\n[ti:Song]\n') == [
         (FAR, b'[Verse: loud]', []), (FAR, b'[Chorus]', [])]
     assert lrc(fw, b'[ar:Me] more\n') == [(FAR, b'[ar:Me] more', [])]
+
+
+def test_each_lrc_id_key_is_no_line_in_any_case(fw):
+    raw = (b'[AR:x]\n[al:x]\n[Au:x]\n[bY:x]\n[LENGTH:3:30]\n[Offset:+5]\n[rE:x]\n[Ti:x]\n[tOOl:x]\n[VE:1.0]\n'
+           b'Words\n')
+    assert lrc(fw, raw) == [(FAR, b'Words', [])]
+
+
+def test_a_section_or_a_singer_that_only_looks_like_an_id_tag_stays_a_line(fw):
+    """A word as long as a key, or a key's first or last letter, before the colon: text, as [Verse: loud] is."""
+    raw = b'[Hook: Ana]\n[Bridge: Bo]\n[He: oh]\n[A: hey]\n'
+    assert [line[1] for line in lrc(fw, raw)] == [b'[Hook: Ana]', b'[Bridge: Bo]', b'[He: oh]', b'[A: hey]']
 
 
 def test_plain_lyrics_save_when_no_result_has_synced_ones(fw):
@@ -119,6 +143,12 @@ def test_a_saved_plain_line_has_no_bracket_stock_takes_for_a_stamp(fw):
     assert search(fw) == LRC_PLAIN
     assert file.text == BOM + b'Chorus (2x) and [Chorus]\n(00:01) x'
     assert not re.search(rb'\[\d', file.text)  # stock's .lrc reader reads a saved file first
+
+
+def test_a_bracket_before_a_nine_is_saved_round_and_one_before_dots_or_a_space_as_written(fw):
+    Net(fw, {LRCLIB: plain_reply({'plainLyrics': 'Hey [9x]\n[...]\n[ Chorus ]\n'})})
+    file = Written(fw)
+    assert search(fw) == LRC_PLAIN and file.text == BOM + b'Hey (9x)\n[...]\n[ Chorus ]\n'
 
 
 def test_instrumental_and_empty_results_find_nothing(fw):
@@ -200,6 +230,48 @@ def test_the_plain_lyrics_of_neither_name_are_taken_when_not_allowed(fw):
     assert len(net.urls) == 2 and file.paths == []
 
 
+def test_plain_lyrics_under_the_folded_names_alone_are_saved(fw):
+    def answer(url):
+        return plain_reply({'plainLyrics': 'Plain\n'}) if 'Hataalii' in url else b'[]'
+    net = Net(fw, {LRCLIB: (answer,)})
+    file = Lyric(fw)
+    assert lrclib(fw, 'Hataałii'.encode(), 'Ł'.encode()) == LRC_PLAIN
+    assert len(net.urls) == 2 and file.text == BOM + b'Plain\n'
+
+
+def test_plain_lyrics_under_both_names_are_the_tagged_names_ones(fw):
+    def answer(url):
+        return plain_reply({'plainLyrics': 'Folded\n' if 'Hataalii' in url else 'Tagged\n'})
+    net = Net(fw, {LRCLIB: (answer,)})
+    file = Lyric(fw)
+    assert lrclib(fw, 'Hataałii'.encode(), 'Ł'.encode()) == LRC_PLAIN
+    assert len(net.urls) == 2 and file.paths == [b'/a/1.lrc.part'] and file.text == BOM + b'Tagged\n'
+
+
+def test_synced_lyrics_under_the_folded_names_that_cannot_be_written_are_a_card_error(fw):
+    def answer(url):
+        return plain_reply({'syncedLyrics': '[00:01.00] Sung\n'} if 'Hataalii' in url else {'plainLyrics': 'Plain\n'})
+    Net(fw, {LRCLIB: (answer,)})
+    Written(fw)
+    opens = [1, 0]  # the plain lyrics' file opens, the synced ones' after it does not
+    fw.mock('fw_fopen', lambda *_: opens.pop(0))
+    assert lrclib(fw, 'Hataałii'.encode(), 'Ł'.encode()) == LRC_CARD and not opens
+
+
+def test_a_cancel_during_the_folded_search_after_plain_lyrics_is_a_cancel(fw):
+    cancel = C.c_int(0)
+
+    def answer(url):
+        if 'Hataalii' in url:
+            cancel.value = 1  # pressed while the second search runs
+            return None
+        return plain_reply({'plainLyrics': 'Plain\n'})
+    Net(fw, {LRCLIB: (answer,)})
+    Written(fw)
+    fn = fw.fn('onlinematch__lrclib', C.c_int, C.c_char_p, C.c_char_p, C.c_char_p, C.c_void_p, C.c_void_p, C.c_int)
+    assert fn('Hataałii'.encode(), 'Ł'.encode(), b'/a/1.lrc.part', C.addressof(cancel), None, 1) == LRC_CANCELLED
+
+
 def test_download_cover_and_lyrics_takes_no_plain_lyrics(fw):
     """Its page shows timed lines alone, and its Done with none takes the saved copy away."""
     Net(fw, {LRCLIB: plain_reply({'plainLyrics': 'Plain\n'})})
@@ -227,6 +299,15 @@ def test_a_songs_saved_copy_goes_for_timed_lyrics_alone(fw, answer, log, saved, 
     card = Card(fw, b'/a/1.flac', SHADOW)
     state_, job, _ = album(fw, card, [b'/a/1.flac'], [answer], shadow=SHADOW)
     assert state_ == LJ_DONE and (job.saved, job.had, job.none) == (saved, had, 0) and card.log == log
+
+
+def test_a_plain_track_that_keeps_its_copy_counts_as_lrclib_answering(fw):
+    """So a failed request after it is tried again, and the two unanswered in a row that end the job start over."""
+    paths = [b'/a/1.flac', b'/a/2.flac', b'/a/3.flac']
+    card = Card(fw, *paths, SHADOW)
+    state_, job, asked = album(fw, card, paths, [LRC_OFFLINE, LRC_PLAIN, LRC_OFFLINE, LRC_OFFLINE], shadow=SHADOW)
+    assert (state_, job.failed, job.had, job.saved) == (LJ_DONE, 2, 1, 0)
+    assert [a[0] for a in asked] == [b'1.flac', b'2.flac', b'3.flac', b'3.flac']
 
 
 def test_a_plain_track_is_saved_and_counted_as_saved(fw):  # its .downpic name, as every track has, and no such copy

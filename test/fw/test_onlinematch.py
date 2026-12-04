@@ -705,6 +705,15 @@ def test_a_title_lrclib_lacks_is_asked_again_without_its_accents(fw):
     assert net.urls[0] == LRCLIB + 'Hataa%C5%82ii&artist_name=%C5%81' and net.urls[1] == LRCLIB + 'Hataalii&artist_name=L'
 
 
+@pytest.mark.parametrize('title, artist, folded', [('Déjà Vu', 'A', 'Deja%20Vu&artist_name=A'),
+                                                   ('Halo', 'Beyoncé', 'Halo&artist_name=Beyonce')])
+def test_accents_in_the_title_or_the_artist_alone_are_asked_again_without_them(fw, title, artist, folded):
+    net = Net(fw, {LRCLIB: b'[]'})
+    Written(fw)
+    assert lrclib(fw, title.encode(), artist.encode()) == LRC_NONE
+    assert net.urls[1:] == [LRCLIB + folded]
+
+
 def test_plain_names_are_not_asked_twice(fw):
     net = Net(fw, {LRCLIB: b'[]'})
     Written(fw)
