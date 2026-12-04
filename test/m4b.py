@@ -8,12 +8,12 @@ from unicorn import UC_HOOK_CODE
 from unicorn.mips_const import *
 raw = subprocess.check_output(['unsquashfs','-cat',str(pathlib.Path(sys.argv[1])/'stock.squashfs'),'usr/lib/libtag.so.2.0.1'])
 # Pin the native resolver: M4A and M4B compare in the same chain and branch to MP4's constructor.
-assert raw[fileoff(raw,0x115130):fileoff(raw,0x115130)+4] == b'M4B\0'
+assert raw[fileoff(raw,0x115290):fileoff(raw,0x115290)+4] == b'M4B\0'
 for ext in ('M4A','M4B','m4b','M4b','m4B','MP4'):
     u=machine(raw,0x2000000)
-    gp=0x158590
+    gp=0x158a70
     eq,alloc,mp4=[read(u,gp+n) for n in (-0x7c10,-0x69ac,-0x6e90)]
-    assert eq==0xa44e8 and mp4==0xdcc9c
+    assert eq==0xa4578 and mp4==0xdcdec
     seen=[]
     def hook(u,addr,size,_):
         if addr==eq:
@@ -28,7 +28,7 @@ for ext in ('M4A','M4B','m4b','M4b','m4B','MP4'):
     u.reg_write(UC_MIPS_REG_GP,gp); u.reg_write(UC_MIPS_REG_SP,0x200f000)
     u.reg_write(UC_MIPS_REG_S1,0x2000100); u.reg_write(UC_MIPS_REG_S2,0x2000300)
     u.mem_write(0x200f018,struct.pack('<I',gp))
-    u.emu_start(0x10a7ac,0x10a3f4,count=200)
+    u.emu_start(0x10a8fc,0x10a544,count=200)
     assert seen==[mp4],ext
 print('Installed TagLib: M4B and M4A reach the same MP4 metadata constructor.')
 
