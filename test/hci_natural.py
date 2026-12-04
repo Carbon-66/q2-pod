@@ -192,9 +192,10 @@ def seam():
     check(p.opened('b.flac') == 1, 'seam: b opened once, by the preload')
 
 
-def bad_next(name, site=None, to_lavf=False):
-    """The next file opens and fails its probe: a plays to its last frame, then the player reports. to_lavf: no check
-    stores the stop for it (V1.39's DSF and DFF checks store only past their magic), so the list reaches lavf."""
+def bad_next(name, site=None):
+    """The next file opens and fails its probe: a plays to its last frame, then the player reports. With no site: no check
+    stores the stop for it (the DSF and DFF checks store only past their magic), so the list reaches lavf."""
+    to_lavf = site is None
     p = Player()
     tids, lavf, hit, forced = set(), [], [], []
     p.e.watch_fn(0x422428, lambda e: tids.add(e.cur.tid))
@@ -771,11 +772,11 @@ if __name__ == '__main__':
     failures = []
     setup()
     seam()
-    bad_next('junk.flac', to_lavf=True)
-    bad_next('empty.flac', to_lavf=True)
-    bad_next('junk.dff', to_lavf=True)
-    bad_next('junk.iso', to_lavf=True)
-    bad_next('big.flac', to_lavf=True)
+    bad_next('junk.flac')
+    bad_next('empty.flac')
+    bad_next('junk.dff')
+    bad_next('junk.iso')
+    bad_next('big.flac')
     bad_next('magic.dsf', 0x47cb6c)
     bad_next('rate.dff', 0x47b47c)
     bad_next('big.aac', 0x480d34)

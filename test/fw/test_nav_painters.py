@@ -2292,7 +2292,7 @@ def test_key_tone_shows_click_with_headphones_while_on(fw, st, scratch, was):
 
 @pytest.mark.parametrize('was', [0, 1])
 def test_date_and_time_adds_24_hour_after_stocks_rows_on_stocks_setting(fw, was):
-    """V1.39's Date & Time builds Automatic Time Set and Set Time Manually; 24-Hour follows, as through V1.36."""
+    """Stock's Date & Time builds Automatic Time Set and Set Time Manually; 24-Hour follows."""
     ui, win, view, settings, build = settings_page(fw, MINIMAL, 'datetime_page', 'scroll_view', 2)
     fw.mock('stock_datetime_trampoline', build)
     g(fw, 'g_time24h_flag', was)

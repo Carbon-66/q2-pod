@@ -170,7 +170,7 @@ def test_zero_pdr_refuses_anything_but_a_pdr_of_its_own_outside_every_segment(da
         build.zero_pdr(data, 'x')
 
 
-# Stock's shape: sections of KEY=value lines, the last without its newline. Only a key's own line counts, not one whose
+# Stock's shape: sections of KEY=value lines. Only a key's own line counts, not one whose
 # name ends or starts with the key's.
 RESET_CONFIG = (b'[SYSTEM]\nLANGUAGE=1\nCOVERMODE=1\nXCOVERMODE=1\nSTANDBYMODE=1\nSTANDBYMODE2=1\n'
                 b'[PLAY]\nWHEELMODE=1\nPLAYMODE=1\nNAVHIDE=0')

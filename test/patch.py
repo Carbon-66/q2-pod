@@ -1976,7 +1976,7 @@ class SearchRowsMachine(QueueMachine):
         self.calls.append((name,self.text(u.reg_read(REGS[0])),0,0))
         self.deqs[self.get(syms['tools_pdeq_directory'])][1]=[self.copy('stSongInfo',e) for e in self.found]
         self.returns(len(self.found))
-    def tab(self,i): self.word(self.get(GP-0x5808)+0x724,i)  # the tab on show: 0 Songs, 1 Artists, 2 Albums, else Genres
+    def tab(self,i): self.word(0xa40724,i)  # the tab on show: 0 Songs, 1 Artists, 2 Albums, else Genres
     def type(self,text): self.u.mem_write(syms['g_historical_record'],text.encode()+b'\0')  # the text the last confirm took
     def foreground(self):
         """The dialog back on top; what ran: the queries, stock's mark step, its timer step; and, kept apart, the cover
@@ -12079,7 +12079,7 @@ passed()
 # or pass it on to on_wm_keyup_fun (stock's volume, screen off and track keys), and the stock function that acts on it.
 # V1.34 changed two things here, in functions that hold no patch site: the toast and the confirm stop the wheel and
 # Centre themselves (how the Shut Down prompt lost its Centre, #303), and with the screen off a handler passes every
-# key on untouched, as the volume dialog's did until V1.39. V1.36 changed a third: Now Playing's handler
+# key on untouched. V1.36 changed a third: Now Playing's handler
 # takes Centre, for a screen-off of its own 350 ms on, which NP_CENTRE undoes (below). Each runs alone, lit then dark,
 # with g_wheelmode as WHEEL_MODE holds it; whatever it calls answers 0 (no widget, nothing playing) and is named if
 # stock exports it, widget lookups aside. Q2 Pod patches none of the others, so stock's own answer the same.

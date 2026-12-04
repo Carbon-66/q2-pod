@@ -392,7 +392,7 @@ def validate_assets(directory):
         assert demo[off:off+4] == zones[off:off+4]
     assert manifest['version'].encode()+b'\0' in demo
     # A widget's style, as stock's widget_update_style passes it to the style's notify: lw $4, W_ASTYLE($16).
-    astyle = int(re.search(r'#define W_ASTYLE (0x[0-9a-f]+)', (ROOT/'patch/offsets.inc').read_text())[1], 16)
+    astyle = inc('W_ASTYLE')
     off = fileoff(stock, 0x675788)
     assert int.from_bytes(stock[off:off+4], 'little') == 0x8e040000 | astyle
     # .pdr (build.py PDR), past every LOAD segment, ships zeroed.
@@ -801,7 +801,7 @@ def validate_assets(directory):
             assert not bad, (rel, bad)
         if rel not in changed:
             assert new == (default_config(original) if rel == DEFAULT_CONFIG else original), rel
-            assert rel != DEFAULT_CONFIG or new.endswith(b'NAVHIDE=0\n'), rel  # a save's new section starts its own line (stock's own newline since V1.39)
+            assert rel != DEFAULT_CONFIG or new.endswith(b'NAVHIDE=0\n'), rel  # a save's new section starts its own line
             continue
         assert changed[rel] == dict(original_sha256=sha(original), sha256=sha(new))
         if '/raw/styles/' in rel:
