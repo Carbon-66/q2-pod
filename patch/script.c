@@ -67,6 +67,26 @@ static struct {
     void *bytes; /* stb reads them as long as the font lives: for good */
 } gf;
 
+#define BE16(p) ((unsigned)(p)[0] << 8 | (p)[1])
+#define BE32(p) ((unsigned)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3])
+/* 1 iff the have bytes at b are an sfnt header of version 0x10000 or true and its whole directory,
+ * every table inside a file of n bytes: sfnt_whole's first checks, which language.c makes on a card
+ * file's header before it copies the file. */
+int sfnt_head(const unsigned char *b, unsigned have, unsigned n) {
+    unsigned v, t, i;
+    if (have < 12) return 0;
+    v = BE32(b);
+    if (v != 0x10000 && v != 0x74727565) return 0;
+    t = BE16(b + 4);
+    if (12 + 16 * t > have) return 0;
+    for (i = 0; i < t; ++i) {
+        const unsigned char *r = b + 12 + 16 * i;
+        unsigned off = BE32(r + 8), len = BE32(r + 12);
+        if (len > n || off > n - len) return 0;
+    }
+    return 1;
+}
+
 /* 1 iff the n bytes are a font stb can open without reading outside them: sfnt version 0x10000 or
  * true, a directory that fits, every table inside the file, and what stb's init reads there: cmap,
  * head, hhea, hmtx, loca and glyf present (the first record of a tag counts; offset 0 is "none" to
@@ -76,25 +96,15 @@ static struct {
  * ponytail: stops a cut or short file and everything init reads; a file made to deceive can still
  * fault at draw time, where stb follows offsets and counts inside the cmap subtables, hmtx, kern,
  * GPOS, loca and glyf. A walk of each table stb reads would lift it. */
-#define BE16(p) ((unsigned)(p)[0] << 8 | (p)[1])
-#define BE32(p) ((unsigned)(p)[0] << 24 | (p)[1] << 16 | (p)[2] << 8 | (p)[3])
 int sfnt_whole(const unsigned char *b, unsigned n) {
     static const struct {
         char tag[5];
         unsigned min;
     } need[] = { { "cmap", 4 }, { "head", 54 }, { "hhea", 36 }, { "hmtx", 0 },
                  { "loca", 0 }, { "glyf", 0 },  { "maxp", 6 } };
-    unsigned v, t, i, k;
-    if (n < 12) return 0;
-    v = BE32(b);
-    if (v != 0x10000 && v != 0x74727565) return 0;
+    unsigned t, i, k;
+    if (!sfnt_head(b, n, n)) return 0;
     t = BE16(b + 4);
-    if (12 + 16 * t > n) return 0;
-    for (i = 0; i < t; ++i) {
-        const unsigned char *r = b + 12 + 16 * i;
-        unsigned off = BE32(r + 8), len = BE32(r + 12);
-        if (len > n || off > n - len) return 0;
-    }
     for (k = 0; k < sizeof need / sizeof *need; ++k) {
         const unsigned char *r = b + 12;
         for (i = 0; i < t && memcmp(r, need[k].tag, 4); ++i) r += 16;

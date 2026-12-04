@@ -395,13 +395,14 @@ static long cjk_head(const char *path, unsigned char *head, unsigned *n) {
 }
 
 /* The first lang folder's lang/cjk.ttf (script.c's CJK_FONT, for the characters the default face
- * lacks), copied to LANG_CJK. Nothing is written when the card has none (the copy is the Q2's) or
- * its file is past LANG_CJK_BYTES, when the copy has the card's size and sfnt header and table
- * directory (a directory holds each table's checksum), or when the copy would leave less than
- * CJK_ROOM_MB free on /mnt/data. Otherwise the card's file is streamed in CJK_BUF pieces to a .tmp,
- * synced, checked with sfnt_file, and renamed over the copy (cjk_gen one up): never in place, as a
- * mapped copy keeps its old pages. The card's file is read, never mapped, as a card can unmount
- * under a map. ponytail: a directory past 64 tables is not copied. */
+ * lacks), copied to LANG_CJK. Nothing is written when the card has none (the copy is the Q2's), its
+ * file is past LANG_CJK_BYTES or its header is no TrueType font's with every table inside the file
+ * (sfnt_head), when the copy has the card's size and sfnt header and table directory (a directory
+ * holds each table's checksum), or when the copy would leave less than CJK_ROOM_MB free on
+ * /mnt/data. Otherwise the card's file is streamed in CJK_BUF pieces to a .tmp, synced, checked
+ * with sfnt_file, and renamed over the copy (cjk_gen one up): never in place, as a mapped copy
+ * keeps its old pages. The card's file is read, never mapped, as a card can unmount under a map.
+ * ponytail: a directory past 64 tables is not copied. */
 static void cjk_sync(void) {
     lang_find_t f = { "cjk.ttf", "" };
     unsigned char card[CJK_HEAD], copy[CJK_HEAD];
@@ -409,7 +410,7 @@ static void cjk_sync(void) {
     char tmp[sizeof LANG_CJK + 4];
     lang_apps(file_in, &f);
     long size = *f.file ? cjk_head(f.file, card, &na) : -1;
-    if (size < 0 || size > LANG_CJK_BYTES) return;
+    if (size < 0 || size > LANG_CJK_BYTES || !sfnt_head(card, na, (unsigned)size)) return;
     if (cjk_head(LANG_CJK, copy, &nb) == size && na == nb && !memcmp(card, copy, na)) return;
     if (!card_room(LANG_DATA, (unsigned)((size + (1 << 20) - 1) >> 20) + CJK_ROOM_MB, 0)) return;
     tk_snprintf(tmp, sizeof tmp, "%s.tmp", LANG_CJK);

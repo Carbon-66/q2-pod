@@ -1020,6 +1020,16 @@ def test_a_cjk_font_sfnt_refuses_is_never_copied(fw, cjk, bad):
     assert CJK_COPY not in cjk.files and CJK_COPY + '.tmp' not in cjk.files
 
 
+@pytest.mark.parametrize('bad', [sfnt(b'OTTO', tables=TABLES + [('CFF ', 4)]), sfnt(b'ttcf'), sfnt()[:-1]],
+                         ids=['otto', 'ttcf', 'cut'])
+def test_a_cjk_font_whose_header_sfnt_refuses_is_never_streamed(fw, cjk, bad):
+    """A CFF font, a collection or a file cut short shows in the header cjk_head reads: no .tmp is written."""
+    Config(fw)
+    cjk_pack(cjk, bad)
+    fw.fn('language_sync', None)()
+    assert not fw.calls('fw_fwrite') and CJK_COPY not in cjk.files
+
+
 def test_a_cjk_font_past_16_MB_is_never_copied(fw, cjk):
     """map_font maps none past 16 MB, so such a file is not streamed to the flash at all."""
     Config(fw)
