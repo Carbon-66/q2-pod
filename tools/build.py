@@ -2415,7 +2415,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     # t9 is this function's own address, from 0x418($sp), formed 0x1fc before; the deque is in GOT page 0xa50000
     check(struct.unpack_from('<III', raw_demo, fileoff(raw_demo, SCAN_SUBFOLDER[0] - 8)) == (0x8fb90418, 0x02602825, 0x0320f809) and
           word(raw_demo, SCAN_SUBFOLDER[0] + 4) == 0x8fa4041c and
-          word(raw_demo, SCAN_SUBFOLDER[0] - 0x1fc) == 0x2442c330 and
+          word(raw_demo, SCAN_SUBFOLDER[0] - 0x1fc) == 0x24420000 | 0x5e02e0 & 0xffff and  # toolsLoadAllFile
           word(raw_demo, SCAN_SUBFOLDER[0] + 8) == 0x8fbc0010 and word(raw_demo, SCAN_RELIST[0] + 4) == 0x02402025 and
           word(raw_demo, SCAN_RELIST[0] + 8) == 0x8fbc0010 and word(raw_demo, GP - 0x7f44) == 0xa50000,
           'toolsLoadAllFile: unexpected subfolder call or listing deque')
