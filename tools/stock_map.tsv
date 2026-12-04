@@ -526,7 +526,7 @@ hciplayer	0x42aa0c	0xf8	preload_free_context	Under the preload mutex frees the g
 hciplayer	0x42b070	0x1ec	mplayer_seek	MPlayer's seek(): resets audio, seeks the demuxer, clears pts state, then unmutes the DAC if hciplayer muted it
 hciplayer	0x42b688	0x44	heartbeat_set_flag	Sets the heartbeat byte to 1 under its mutex and returns 0.
 hciplayer	0x42b6cc	0x44	heartbeat_consume_flag	Reads the heartbeat byte under its mutex, clears it and returns the old value.
-hciplayer	0x42b710	0x60	heartbeat_set_check_cancel	Sets the heartbeat byte and returns whether the stop word 0xb10e70 or 0xb10e6c is 1; called by the FLAC residual decoder.
+hciplayer	0x42b710	0x60	heartbeat_set_check_cancel	Sets the heartbeat byte and returns whether the stop word 0xb122b0 or 0xb122ac is 1; called by the FLAC residual decoder.
 hciplayer	0x42b770	0x28	player_is_paused	Returns true when mpctx exists and its state word at +4 equals 2.
 hciplayer	0x42b798	0x20	seek_to_sec_pending	Returns whether a start offset (MPlayer's seek_to_sec double) is set and not yet applied
 hciplayer	0x42b930	0x380	gapless_preload_thread	Gapless preload thread: opens the next URL's stream, demuxer and audio codec ahead and publishes them under the preload mutex
@@ -549,7 +549,7 @@ hciplayer	0x439c30	0x16c	ao_alsa_reset	Drops the PCM, then prepares it or closes
 hciplayer	0x43aee8	0x4d4	ao_alsa_vu_peak	Called only from ao_alsa_play when the meter word (0xb121f0) is 1: each channel's peak over 240 samples, to dB with log10, both passed to 0x42b498.
 hciplayer	0x43b3c4	0x300	ao_alsa_play	ao_alsa's play: optional DSD/DoP buffering, then snd_pcm_writei with retry, returns bytes written
 hciplayer	0x43b6c4	0xb0	mcl_orderstop_pcm_close	Closes the PCM, draining first unless on the USB way; the close mcl-orderstop reaches.
-hciplayer	0x43b774	0x5c	hci_dac_mute	Sets hciplayer's DAC mute state through the codec ioctl and records it in 0xb11584 (jacks only)
+hciplayer	0x43b774	0x5c	hci_dac_mute	Sets hciplayer's DAC mute state through the codec ioctl and records it in 0xb12954 (jacks only)
 hciplayer	0x4465ec	0x2c	mp_msg	Log message sink: calls the real printer unless the level is -1.
 hciplayer	0x44690c	0xd4	calc_a_pts	MPlayer dec_audio calc_a_pts: sh_audio pts plus decoded bytes, or demuxer pts plus bytes read; NOPTS without a stream
 hciplayer	0x44c6b4	0x5c8	af_reinit	Reinitialises the audio filter chain, inserting format and dummy filters as needed.
