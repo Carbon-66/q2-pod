@@ -3827,6 +3827,34 @@ def test_light_mode_turns_the_strip_s_paper_and_keeps_the_open_half_s_colours(fw
     assert {t: c for t, c, _ in words(ops)} == {'Apps': ink(fw, WHITE) if classic else band, 'Games': WHITE, '3': WHITE, '2': band}
 
 
+def radii(fw, s, tab, counts):
+    """The radius each rounded box of the strip at tab with counts asks stock's canvas for, by its rect. Under 3 the
+    canvas declines and fill_box squares the box (navigation.c)."""
+    from test_games import Canvas
+    fw.fn('store_tabs_set', None, C.c_void_p, C.c_int, C.POINTER(C.c_int))(s.w, tab, (C.c_int * 2)(*counts))
+    canvas, asked = Canvas(fw, fill=LCD_FILL), {}
+    fw.mock('canvas_fill_rounded_rect',
+            lambda c, r, g, color, k, *_: asked.__setitem__(tuple((C.c_int * 4).from_address(r)), k) or k < 3)
+    fw.fn('store_paint', None, C.c_void_p, C.c_void_p)(s.w, canvas.p)
+    return asked
+
+
+@pytest.mark.parametrize('theme', (b'1', b'2'))  # Classic, Modern
+def test_a_tab_s_count_is_drawn_on_a_disc(fw, theme):
+    """A tab's count sits on a disc, a pill for two digits, on the open half too: its 16 px box asks a radius of half
+    its height or more, so both ends are round."""
+    s = Strip(fw, theme)
+    asked = radii(fw, s, 0, (3, 12))
+    assert [asked.get(r, 0) >= 8 for r in discs(s, (3, 12))] == [True, True]
+
+
+def test_minimal_s_dot_by_the_open_tab_is_round(fw):
+    """Minimal's dot by the open tab's name is round: its 5 px box asks a radius of 3 or more, which the canvas
+    rounds."""
+    s = Strip(fw, b'0')
+    assert radii(fw, s, 0, (0, 0)).get((36 - 14, s.h // 2 - 2, 5, 5), 0) >= 3
+
+
 @pytest.mark.parametrize('tab, counts, said', [(0, (0, 0), None), (1, (0, 0), None), (0, (1, 0), '1 UPDATE'), (1, (0, 2), '2 UPDATES'),
                                                (0, (12, 1), '13 UPDATES')])
 def test_minimal_s_strip_is_its_names_the_open_one_dotted_and_the_updates_counted(fw, tab, counts, said):
