@@ -402,9 +402,9 @@ def validate_assets(directory):
     # and read at boot as UTC: the one hwclock -s literal gains -u the same way.
     assert demo.index(RTC_READ[1]) == stock.index(RTC_READ[0]) and RTC_READ[0] not in demo
     # Wi-Fi keeps its power save: network_checkstatus's lps=0 becomes lps=2, the one byte at file
-    # offset 0x3852bd, and networkGetWifiSignal jumps to the payload, which reads rx_signal instead.
-    assert demo.index(WIFI_LPS[1]) == stock.index(WIFI_LPS[0]) == 0x3852bd - 25 and WIFI_LPS[0] not in demo
-    assert [i for i in range(0x385290, 0x3852f0) if demo[i] != stock[i]] == [0x3852bd] and demo[0x3852bd:0x3852be] == b'2'
+    # offset 0x389fdd, and networkGetWifiSignal jumps to the payload, which reads rx_signal instead.
+    assert demo.index(WIFI_LPS[1]) == stock.index(WIFI_LPS[0]) == 0x389fdd - 25 and WIFI_LPS[0] not in demo
+    assert [i for i in range(0x389fb0, 0x38a010) if demo[i] != stock[i]] == [0x389fdd] and demo[0x389fdd:0x389fde] == b'2'
     off = fileoff(stock, HOOKS['networkGetWifiSignal'][0])
     assert demo[off:off+8] == j(symbols(directory/'patch.elf')['ringnav_wifi_signal']).to_bytes(4, 'little') + bytes(4)
     # The slide hint names a stock animator and gives it a duration (a missing one means stock's 500 ms).

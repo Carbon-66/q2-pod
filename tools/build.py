@@ -521,7 +521,7 @@ RTC_WRITE = (b'hwclock -w\0\0', b'hwclock -wu\0')
 # toolsGetRtcTime's boot read (platform_init, once select_timezone has exported TZ), with its padding: -u reads the
 # RTC as the UTC RTC_WRITE keeps there, not as local time, which put the clock off by the zone's offset every boot.
 RTC_READ = (b'hwclock -s\0\0', b'hwclock -su\0')
-# network_checkstatus's command once Wi-Fi connects (its digit at file offset 0x3852bd): stock turns
+# network_checkstatus's command once Wi-Fi connects (its digit at file offset 0x389fdd): stock turns
 # the radio's power save (LPS) off for the whole connection; 2 restores the driver's own default,
 # PS_MODE_MAX. See docs/internals.md#battery.
 WIFI_LPS = (b'rtwpriv wlan0 pm_set lps=0\0', b'rtwpriv wlan0 pm_set lps=2\0')
