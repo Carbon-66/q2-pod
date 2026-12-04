@@ -96,6 +96,14 @@ static void run_song(const char *path) {
     if (!__xstat(3, path, st) && (!td.since || st[16] < td.since)) td.since = st[16];
 }
 
+/* A download still being written, by its name: "<copy>.tmp", or the remux's "<copy>.tmp.tag.tmp".
+ * Only at the end: a finished copy is named for Tidal's title and artist, which may hold ".tmp",
+ * and counted as unfinished it never went and was never part of the cache's size. */
+static int unfinished(const char *name) {
+    unsigned n = strlen(name);
+    return n >= 4 && !strcmp(name + n - 4, ".tmp");
+}
+
 /* Deletes the oldest finished downloads until the rest fit Streaming's Configuration cap
  * (stream_cache, 2 GB unless changed). stat is o32's: st_size word 12, st_mtime word 16. ponytail:
  * a directory pass per deletion, fine for a few hundred files. Download All's own songs, saved or
@@ -115,7 +123,7 @@ static void trim(void) {
         unsigned st[36];
         void *d = opendir(TIDAL_DIR);
         for (struct dirent *e; d && (e = readdir(d));) {
-            if (e->d_name[0] == '.' || strstr(e->d_name, ".tmp")) continue;
+            if (e->d_name[0] == '.' || unfinished(e->d_name)) continue;
             tk_snprintf(path, sizeof path, TIDAL_DIR "/%s", e->d_name);
             if (__xstat(3, path, st)) continue;
             total += st[12];
@@ -290,7 +298,7 @@ static int cached(const char *key, const char *ext, char *path, unsigned n) {
         unsigned len = strlen(f->d_name);
         found = len >= k + e && !memcmp(f->d_name, key, k) &&
                 (f->d_name[k] == ' ' || len == k + e || (!e && f->d_name[k] == '.')) &&
-                !strcmp(f->d_name + len - e, ext) && (e || !strstr(f->d_name, ".tmp")) &&
+                !strcmp(f->d_name + len - e, ext) && (e || !unfinished(f->d_name)) &&
                 sizeof TIDAL_DIR + len < n;
         if (found) tk_snprintf(path, n, TIDAL_DIR "/%s", f->d_name);
     }
@@ -361,7 +369,9 @@ int tidal_play(const char *url, const char *id, const char *reply) {
         if (!id || strcmp(id, td.id)) ++td.gen;
     }
     int level = I(tidalStreamingLevelNow, 0);
-    if (!id || !*id || strstr(id, "/") || strlen(id) > 40 || !tidal_ext(url, ext, sizeof ext)) {
+    /* a URL ending .tmp is not cached: its finished copy would be named as one still downloading */
+    if (!id || !*id || strstr(id, "/") || strlen(id) > 40 || !tidal_ext(url, ext, sizeof ext) ||
+        unfinished(ext)) {
         if (all) td.tried = 1;
         return started(url, all);
     }

@@ -1054,6 +1054,7 @@ def test_finding_a_cached_track(fw, names, found):
     ([b'12-5 A - T.m4a'], b'/mnt/mmc/.tidal/12-5 A - T.m4a'),
     ([b'12-5.flac.tmp', b'12-5 A - T.flac.tmp', b'12-50.flac', b'112-5.flac', b'12-5x.flac'], None),
     ([b'12-5 A - T.flac.tmp', b'12-5 A - T.flac'], b'/mnt/mmc/.tidal/12-5 A - T.flac'),
+    ([b'12-5 A.tmp - T.flac.tmp.tag.tmp', b'12-5 A.tmp - T.flac'], b'/mnt/mmc/.tidal/12-5 A.tmp - T.flac'),  # ".tmp" in a name
     ([], None),
 ])
 def test_finding_a_cached_track_of_either_kind(fw, names, found):
