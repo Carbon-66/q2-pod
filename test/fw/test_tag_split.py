@@ -55,6 +55,39 @@ def test_a_null_or_empty_name_is_no_name(fw):
     assert not has(b'A; B', b'', 1) and not has(None, b'A', 1)
 
 
+def test_a_feat_word_is_whole_beside_anything_but_an_ascii_letter_or_digit(fw):
+    """A to Z, a to z and 0 to 9 beside the word, their ends included, keep it part of a name; the byte just past each
+    of those ranges does not."""
+    has = fw.fn('tag_split_has', C.c_int, C.c_char_p, C.c_char_p, C.c_int)
+    for c in 'azAZ09':
+        assert not has(f'A{c}feat. B'.encode(), b'B', 1) and not has(f'A featuring{c}B'.encode(), b'A', 1)
+    for c in '@[`{/:':
+        assert has(f'A{c}feat. B'.encode(), b'B', 1) and has(f'A featuring{c}B'.encode(), b'A', 1)
+
+
+def test_only_a_two_byte_letter_beside_featuring_keeps_it_part_of_a_name(fw):
+    """Two-byte letters run from U+00C0 to U+07FF, NKo's at the end among them; a no-break space (U+00A0) is no letter,
+    nor is a letter of three bytes (Thai's)."""
+    has = fw.fn('tag_split_has', C.c_int, C.c_char_p, C.c_char_p, C.c_int)
+    assert not has('A featuringߊB'.encode(), b'A', 1)
+    assert has('A featuring B'.encode(), b'A', 1) and has('A featuringก'.encode(), b'A', 1)
+
+
+def test_a_tab_beside_a_name_is_trimmed_as_a_space_is(fw):
+    has = fw.fn('tag_split_has', C.c_int, C.c_char_p, C.c_char_p, C.c_int)
+    assert has(b'A;\tB', b'B', 1) and has(b'A\t; B', b'A', 1)
+
+
+def test_spaces_between_a_bracket_and_its_feat_word_keep_the_name_bracketed(fw):
+    has = fw.fn('tag_split_has', C.c_int, C.c_char_p, C.c_char_p, C.c_int)
+    assert has(b'A ( feat. B)', b'A', 1) and has(b'A ( feat. B)', b'B', 1) and not has(b'A ( feat. B) C', b'C', 1)
+
+
+def test_a_slash_with_a_space_on_one_side_only_joins(fw):
+    has = fw.fn('tag_split_has', C.c_int, C.c_char_p, C.c_char_p, C.c_int)
+    assert not has(b'Rock /Pop', b'Rock', 0)
+
+
 # The SQL widening: era_sql's prequery and the query itself run on Python's sqlite3 over a songtable of the same
 # columns, through the sqlite3_exec mock (test_navigation.py's pattern). The widened SQL must return what the rule says.
 ROW = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_int, C.POINTER(C.c_char_p), C.POINTER(C.c_char_p))
@@ -140,10 +173,67 @@ def test_a_composed_where_keeps_the_other_terms(fw, songs):
     assert rows == ['four', 'one']  # both of album X's songs that name B, and no other album's
 
 
+def test_a_term_closed_by_a_bracket_is_widened_too(fw, songs):
+    Config(fw, SPLITARTISTS=1)
+    got = widen(fw, "select * from songtable where (songer like 'B')")
+    assert got and titles(songs, got) == ['eight', 'four', 'one', 'two']
+
+
 def test_a_genre_term_widens_on_the_genre_rule(fw, songs):
     Config(fw, SPLITGENRES=1)
     assert titles(songs, widen(fw, "select * from songtable where style like 'Pop'")) == ['four', 'one', 'two']
     assert titles(songs, widen(fw, "select * from songtable where style like 'Rock'")) == ['five', 'one', 'three']
+
+
+def test_a_name_with_a_z_or_a_bracket_is_widened_to_its_tags(fw, songs):
+    """The name is looked for in the tags with A to Z lowered and the rest as it is: Z is the last letter lowered, and
+    [ the byte after it."""
+    Config(fw, SPLITARTISTS=1)
+    songs.executemany('insert into songtable (title, songer) values (?,?)',
+                      [('ten', 'Rihanna feat. Jay-Z'), ('eleven', 'C (feat. B [Live])')])
+    for name, want in (('Jay-Z', ['ten']), ('B [Live]', ['eleven'])):
+        sql = widen(fw, f"select * from songtable where songer like '{name}'")
+        assert sql and titles(songs, sql) == want
+
+
+def test_a_long_name_is_widened_as_a_short_one_is(fw, songs):
+    """An ensemble credited as one name of 83 characters, its commas joining it into one."""
+    Config(fw, SPLITARTISTS=1)
+    name = 'Orchestra of the Age of Enlightenment, Sir Simon Rattle, Choir of the Enlightenment'
+    songs.execute('insert into songtable (title, songer) values (?,?)', ('ten', f'{name}; Cecilia Bartoli'))
+    answer = songs_run(songs)
+
+    def sqlite_exec(*args):  # SQL that sqlite cannot run answers SQLITE_ERROR, as on the Q2
+        try:
+            return answer(*args)
+        except sqlite3.Error:
+            return 1
+    fw.mock('sqlite3_exec', sqlite_exec)
+    sql = widen(fw, f"select * from songtable where songer like '{name}'")
+    assert sql and titles(songs, sql) == ['ten']
+
+
+def test_an_album_term_is_left_alone_with_split_genres_on(fw, songs):
+    """A double album's halves keep their own pages: an album is not a genre."""
+    Config(fw, SPLITARTISTS=1, SPLITGENRES=1)
+    songs.execute("insert into songtable (title, songer, style, album) values "
+                  "('ten', 'OutKast', 'Hip Hop', 'Speakerboxxx / The Love Below')")
+    assert widen(fw, "select * from songtable where album like 'Speakerboxxx'") is None
+
+
+def test_a_term_widens_only_with_its_own_switch_on(fw, songs):
+    Config(fw, SPLITGENRES=1)
+    assert widen(fw, "select * from songtable where songer like 'B'") is None
+    assert titles(songs, widen(fw, "select * from songtable where style like 'Pop'")) == ['four', 'one', 'two']
+
+
+def test_a_term_for_a_longer_name_within_a_tag_reads_nothing_either(fw, songs):
+    """A name that starts with % is stock's as it is, however long: no library read is spent on it."""
+    Config(fw, SPLITARTISTS=1)
+    reads = []
+    fw.mock('sqlite3_exec', lambda handle, sql, *_: reads.append(C.string_at(sql)) or 0)
+    sql = "select id,songer from songtable where songer like '%Bobby%' group by songer COLLATE NOCASE"
+    assert widen(fw, sql) is None and not reads
 
 
 def orchestra(db, n, tag='Conductor {}; London Symphony Orchestra', more=()):
@@ -191,6 +281,36 @@ def test_out_of_memory_for_the_tags_matches_the_name_within_them(fw, songs):
     assert len(titles(songs, widen(fw, sql))) == 90  # nothing was kept
 
 
+def test_out_of_memory_for_the_tags_matches_the_whole_name_within_them(fw, songs):
+    """Ava's songs, and no other name's that has only part of it: not Nirvana's."""
+    Config(fw, SPLITARTISTS=1)
+    songs.executemany('insert into songtable (title, songer) values (?,?)', [('ten', 'Ava; Bo'), ('eleven', 'Nirvana')])
+    answer = songs_run(songs)
+
+    def short(*args):  # the memory is short only while the tags are read
+        faults.arm(fw, realloc=2)
+        got = answer(*args)
+        faults.arm(fw)
+        return got
+    fw.mock('sqlite3_exec', short)
+    sql = widen(fw, "select * from songtable where songer like 'Ava'")
+    assert faults.failed(fw) and sql and titles(songs, sql) == ['ten']
+
+
+def test_out_of_memory_for_the_kept_term_leaves_the_name_widened(fw, songs):
+    """A copy that could not be kept is not taken for a name with no tags: the next ask reads the library again."""
+    Config(fw, SPLITARTISTS=1)
+    sql = "select * from songtable where songer like 'B'"
+    got = widen(fw, sql)
+    want, term = titles(songs, got), got[got.index(' or ') + 4:-1]  # songer in ('A; B', ...)
+    faults.arm(fw, strdup_of=term.encode())
+    again = widen(fw, sql)
+    faults.arm(fw)
+    assert faults.failed(fw) and again and titles(songs, again) == want
+    again = widen(fw, sql)
+    assert again and titles(songs, again) == want
+
+
 def test_a_name_asked_again_reads_the_library_once_until_it_is_written(fw, songs):
     Config(fw, SPLITARTISTS=1)
     reads, answer = [], songs_run(songs)
@@ -210,6 +330,40 @@ def test_a_name_asked_again_reads_the_library_once_until_it_is_written(fw, songs
     assert widen(fw, asks[0]) and len(reads) == 4
     expr = "ifnull(nullif(albumsonger,''),songer)"
     assert widen(fw, f"select * from songtable where {expr} like 'B'") and len(reads) == 5  # another column's tags
+
+
+def test_a_name_asked_twice_after_the_library_is_written_is_read_once(fw, songs):
+    Config(fw, SPLITARTISTS=1)
+    reads, answer = [], songs_run(songs)
+
+    def count(handle, sql, callback, ctx, *_):
+        if callback:
+            reads.append(C.string_at(sql).decode())
+        return answer(handle, sql, callback, ctx)
+    fw.mock('sqlite3_exec', count)
+    fw.var('library_gen', C.c_uint).value = 7  # written since the Q2 started
+    sql = "select * from songtable where songer like 'B'"
+    assert widen(fw, sql) and widen(fw, sql) and len(reads) == 1
+
+
+def test_widening_holds_only_the_last_name_s_term(fw, songs):
+    """The text it returns is the caller's to free; of the names asked, only the last one's term is kept, and a text cut
+    short by memory is let go."""
+    Config(fw, SPLITARTISTS=1)
+    sql_of, free = fw.fn('tag_split_sql', C.c_void_p, C.c_char_p), fw.fn('__wrap_free', None, C.c_void_p)
+
+    def ask(sql):
+        out = sql_of(sql.encode())
+        free(out)
+        return out
+    assert ask("select * from songtable where songer like 'B'")
+    held = faults.held(fw)  # B's term and its key
+    assert ask("select * from songtable where songer like 'A'") and ask("select * from songtable where songer like 'A'")
+    assert faults.held(fw) == held
+    faults.arm(fw, realloc=2)
+    assert not ask("select * from songtable where " + ' ' * 600 + "songer like 'A' and album like 'X'" + ' ' * 3000)
+    faults.arm(fw)
+    assert faults.failed(fw) and faults.held(fw) == held
 
 
 def test_a_term_for_the_name_within_a_tag_is_left_alone(fw, songs):
@@ -244,7 +398,8 @@ def test_a_bare_albumsonger_term_is_left_alone(fw):
 # firmware's push copies it. A Q2 record's name fields are 4-byte pointers and P() reads 8 bytes of each here, so the
 # name strings are kept below 4 GB (low_string): a neighbouring slot then reads as zero, as it does on the Q2.
 FIELD = {}  # the list's name field, set by run()
-# The genre list is not run here: a genre row's artist slot reads across its genre pointer on the host.
+# A genre row's artist slot reads across its genre pointer on the host, so a genre row the push copies reads its
+# genre's address there; the genre list's test keeps stock's genre rows on far_string's copies, where it reads none.
 _arena = []
 
 
@@ -327,6 +482,18 @@ def test_the_artists_list_is_split_as_it_loads(fw, deques, cls, want):
     assert [text(a, 'REC_ARTIST') for a in rows[handle]] == want
 
 
+def test_the_genres_list_is_split_as_it_loads(fw, deques):
+    """Its split tag's genres are listed already, so no row is made: a new one's copy reads across (FIELD's note)."""
+    Config(fw, SPLITGENRES=1)
+    rows, keep = deques
+    FIELD['name'] = 'REC_GENRE'
+    handle = rows.rows([row(keep, name, id_, 'REC_GENRE') for name, id_ in (('Pop', 1), ('Rock', 2), ('Rock; Pop', 3))])
+    fw.var('fw_ctx_p_deque_showlist', C.c_ulong).value = handle
+    fw.mock('stock_localclass_trampoline', lambda *_: 3)
+    assert fw.fn('ringnav_localclass', C.c_int, C.c_int)(0xf006) == 2
+    assert [text(a, 'REC_GENRE') for a in rows[handle]] == ['Pop', 'Rock']
+
+
 def test_a_split_last_row_whose_names_are_listed_already_ends_the_list(fw, deques):
     Config(fw, SPLITARTISTS=1)
     assert run(fw, deques, 0xf004, [('Beta', 1), ('Zulu', 2), ('Zulu; Beta', 3)]) == (2, [('Beta', 1), ('Zulu', 2)])
@@ -344,6 +511,61 @@ def test_case_aside_a_listed_name_wins_and_a_repeat_is_listed_once(fw, deques):
         ('Beta', 1), ('Gamma', 2), ('Rho', 4)]
 
 
+def test_what_follows_a_bracketed_name_up_to_the_next_separator_is_not_listed(fw, deques):
+    Config(fw, SPLITARTISTS=1)
+    assert run(fw, deques, 0xf004, [('A (feat. B) Live; D', 1)])[1] == [('A', 1), ('B', 1), ('D', 1)]
+
+
+def test_the_unknown_row_stays_last_after_a_new_name_that_sorts_after_every_other(fw, deques):
+    Config(fw, SPLITARTISTS=1)
+    spec = [('Alpha', 1), ('Beta; Zeta', 2), (None, -1)]
+    assert run(fw, deques, 0xf004, spec) == (4, [('Alpha', 1), ('Beta', 2), ('Zeta', 2), (None, -1)])
+
+
+def test_a_tag_of_one_name_and_a_stray_separator_or_space_is_that_name(fw, deques):
+    Config(fw, SPLITARTISTS=1)
+    assert run(fw, deques, 0xf004, [('Beta', 1), ('Beta;', 2), ('Gamma ', 3)]) == (2, [('Beta', 1), ('Gamma', 3)])
+
+
+@pytest.mark.parametrize('spec, want', [
+    ([('Bush', 1), ('Rush; Yes', 2)], [('Bush', 1), ('Rush', 2), ('Yes', 2)]),
+    ([('Loverboy', 1), ('Love; Yes', 2)], [('Love', 2), ('Loverboy', 1), ('Yes', 2)]),
+    ([('Love', 1), ('Loverboy; Yes', 2)], [('Love', 1), ('Loverboy', 2), ('Yes', 2)]),
+], ids=['bush-rush', 'loverboy-love', 'love-loverboy'])
+def test_names_a_letter_apart_or_one_the_start_of_another_are_each_listed(fw, deques, spec, want):
+    """Names that land on one place of the set of names listed: Bush and Rush, a letter apart, and Love and Loverboy,
+    one the start of the other, in either order."""
+    Config(fw, SPLITARTISTS=1)
+    assert run(fw, deques, 0xf004, spec)[1] == want
+
+
+def test_a_split_row_s_name_fields_take_its_names_only_where_they_hold_its_tag(fw, deques):
+    """Its name, which holds the tag too, takes each name; its title, which is something else, stays."""
+    Config(fw, SPLITARTISTS=1)
+    rows, keep = deques
+    fields = 'REC_NAME', 'REC_TITLE', 'REC_ARTIST'
+
+    def push(q, v, *_):  # the copy, and its strings copied as stock's push copies them
+        copy = C.create_string_buffer(C.string_at(v, O['REC_SIZE']), O['REC_SIZE'])
+        keep.append(copy)
+        for field in fields:
+            s = text(C.addressof(copy), field)
+            if s is not None:
+                C.c_void_p.from_buffer(copy, O[field]).value = low_string(s.encode())
+        rows.push(q, C.addressof(copy))
+    fw.mock('fw__deque_push_back', push)
+    FIELD['name'] = 'REC_ARTIST'
+    rec = C.create_string_buffer(O['REC_SIZE'])
+    keep.append(rec)
+    C.c_int.from_buffer(rec, O['REC_ID']).value = 1
+    for field, s in zip(fields, (b'Beta; Gamma', b'Song', b'Beta; Gamma')):
+        C.c_void_p.from_buffer(rec, O[field]).value = low_string(s)
+    handle = rows.rows([C.addressof(rec)])
+    assert fw.fn('tag_split_list', C.c_int, C.c_int, C.c_void_p)(0xf004, handle) == 2
+    assert [tuple(text(a, f) for f in fields) for a in rows[handle]] == [('Beta', 'Song', 'Beta'),
+                                                                         ('Gamma', 'Song', 'Gamma')]
+
+
 def test_a_list_where_no_name_splits_is_left_as_it_is(fw, deques):
     """With a tag of no name at all in it: its row stays, as its songs are in no other."""
     Config(fw, SPLITARTISTS=1)
@@ -357,6 +579,39 @@ def test_the_switch_off_leaves_the_list_as_stock_has_it(fw, deques):
     Config(fw)
     assert run(fw, deques, 0xf004, [('Beta; Gamma', 1), (None, -1)]) == (2, [('Beta; Gamma', 1), (None, -1)])
     assert run(fw, deques, 0xf004, []) == (0, [])
+
+
+_far = [0x1001]
+
+
+def far_string(data):
+    """A NUL-ended copy at a multiple of 4 GB, above ASan's shadow: the low half of its address is 0, so the 8-byte read
+    of a genre row's artist slot, which takes in that half, reads none, as the Q2's 4-byte slot does."""
+    libc = C.CDLL(None)
+    libc.mmap.restype, libc.mmap.argtypes = C.c_void_p, [C.c_void_p, C.c_size_t, C.c_int, C.c_int, C.c_int, C.c_long]
+    for _ in range(64):
+        want, _far[0] = _far[0] << 32, _far[0] + 1
+        if libc.mmap(want, 4096, 3, 0x22 | 0x100000, -1, 0) == want:  # PRIVATE|ANONYMOUS|FIXED_NOREPLACE
+            C.memmove(want, data + b'\0', len(data) + 1)
+            return want
+    raise AssertionError('no page at a multiple of 4 GB')
+
+
+def test_the_genres_list_is_split_on_the_genre_rule_with_its_own_switch(fw, deques):
+    Config(fw, SPLITGENRES=1)
+    rows, keep = deques
+    FIELD['name'] = 'REC_GENRE'
+    recs = []
+    for name, id_ in [('Pop', 1), ('Rock; Pop', 2), ('Soul feat. Jazz', 3)]:
+        rec = C.create_string_buffer(O['REC_SIZE'])
+        keep.append(rec)
+        C.c_int.from_buffer(rec, O['REC_ID']).value = id_
+        C.c_void_p.from_buffer(rec, O['REC_GENRE']).value = far_string(name.encode())
+        recs.append(C.addressof(rec))
+    handle = rows.rows(recs)
+    assert fw.fn('tag_split_list', C.c_int, C.c_int, C.c_void_p)(0xf006, handle) == 3
+    assert [(text(a, 'REC_GENRE'), C.c_int.from_address(a + O['REC_ID']).value) for a in rows[handle]] == [
+        ('Pop', 1), ('Rock', 2), ('Soul feat. Jazz', 3)]
 
 
 def named(fw, tags, artists=1, name=b'A'):
@@ -386,6 +641,41 @@ def test_the_switch_off_leaves_an_artists_album_rows_alone(fw):
     assert named(fw, TAGS) == TAGS
 
 
+def loaded(fw, cls, field, tags, at, name, unknown=0):
+    """ringnav_localclass(cls) over rows whose tags at field are tags, classinfo naming the page name at at and its
+    Unknown genre flag (0xc) unknown: their tags after."""
+    rows, libc = Rows(fw), C.CDLL(None)
+    libc.strdup.restype, libc.strdup.argtypes = C.c_void_p, [C.c_char_p]
+    info = fw.var('fw_ctx_g_local_classinfo_save', C.c_char * 912)
+    C.memmove(C.addressof(info) + at, name + b'\0', len(name) + 1)
+    info[0xc] = bytes([unknown])
+    recs = [C.create_string_buffer(O['REC_SIZE']) for _ in tags]
+    for rec, tag in zip(recs, tags):
+        C.c_void_p.from_buffer(rec, O[field]).value = libc.strdup(tag)
+    handle = rows.rows([C.addressof(r) for r in recs])  # the list holds its own copies of the rows
+    fw.var('fw_ctx_p_deque_showlist', C.c_ulong).value = handle
+    fw.mock('stock_localclass_trampoline', lambda *_: len(tags))
+    assert fw.fn('ringnav_localclass', C.c_int, C.c_int)(cls) == len(tags)
+    return [C.c_char_p.from_address(r + O[field]).value for r in rows[handle]]
+
+
+def test_a_genres_album_rows_take_the_pages_name_but_not_on_the_unknown_genres_page(fw):
+    """As an artist's: a genre's albums (0xff03) whose tag names the genre among others take its name. The Unknown
+    genre's page (classinfo's flag at 0xc) has no name to give."""
+    Config(fw, SPLITGENRES=1)
+    tags = [b'Rock; Pop', b'Pop']
+    assert loaded(fw, 0xff03, 'REC_GENRE', tags, 0x30d, b'Rock') == [b'Rock', b'Pop']
+    assert loaded(fw, 0xff03, 'REC_GENRE', tags, 0x30d, b'Rock', unknown=1) == tags
+
+
+@pytest.mark.parametrize('field, at, tag, name', [('REC_ARTIST', 0x10d, b'Beta; Gamma', b'Beta'),
+                                                  ('REC_GENRE', 0x30d, b'Rock; Pop', b'Rock')])
+def test_an_albums_songs_keep_their_own_tags_under_the_pages_name(fw, field, at, tag, name):
+    """The page's name goes over its album rows alone: the songs of an album opened from it (0xff10) keep theirs."""
+    Config(fw, SPLITARTISTS=1, SPLITGENRES=1)
+    assert loaded(fw, 0xff10, field, [tag], at, name) == [tag]
+
+
 def test_a_widened_albums_query_leaves_stocks_own_test_of_the_tag_out(fw, songs):
     """Stock's row callback of an album artist's albums drops a row whose tag is not its argument, the page's name."""
     Config(fw, SPLITARTISTS=1)
@@ -399,6 +689,15 @@ def test_a_widened_albums_query_leaves_stocks_own_test_of_the_tag_out(fw, songs)
     assert not seen[0] and seen[1] and seen[2]  # B is named among others; the other two keep stock's test
 
 
+def test_a_names_query_reaches_stock_widened(fw, songs):
+    Config(fw, SPLITARTISTS=1)
+    seen = []
+    fw.mock('stock_content_query_trampoline', lambda db, sql, *_: seen.append(C.string_at(sql).decode()) or 0)
+    run = fw.fn('ringnav_content_query', C.c_int, C.c_char_p, C.c_char_p, C.c_void_p, C.c_char_p, C.c_int)
+    run(b'db', b"select * from songtable where songer like 'B'", None, None, 1)
+    assert titles(songs, seen[0]) == ['eight', 'four', 'one', 'two']
+
+
 def test_out_of_memory_for_a_name_leaves_the_list_as_stock_has_it(fw, deques):
     Config(fw, SPLITARTISTS=1)
     spec = [('L' * 700, 1), ('Beta; Gamma', 2)]
@@ -408,12 +707,51 @@ def test_out_of_memory_for_a_name_leaves_the_list_as_stock_has_it(fw, deques):
     assert faults.failed(fw) and got == (2, spec)
 
 
+def test_building_the_list_holds_nothing_after_it(fw, deques):
+    """The names it keeps to drop repeats, their table, the names it copies and the rows it sorts are freed, and its
+    own two lists of rows let go: what is held after is the list. Yes and Pink sit at the two ends of the names'
+    table."""
+    Config(fw, SPLITARTISTS=1)
+    rows, _ = deques
+    held = faults.held(fw)
+    assert run(fw, deques, 0xf004, [('Alpha', 1), ('Beta', 2)])[0] == 2 and faults.held(fw) == held  # nothing splits
+    live = rows.live()
+    assert run(fw, deques, 0xf004, [('Pink', 1), ('Rush; Yes', 2)])[0] == 3
+    assert faults.held(fw) == held and rows.live() == live + 3
+
+
+def test_out_of_memory_from_the_start_leaves_the_list_and_answers_its_size(fw, deques):
+    Config(fw, SPLITARTISTS=1)
+    run(fw, deques, 0xf004, [('Alpha', 1)])  # the settings, read on the first list
+    faults.arm(fw, calloc_from=2)  # not even a mark for each of the two rows
+    got = run(fw, deques, 0xf004, [('Beta; Gamma', 1), ('Delta', 2)])
+    faults.arm(fw)
+    assert faults.failed(fw) and got == (2, [('Beta; Gamma', 1), ('Delta', 2)])
+
+
 def test_out_of_memory_at_the_querys_end_leaves_stocks_query(fw, songs):
     """Cut short there, the query would lose the terms after the name: other albums' songs."""
     Config(fw, SPLITARTISTS=1)
     sql = "select * from songtable where " + ' ' * 600 + "songer like 'B' and album like 'X'" + ' ' * 3000
     assert widen(fw, sql).rstrip().endswith("album like 'X'")
     faults.arm(fw, realloc=2)
+    got = widen(fw, sql)
+    faults.arm(fw)
+    assert faults.failed(fw) and got is None
+
+
+def test_out_of_memory_for_a_later_terms_name_leaves_stocks_query(fw, songs):
+    """Each term is widened, and with no memory stock's query runs whole, not one with only its first term widened."""
+    Config(fw, SPLITARTISTS=1, SPLITGENRES=1)
+    sql, answer = "select * from songtable where style like 'Pop' and songer like 'B'", songs_run(songs)
+    assert titles(songs, widen(fw, sql)) == ['four', 'one', 'two']  # both terms widened
+
+    def read_then_short(handle, query, callback, ctx, *_):  # the first term's tags read, the memory runs out
+        got = answer(handle, query, callback, ctx)
+        if callback:
+            faults.arm(fw, calloc_from=1)
+        return got
+    fw.mock('sqlite3_exec', read_then_short)
     got = widen(fw, sql)
     faults.arm(fw)
     assert faults.failed(fw) and got is None
