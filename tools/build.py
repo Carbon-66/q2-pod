@@ -151,6 +151,8 @@ HOOKS = {
     'systemset_sleepshutdown_page_init': (0x4d18c4, 'ringnav_sleeptimer', 'sleeptimer'),
     # Classic's Set Date and Set Time: the title and the selectors' changes, after stock's init (clock.c)
     'systemset_manualtime_page_init': (0x4cc93c, 'ringnav_manualtime', 'manualtime'),
+    # Date & Time: the 24-Hour row V1.39 dropped, on stock's TIME24H (clock.c)
+    'systemset_datetime_page_init': (0x4c67d4, 'ringnav_datetime', 'datetime'),
     # any Tidal track asked for, from a queue or Now Playing, wakes its stream thread (tidal.c)
     'get_tidal_trackurl': (0x4840a8, 'ringnav_tidal_track', 'tidaltrack'),
     # its cover match: MusicBrainz/Cover Art Archive and iTunes candidates, then stock's Kugou search
@@ -631,6 +633,9 @@ MAINSCHEDULING_CALL = (0x4f4ac4, 0x0320f809)
 # screen_action(0)'s bal disable_fb: with the lock screen on and no lock window up, the framebuffer goes black first
 # (lockscreen.c lockscreen_dark, docs/internals.md#lock-screen)
 LOCK_DARK_CALL = (0x5059f0, 0x0411f0c2)
+# poweroff_page_init's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format since V1.39 (its
+# delay slot, the format, stays): jal lock_clock_format, which gives H:mm, "5:07", with 24-Hour off (lockscreen.c)
+LOCK_CLOCK_FORMAT = (0x542ba4, 0x0320f809)
 # mclStartPlayer's wired mute and sleep from the idle player (crossfade.c start_mute, docs/internals.md#wired-start).
 START_MUTE_CALL = (0x5c33f8, 0x0411fefa)  # bal mclSetMute; its delay slot (a0=1) stays
 START_SLEEP_CALL = (0x5c3410, 0x0320f809)  # jalr usleep, a0=100000
@@ -1786,6 +1791,7 @@ FUNCTIONS = {
  'get_wifisignal': ('int', 'void'),  # the status bar's Wi-Fi bars, 1-4; -1 when not connected
  'fwupdate_tf': ('int', 'void'),  # System Update's TF card update: battery check, confirm, flash
  'widget_set_tr_text': ('int', 'widget_t *, const char *'),
+ 'digit_clock_set_format': ('int', 'widget_t *, const char *'),  # the lock clock's (lockscreen.c lock_clock_format)
  # Podcasts and Audiobooks (navigation.c): folder_page's reload of g_folder_path, title and list rebuild
  'folder_reload_data': ('int', 'void'),
  'folder_reset_variable': ('int', 'void'),  # a fresh visit: layer 0, no path, enter history or CUE
@@ -2355,6 +2361,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
         patch_word(patched, *site, "Artist info closes the artist and album pages it found")
     patch_word(patched, *MAINSCHEDULING_CALL, jal(ps['ringnav_mainscheduling']), 'player scheduling paced')
     patch_word(patched, *LOCK_DARK_CALL, jal(ps['lockscreen_dark']), 'screen off: black under the next lock screen')
+    patch_word(patched, *LOCK_CLOCK_FORMAT, jal(ps['lock_clock_format']), 'lock clock: 12-hour with 24-Hour off')
     patch_word(patched, *START_MUTE_CALL, jal(ps['start_mute']), 'natural start: no mute before the end')
     patch_word(patched, *START_SLEEP_CALL, jal(ps['start_sleep']), 'natural start: no sleep before the end')
     for address, old, new, fn in HOLD_KEYS:

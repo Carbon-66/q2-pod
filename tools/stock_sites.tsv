@@ -368,6 +368,7 @@ demo	0x541360	0x4	playing_page_on_timer	the only call to playing_page_update; to
 demo	0x5416cc	0x4	playing_page_on_keyup_seek	`bne $2, $3, +14 words` (2nd of 2 such), before the only call to power_keyup_detect, after "slider_play"; tools/build.py NP_CENTRE
 demo	0x541fd4	0x4	playing_page_init	the load of $25 for the only call to check_forbid_play_no_headset, after "/tmp/notsupport"; patch/now_playing.c ringnav_playing
 demo	0x542034	0x4	playing_page_init	`lw $gp, 0x10($sp)` (12th of 13 such), before the only call to playing_page_update, after "/tmp/notsupport"; patch/playback.c PAGE_PICK_RET
+demo	0x542ba4	0x4	saverscreen_battery_timer	the only call to digit_clock_set_format, after "clock_time"; tools/build.py LOCK_CLOCK_FORMAT
 demo	0x54325c	0x4	specfolder_table_setup	`addiu $5, $zero, 0x4e`, before the only call to table_client_set_row_height, after "specfolder_table_client"; patch/ipod.json immediates stock_row (stock's own table rows (Go to, Queue, special folders): creation, Go to's scroll divisor, special folders' row height)
 demo	0x543848	0x4	specfolder_row_load_name	the only call to widget_set_text_utf8, after "listsscrlabel"; patch/ipod.json stock_row_text_calls (stock's own table rows: the title's face follows its text, bound with no relayout)
 demo	0x543da0	0x4	specfolder_table_on_prepare_row	`addiu $2, $zero, 0x4e`, before the only call to table_row_create, after "img_choice"; patch/ipod.json immediates stock_row (stock's own table rows (Go to, Queue, special folders): creation, Go to's scroll divisor, special folders' row height)

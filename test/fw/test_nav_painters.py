@@ -2289,6 +2289,30 @@ def test_key_tone_shows_click_with_headphones_while_on(fw, st, scratch, was):
     assert settings.written == [('KEYTONE', int(not was))] and [c[1][0] for c in fw.calls('widget_layout')] == [view.addr]
 
 
+
+@pytest.mark.parametrize('was', [0, 1])
+def test_date_and_time_adds_24_hour_after_stocks_rows_on_stocks_setting(fw, was):
+    """V1.39's Date & Time builds Automatic Time Set and Set Time Manually; 24-Hour follows, as through V1.36."""
+    ui, win, view, settings, build = settings_page(fw, MINIMAL, 'datetime_page', 'scroll_view', 2)
+    fw.mock('stock_datetime_trampoline', build)
+    g(fw, 'g_time24h_flag', was)
+    assert fw.fn('ringnav_datetime', C.c_int, C.c_void_p, C.c_void_p)(win.addr, None) == 3
+    stock, ours = view.children[:2], view.children[2:]
+    assert [s.name for s in stock] == ['s0', 's1'] and len(ours) == 1
+    hour = ours[0]
+    assert switch(hour) == ('switch_on' if was else 'switch_off') and tr_texts(fw, label_of(hour)) == [b'timedate_24h']
+    click(ui, hour)
+    assert g(fw, 'g_time24h_flag') == (not was) and settings.written == [('TIME24H', int(not was))]
+    assert switch(hour) == ('switch_off' if was else 'switch_on')
+
+
+@pytest.mark.parametrize('h24, shown', [(1, b'hh:mm'), (0, b'H:mm')])
+def test_lock_clock_is_12_hour_while_24_hour_is_off(fw, h24, shown):
+    """saverscreen_battery_timer's digit_clock_set_format(clock_time, "hh:mm") goes through lock_clock_format."""
+    g(fw, 'g_time24h_flag', h24)
+    fw.fn('lock_clock_format', C.c_int, C.c_void_p, C.c_char_p)(None, b'hh:mm')
+    assert [C.string_at(c[1][1]) for c in fw.calls('digit_clock_set_format')] == [shown]
+
 @pytest.mark.parametrize('on', [1, 0])
 def test_eq_per_output_turned_off_forgets_the_outputs_eq(fw, on):
     config = Settings(fw, EQOUTPUT=str(on).encode())

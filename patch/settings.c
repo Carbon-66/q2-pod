@@ -338,7 +338,8 @@ static const struct {
              { &split_on[0], "SPLITARTISTS" },
              { &split_on[1], "SPLITGENRES" },
              { &st.album_skip, "ALBUMSKIP" },
-             { &disc_heads, "DISCHEADINGS" } };
+             { &disc_heads, "DISCHEADINGS" },
+             { 0, 0 } };
 _Static_assert(sizeof pods / sizeof *pods == POD_COUNT, "a pods row per row");
 /* a row's choices: Artist albums and the lock screen's Background and Slider three, Standby limit
  * and Crossfeed four, every other row two */
@@ -441,6 +442,7 @@ static void pod_text(int i) {
         { N_("Split Genres") },
         { N_("Album Skip") },
         { N_("Disc Headings") },
+        { N_("24-Hour") },
     };
     _Static_assert(sizeof names / sizeof *names == POD_COUNT, "a names entry per row");
     if (i == POD_CF_SORT) { /* the Sort card's words, as Cover Flow's page holds the row */
@@ -453,6 +455,7 @@ static void pod_text(int i) {
             : i == POD_CARMODE     ? g_carmode != 0
             : i == POD_COVERMODE   ? g_bigcovermode == 1
             : i == POD_FOLDERCOVER ? g_foldercover_flag != 0
+            : i == POD_TIME24H     ? g_time24h_flag != 0
             : pods[i].value        ? *pods[i].value
                                    : 0;
     const char *toggle = names[i][0] && !names[i][1] && i != POD_CF_REFRESH ? tr(names[i][0]) : 0;
@@ -470,6 +473,7 @@ static void pod_text(int i) {
     if (i == POD_CARMODE) widget_set_tr_text(sg.pod_label[i], "system_carmode");
     if (i == POD_COVERMODE) widget_set_tr_text(sg.pod_label[i], "playset_covermode");
     if (i == POD_FOLDERCOVER) widget_set_tr_text(sg.pod_label[i], "playset_foldercover");
+    if (i == POD_TIME24H) widget_set_tr_text(sg.pod_label[i], "timedate_24h");
 }
 /* Centre or tap toggles and saves. Charge limit takes effect on the next UI loop pass
  * (power_poll), Smart Wi-Fi within SMART_POLL_MS; Artists on the next load of an artist list, as
@@ -508,6 +512,9 @@ static int pod_click(void *ctx, event_t *event) {
     } else if (i == POD_FOLDERCOVER) {
         g_foldercover_flag = !g_foldercover_flag;
         write_int_config(g_foldercover_flag, "PLAYSET", "FOLDERCOVER");
+    } else if (i == POD_TIME24H) { /* the status bar's clock_show sees the flag change itself */
+        g_time24h_flag = !g_time24h_flag;
+        write_int_config(g_time24h_flag, "SYSSET", "TIME24H");
     } else {
         int *value = pods[i].value;
         *value = (*value + 1) % pod_choices(i);

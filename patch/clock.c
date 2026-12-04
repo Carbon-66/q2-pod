@@ -312,6 +312,16 @@ void time_open(widget_t *win) {
     widget_on(win, EVT_DESTROY, slider_gone, win);
 }
 
+/* Date & Time: since V1.39 stock builds Automatic Time Set and Set Time Manually only; the 24-Hour
+ * switch follows them on stock's own setting, as stock's row stood through V1.36. */
+extern int stock_datetime_trampoline(widget_t *win, void *ctx);
+int ringnav_datetime(widget_t *win, void *ctx) {
+    static const char *const icons[] = { 0 };
+    int result = stock_datetime_trampoline(win, ctx);
+    pod_rows(win, "scroll_view", POD_TIME24H, 1, icons);
+    return result;
+}
+
 /* After stock's init: it rebuilds the label the title goes in, and its own handlers, first in line,
  * have clamped the day by the time these read it. */
 extern int stock_manualtime_trampoline(widget_t *win, void *ctx);
