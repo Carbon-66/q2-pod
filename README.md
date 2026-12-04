@@ -261,6 +261,25 @@ The [user guide][guide] covers every control, EQ, Cover Flow and more tips.
   </tr>
 </table>
 
+**Extras**
+
+<table>
+  <tr valign="top">
+    <td width="200"><b>Scrobbling</b></td>
+    <td>Connect Last.fm or ListenBrainz.</td>
+  </tr>
+  <tr valign="top">
+    <td><b>Lock screen</b></td>
+    <td>Six built-in wallpapers, a large clock, or your own images.</td>
+  </tr>
+  <tr valign="top">
+    <td><b>Boot logo</b></td>
+    <td>Put your own JPEG at <code>/Q2Pod/boot/boot-logo.jpg</code> on the card. It shows from the next power-on.</td>
+  </tr>
+</table>
+
+The [user guide][guide] has the steps for each.
+
 </details>
 
 <details>
@@ -357,28 +376,6 @@ On the App Store's **Games** tab. Each plays in **Library → Games**, which sho
 </table>
 
 **Controllers:** with [Devices](https://github.com/DiamondBond/q2-devices) from the Apps tab, an Xbox controller over Bluetooth turns the wheel and presses the buttons, in games too.
-
-</details>
-
-<details>
-<summary><h2>Extras</h2></summary>
-
-<table>
-  <tr valign="top">
-    <td width="200"><b>Scrobbling</b></td>
-    <td>Connect Last.fm or ListenBrainz.</td>
-  </tr>
-  <tr valign="top">
-    <td><b>Lock screen</b></td>
-    <td>Six built-in wallpapers, a large clock, or your own images.</td>
-  </tr>
-  <tr valign="top">
-    <td><b>Boot logo</b></td>
-    <td>Put your own JPEG at <code>/Q2Pod/boot/boot-logo.jpg</code> on the card. It shows from the next power-on.</td>
-  </tr>
-</table>
-
-The [user guide][guide] has the steps for each.
 
 </details>
 
