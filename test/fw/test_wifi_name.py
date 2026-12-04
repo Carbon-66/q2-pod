@@ -47,6 +47,18 @@ def test_scan_names_decode(fw, text, want):
     assert scan(fw, text) == want
 
 
+def test_a_carriage_return_in_a_name_ends_it(fw):
+    assert scan(fw, b'a\\rb') == b'a'
+
+
+def test_a_name_decoded_over_a_longer_one_is_its_own(fw):
+    dst = C.create_string_buffer(129)
+    decode = fw.fn('wifi_name_scan', None, C.c_char_p, C.c_char_p)
+    decode(b'The longer network name\n', dst)
+    decode(b'Home\n', dst)
+    assert dst.value == b'Home\n'
+
+
 def close(fw, line, at):
     base = C.create_string_buffer(line)
     ret = fw.fn('wifi_name_close', C.c_void_p, C.c_void_p)(C.addressof(base) + at)
@@ -75,3 +87,13 @@ def test_a_line_without_a_closing_quote_gets_stock_strchr_answer(fw):
     line = b'network={\n\tssid=x\n\tidentity="y"\n}\n'
     start = line.index(b'ssid=') + 5
     assert close(fw, line, start + 1) == line.index(b'"', line.index(b'identity'))
+
+
+def test_the_closing_quote_is_looked_for_in_the_text_alone(fw):
+    """Never past the text's end, whatever the buffer holds after it: in a line with no newline, and in text with no
+    closing quote at all, where strchr finds none."""
+    line = b'\tssid="ab"\0"\n'
+    start = line.index(b'ssid="') + 6
+    assert close(fw, line, start + 1) == line.index(b'"', start)
+    line = b'\tssid="ab\n\0"x'
+    assert close(fw, line, start + 1) is None
