@@ -1386,7 +1386,8 @@ def cjk_fonts(post, strings):
     cut = cut_font(post, cjk_keep(strings))
     cut_cmap = TTFont(io.BytesIO(cut), lazy=True).getBestCmap()
     check(all(c in cut_cmap for c in strings if c in cmap), 'A stock string character is cut from default.ttf')
-    check(not any(c >= 0x10000 and in_cjk(c) for c in cut_cmap), 'default.ttf keeps a CJK character above U+FFFF')
+    check(CJK_KEEP == 'full' or not any(c >= 0x10000 and in_cjk(c) for c in cut_cmap),  # cjk_dropped's range test
+          'default.ttf keeps a CJK character above U+FFFF')
     pack = cut_font(post, in_cjk)
     pack_cmap = TTFont(io.BytesIO(pack), lazy=True).getBestCmap()
     check(set(pack_cmap) == {c for c in cmap if in_cjk(c)}, 'cjk.ttf is not every character of the blocks')

@@ -1374,3 +1374,10 @@ def test_cjk_fonts_cuts_default_and_packs_every_block_character_with_the_drop_bi
     assert cmap(pack) == {0x4e00, 0x4e02, 0x3042, 0x20000}  # cjk.ttf: every block character, the same glyphs
     assert macro.startswith('#define CJK_DROPPED {') and macro.endswith('}')
     assert build.font_names(cut) == build.font_names(pack) == build.font_names(font)
+
+
+def test_cjk_fonts_full_cuts_nothing_above_u_ffff_either(monkeypatch):
+    from fontTools.ttLib import TTFont
+    monkeypatch.setattr(build, 'CJK_KEEP', 'full')
+    cut, pack, macro = build.cjk_fonts(cjk_test_font([0x41, 0x4e02, 0x20000]), set())
+    assert set(TTFont(io.BytesIO(cut)).getBestCmap()) == {0x41, 0x4e02, 0x20000}
