@@ -1976,7 +1976,7 @@ class SearchRowsMachine(QueueMachine):
         self.calls.append((name,self.text(u.reg_read(REGS[0])),0,0))
         self.deqs[self.get(syms['tools_pdeq_directory'])][1]=[self.copy('stSongInfo',e) for e in self.found]
         self.returns(len(self.found))
-    def tab(self,i): self.word(self.get(0xa40120-0x5810)-0x4f4c,i)  # the tab on show: 0 Songs, 1 Artists, 2 Albums, else Genres
+    def tab(self,i): self.word(self.get(GP-0x5808)+0x724,i)  # the tab on show: 0 Songs, 1 Artists, 2 Albums, else Genres
     def type(self,text): self.u.mem_write(syms['g_historical_record'],text.encode()+b'\0')  # the text the last confirm took
     def foreground(self):
         """The dialog back on top; what ran: the queries, stock's mark step, its timer step; and, kept apart, the cover
