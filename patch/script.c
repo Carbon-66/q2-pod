@@ -190,12 +190,14 @@ static int cjk_dropped(unsigned c) {
 #define CJK_FONT PEQ_ROOT "/mnt/data/q2-cjk.ttf"
 #define CJK_FONT_BYTES (16 << 20) /* the pack's is about 9 MB: a file past this is no cjk.ttf */
 /* path mapped read-only (MAP_PRIVATE), its size in *n; 0 when it can't be opened or mapped, or is
- * empty or past CJK_FONT_BYTES. The mapping outlives the descriptor, which is closed here. */
+ * empty or past CJK_FONT_BYTES. The size is the open file's, so a copy renamed over path meanwhile
+ * can't leave a map longer than its file. The mapping outlives the descriptor, closed here. */
 static void *map_font(const char *path, unsigned *n) {
-    long size = file_size(path);
-    int fd = size > 0 && size <= CJK_FONT_BYTES ? open(path, 0) : -1; /* O_RDONLY */
+    int fd = open(path, 0);                            /* O_RDONLY */
+    long long size = fd >= 0 ? lseek64(fd, 0, 2) : -1; /* SEEK_END */
     void *p = 0;
-    if (fd >= 0 && (p = mmap(0, (unsigned)size, 1, 2, fd, 0)) != (void *)-1)
+    if (size > 0 && size <= CJK_FONT_BYTES &&
+        (p = mmap(0, (unsigned)size, 1, 2, fd, 0)) != (void *)-1)
         *n = (unsigned)size;
     else
         p = 0;
