@@ -678,7 +678,7 @@ def test_a_names_query_reaches_stock_widened(fw, songs):
 def test_out_of_memory_for_a_name_leaves_the_list_as_stock_has_it(fw, deques):
     Config(fw, SPLITARTISTS=1)
     spec = [('L' * 700, 1), ('Beta; Gamma', 2)]
-    faults.arm(fw, calloc_from=600)  # the long name's own copy, in the names already listed
+    faults.arm(fw, strdup_of=b'L' * 700)  # the long name's own copy, in the names already listed
     got = run(fw, deques, 0xf004, spec)
     faults.arm(fw)
     assert faults.failed(fw) and got == (2, spec)

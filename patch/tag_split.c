@@ -115,25 +115,17 @@ int tag_split_has(const char *tag, const char *name, int artists) {
     return 0;
 }
 
-/* A name key for the set of names a list holds: its ASCII lower case, ordered by FNV-1a. */
+/* The set of names a list holds, ASCII case aside, slotted by FNV-1a of their lower case. */
 struct seen {
     char **slot;
     unsigned mask;
 };
-/* 1 when s was not in t and is now (its own lower case copy), 0 when it was, -1 on no memory. */
+/* 1 when s was not in t and is now, 0 when it was, -1 on no memory. */
 static int seen_add(struct seen *t, const char *s) {
-    unsigned h = fnv_lower(FNV_SEED, s), k = h & t->mask;
-    for (; t->slot[k]; k = (k + 1) & t->mask) {
-        const char *a = t->slot[k];
-        unsigned i = 0;
-        while (a[i] && (unsigned char)a[i] == (unsigned)lower_ascii((unsigned char)s[i])) ++i;
-        if (!a[i] && !s[i]) return 0;
-    }
-    char *copy = calloc(1, strlen(s) + 1);
-    if (!copy) return -1;
-    for (unsigned i = 0; (copy[i] = (char)lower_ascii((unsigned char)s[i])); ++i) {}
-    t->slot[k] = copy;
-    return 1;
+    unsigned k = fnv_lower(FNV_SEED, s) & t->mask;
+    for (; t->slot[k]; k = (k + 1) & t->mask)
+        if (!strcasecmp(t->slot[k], s)) return 0;
+    return (t->slot[k] = strdup(s)) ? 1 : -1;
 }
 
 /* the rows' order: stock's name comparator (ringnav_name_cmp_pinyin, the one stock's list uses) */
