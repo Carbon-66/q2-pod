@@ -133,8 +133,11 @@ def upright_corners(png):
 # The portrait panel turned counterclockwise: its top right is the shot's top left, its top left the bottom left.
 UPRIGHT = [bytes((0, 255, 0, 255)), bytes((255, 255, 255, 255)), bytes((255, 0, 0, 255)), bytes((0, 0, 255, 255))]
 
-# demo's global addresses match every generated platform header in build/ that has them.
-for header in pathlib.Path(__file__).resolve().parents[1].glob("build/*/peq_platform.h"):
+# demo's global addresses match the newest generated platform header in build/ that has them: an older one may be of
+# another stock base.
+headers = [h for h in pathlib.Path(__file__).resolve().parents[1].glob("build/*/peq_platform.h")
+           if "(*(volatile unsigned char *)0x" in h.read_text()]
+for header in sorted(headers, key=lambda h: h.stat().st_mtime)[-1:]:
     for symbol, addr in q.GLOBALS.values():
         for found in re.findall(rf"^#define {symbol} \(\*\(volatile unsigned char \*\)(0x[0-9a-f]+)u\)$", header.read_text(), re.M):
             assert int(found, 16) == addr, (header, symbol)
