@@ -1388,7 +1388,7 @@ void hci_command(void *buf) {
     if (before[0] != after[0]) hci_futex((volatile int *)PLAY_FLAG, 129, 1, 0);
 }
 
-/* A file no demuxer knows: the DSF, DFF and SACD ISO checks (0x47b670, 0x479f2c, 0x478934) store
+/* A file no demuxer knows: the DSF, DFF and SACD ISO checks (0x47ca34, 0x47a69c, 0x478934) store
  * the global stop, code 2, on failure, and the probe loop (0x4864e4) stops on it, before lavf. On
  * the preload thread (0x42b930) that stops the song still playing, about 5 s before its end. There
  * the checks now store nothing; the loop still stops, as it reads the flag through $18, which
@@ -1403,19 +1403,19 @@ void hci_command(void *buf) {
     0x486554u /* after the unsafe pass's jalr; the forced path comes back elsewhere */
 extern int hci_id(int number);
 __asm__(".globl hci_id\nhci_id:\nmove $v0, $a0\nsyscall\njr $ra\nnop\n");
+/* The stop flag's low half: the probe loop reads it through $18 (lw $2, 0x22b0($18)). */
+#define STOP_LOW ((unsigned)&STOP_FLAG & 0xffff)
 static const int probe_stopped = 1;
 void *probe_stop_c(unsigned ra) {
     if (hci_id(4222) != hci_id(4020)) /* gettid != getpid: not the main thread */
-        return ra == PROBE_LOOP_RA ? (char *)&probe_stopped - 0x1e70 : 0;
+        return ra == PROBE_LOOP_RA ? (char *)&probe_stopped - STOP_LOW : 0;
     *(volatile int *)0xb122b4u = 2;
     *(volatile int *)0xb122b0u = 1;
     return 0;
 }
 /* clang-format off */
 __asm__(".set push\n.set noreorder\n"
-        ".globl probe_stop_dsf\nprobe_stop_dsf:\nb probe_stop\naddiu $sp, $sp, 0xa8\n"
         ".globl probe_stop_iso\nprobe_stop_iso:\nlw $s1, 0x3c($sp)\nb probe_stop\naddiu $sp, $sp, 0x60\n"
-        ".globl probe_stop_dff\nprobe_stop_dff:\naddiu $sp, $sp, 0xc0\n"
         "probe_stop:\naddiu $sp, $sp, -24\nsw $ra, 20($sp)\nmove $a0, $ra\njal probe_stop_c\nnop\n"
         "lw $ra, 20($sp)\nbeqz $v0, 1f\naddiu $sp, $sp, 24\nmove $s2, $v0\n"
         "1:\njr $ra\nmove $v0, $zero\n.set pop\n");
@@ -1427,6 +1427,13 @@ __asm__(".set push\n.set noreorder\n"
  * the main thread, on any other a word of our own, with the saved $18 of the frame the probe loop's
  * call made pointed at probe_stopped so the loop still gives up.
  *
+ * The DSF and DFF checks store it mid-function, then seek the stream back and return 0: each at a
+ * bad header or an unsupported rate (0x47cb6c, 0x47b47c) and at DSD512 with 0xb122a4 clear
+ * (0x47d32c, 0x47b7c8). Branches enter past the first lui with it in their delay slot, so
+ * STOP_STORE takes the place of the first store, `sw $3, 0x22b4($2)`, whose delay slot is the
+ * second lui: it stores the 2 at stop_base's base and returns the base for stock's store of the 1.
+ * It keeps $a2, which each site loads before the store and reads after.
+ *
  * The ISO's fill (0x46c674, no track data after its retries) has no loop to stop if the thread's
  * first read of the image lands there. 0x42a4dc is exit_sighandler, the process's own crash: left.
  */
@@ -1434,8 +1441,8 @@ __asm__(".set push\n.set noreorder\n"
 static int stop_sink[2];
 char *stop_base(unsigned ra, void **saved18) {
     if (hci_id(4222) == hci_id(4020)) return (char *)0xb10000u;
-    if (ra == PROBE_LOOP_RA || ra == PROBE_OPEN_RA) *saved18 = (char *)&probe_stopped - 0x1e70;
-    return (char *)stop_sink - 0x1e70;
+    if (ra == PROBE_LOOP_RA || ra == PROBE_OPEN_RA) *saved18 = (char *)&probe_stopped - STOP_LOW;
+    return (char *)stop_sink - STOP_LOW;
 }
 /* ra, s2: the slots of the return address and $18 the probe loop's call saved, from this function's
  * $sp. */
@@ -1443,13 +1450,19 @@ char *stop_base(unsigned ra, void **saved18) {
 #define STOP_SITE(name, ra, s2) \
     ".globl " name "\n" name ":\naddiu $sp, $sp, -24\nsw $ra, 20($sp)\nlw $a0, " #ra " + 24($sp)\n" \
     "addiu $a1, $sp, " #s2 " + 24\njal stop_base\nnop\nlw $ra, 20($sp)\naddiu $sp, $sp, 24\njr $ra\nli $v1, 2\n"
+#define STOP_STORE(name, ra, s2) \
+    ".globl " name "\n" name ":\naddiu $sp, $sp, -24\nsw $ra, 20($sp)\nsw $a2, 16($sp)\nlw $a0, " #ra " + 24($sp)\n" \
+    "addiu $a1, $sp, " #s2 " + 24\njal stop_base\nnop\nli $v1, 2\nsw $v1, %lo(0xb122b4)($v0)\nlw $a2, 16($sp)\n" \
+    "lw $ra, 20($sp)\njr $ra\naddiu $sp, $sp, 24\n"
 __asm__(".set push\n.set noreorder\n"
         STOP_SITE("stop_iso", 0x5c, 0x40)
         STOP_SITE("stop_aac", 0x78 + 0x6c, 0x78 + 0x50)
         STOP_SITE("stop_asf", 0xb0 + 0x2c, 0xb0 + 0x28)
+        STOP_STORE("stop_dsf", 0xac, 0x90)
+        STOP_STORE("stop_dff", 0xc4, 0xa8)
         /* From 0x46c674 by j, $v1 2, epilogue done but for the $sp in the jr's delay slot. */
         ".globl stop_fill\nstop_fill:\nli $v0, 4222\nsyscall\nmove $t0, $v0\nli $v0, 4020\nsyscall\nbne $v0, $t0, 1f\nnop\n"
-        "lui $v0, 0xb1\nli $t0, 2\nsw $t0, 0x1e74($v0)\nli $t0, 1\nsw $t0, 0x1e70($v0)\n"
+        "lui $v0, %hi(0xb122b4)\nli $t0, 2\nsw $t0, %lo(0xb122b4)($v0)\nli $t0, 1\nsw $t0, %lo(0xb122b0)($v0)\n"
         "1:\nmove $v0, $zero\njr $ra\naddiu $sp, $sp, 0x50\n.set pop\n");
 /* clang-format on */
 

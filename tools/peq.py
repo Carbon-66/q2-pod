@@ -47,7 +47,7 @@ EQ_RATE_GATES = ((0x42cf20, 0x8c42b270, 0),            # mpctx: the three loads 
                  (0x42cf24, 0x8c42002c, 0),            # no sh_audio (docs/internals.md#music-info-between-songs)
                  (0x42cf28, 0x8c42003c, 0),            # sh_audio's rate
                  (0x42cf30, 0x10400098, 0),            # beqz $v0 to "setequalizer off" -> nop
-                 (0x42fdbc, 0x1440003b, 0x1000002a))   # bnez $v0 to the insert -> b
+                 (0x42fdbc, 0x1440003b, 0x10000000 | 0x1440003b & 0xffff))   # bnez $v0 to the insert (jal 0x42920c) -> b
 # ao_alsa's init (0x4389b8) asks for a 500 ms buffer (0x438a6c) but cuts it to 100 ms on output way 2, a USB
 # DAC: two branch delay slots store 100000 us and become nops, so USB keeps 500 ms.
 # ponytail: where hciplayer scales a USB DAC's volume itself, a change now lags up to 500 ms, not 100 ms.
@@ -61,13 +61,14 @@ DAC_RELEASE = ((0x4391e0, 0x0c2b74c0, 'dac_ioctl'),   # end of init: jal ioctl
                (0x43b47c, 0x0c2b7258, 'ao_write'))    # play: jal snd_pcm_writei; every write off Bluetooth looks for a dry PCM; an unpause writes these frames again
 # The DSF, DFF and ISO checks' failure exits store the global stop: on the preload thread they don't (peq_player.c,
 # docs/internals.md#a-bad-file-next): (address, stock word, hook). The delay slot's lui stays, unused.
-PROBE_STOP = ((0x47b6fc, 0xac641e74, 'probe_stop_dsf'),  # sw $a0, 0x1e74($v1)
-              (0x47a684, 0xac641e74, 'probe_stop_dff'),
-              (0x479100, 0xac6422b4, 'probe_stop_iso'))
+PROBE_STOP = ((0x479100, 0xac6422b4, 'probe_stop_iso'),)  # sw $a0, 0x22b4($v1)
+# V1.39's DSF and DFF checks store mid-function, two stores each: `sw $v1, 0x22b4($v0)`, the second lui in its delay slot.
+STOP_STORES = ((0x47cb6c, 0xac4322b4, 'stop_dsf'), (0x47d32c, 0xac4322b4, 'stop_dsf'),
+               (0x47b47c, 0xac4322b4, 'stop_dff'), (0x47b7c8, 0xac4322b4, 'stop_dff'))
 # The rest that can run on the thread: a base from a hook in place of the first lui, the second lui gone. The fill's own.
 STOP_SITES = ((0x479030, 0x3c0200b1, 'stop_iso'), (0x480d34, 0x3c0200b1, 'stop_aac'), (0x483254, 0x3c0200b1, 'stop_asf'))
 STOP_NOPS = ((0x479040, 0x3c0200b1, 0), (0x480d40, 0x3c0200b1, 0), (0x483260, 0x3c0200b1, 0))
-STOP_FILL = (0x46c674, 0xac4322b4, 'stop_fill')  # sw $v1, 0x1e74($v0)
+STOP_FILL = (0x46c674, 0xac4322b4, 'stop_fill')  # sw $v1, 0x22b4($v0)
 # The header's length ends a track only when it's an MP3's Xing or Info frame count: stock's EOF once the position passed
 # it by 1 s, on a file (docs/internals.md#forced-eof). Every other length was an estimate, and cut real audio.
 FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
@@ -322,7 +323,7 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
                       '.data : { *(.data*) *(.sdata*) } .bss : { *(.bss*) *(.sbss*) } '
                       '__end = .; /DISCARD/ : { *(.comment) *(.note*) *(.pdr) *(.mdebug*) '
                       '*(.MIPS.abiflags) *(.reginfo) } }')
-    jal_hooks = (*DAC_RELEASE, PRELOAD_FAILED, FORCED_EOF, EXIT_HOLD, *STOP_SITES, COLD_CLEAR)
+    jal_hooks = (*DAC_RELEASE, PRELOAD_FAILED, FORCED_EOF, EXIT_HOLD, *STOP_SITES, *STOP_STORES, COLD_CLEAR)
     j_hooks = (*PROBE_STOP, PRELOAD_PUBLISH, STOP_FILL, *PRELOAD_CLOSE, FLAC_GATE, SEEK_NOSYNC)
     run('ld.lld', '-m', 'elf32ltsmip', '--gc-sections', '-T', script, '-e', 'peq_open', '--undefined=mp3_seek', '--undefined=id3_gain',
         '--undefined=mp3_private_alloc', '--undefined=mp3_filter_entry', '--undefined=mp3_close', '--undefined=mp3_read', '--undefined=mp3_fill',
