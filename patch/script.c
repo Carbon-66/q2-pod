@@ -202,15 +202,15 @@ static int cjk_dropped(unsigned c) {
  * empty or past CJK_FONT_BYTES. The size is the open file's, so a copy renamed over path meanwhile
  * can't leave a map longer than its file. The mapping outlives the descriptor, closed here. */
 static void *map_font(const char *path, unsigned *n) {
-    int fd = open(path, 0);                            /* O_RDONLY */
-    long long size = fd >= 0 ? lseek64(fd, 0, 2) : -1; /* SEEK_END */
+    void *f = fopen(path, "rb"); /* demo has no lseek: the stream's size is the open file's too */
+    long size = f && !fseek(f, 0, 2) ? ftell(f) : -1;
     void *p = 0;
     if (size > 0 && size <= CJK_FONT_BYTES &&
-        (p = mmap(0, (unsigned)size, 1, 2, fd, 0)) != (void *)-1)
+        (p = mmap(0, (unsigned)size, 1, 2, fileno(f), 0)) != (void *)-1)
         *n = (unsigned)size;
     else
         p = 0;
-    if (fd >= 0) close(fd);
+    if (f) fclose(f);
     return p;
 }
 

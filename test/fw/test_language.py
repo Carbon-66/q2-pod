@@ -929,25 +929,18 @@ CJK_COPY = '/mnt/data/q2-cjk.ttf'
 
 
 class Maps:
-    """The calls the CJK copy and font make to map a file: open gives a descriptor on a file of files, lseek64 to its
-    end its size, and mmap its bytes as they are, each map kept as (path, prot, flags) in maps and its length in
-    lengths."""
+    """The calls the CJK copy and font make to map a file: fopen (Files) opens a stream on a file of files, fseek and
+    ftell give its size, fileno the stream as its descriptor, and mmap its bytes as they are, each map kept as (path,
+    prot, flags) in maps and its length in lengths."""
     def __init__(self, fw, files):
-        self.files, self.paths, self.maps, self.lengths, self.keep = files, {}, [], [], []
-        fw.mock('fw_open', self.open)
-        fw.mock('fw_lseek64', lambda fd, *_: len(self.files[self.paths[fd]]))
+        self.files, self.maps, self.lengths, self.keep = files, [], [], []
+        self.io = Files(fw, files)
+        self.fopen = self.io.fopen
+        fw.mock('fw_fileno', lambda f, *_: f)
         fw.mock('fw_mmap', self.map)
 
-    def open(self, path, *_):
-        name = C.string_at(path).decode()
-        if name not in self.files:
-            return -1
-        fd = 0x7000 + len(self.paths)
-        self.paths[fd] = name
-        return fd
-
     def map(self, at, n, prot, flags, fd, *_):
-        name = self.paths[fd]
+        name = self.io.open[fd][0]
         self.maps.append((name, prot, flags))
         self.lengths.append(n)
         self.keep.append(C.create_string_buffer(bytes(self.files[name]), len(self.files[name])))
@@ -1131,7 +1124,7 @@ def test_a_cjk_font_copied_after_a_miss_is_read_at_the_next_character(fw, lang):
     glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
     g = C.create_string_buffer(32)
     assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
-    assert len(fw.calls('fw_open')) == 1  # map_font's, at the first only
+    assert [C.string_at(c[1][0]) for c in fw.calls('fw_fopen')].count(CJK_COPY.encode()) == 1  # map_font's, the first only
     Config(fw)
     cjk_pack(lang, sfnt())
     fw.fn('language_sync', None)()
@@ -1147,11 +1140,11 @@ def test_a_copy_put_in_place_while_the_miss_reads_is_read_at_the_next_character(
 
     def copied_meanwhile(path, *a):
         if CJK_COPY in lang.files:
-            return maps.open(path, *a)
+            return maps.fopen(path, *a)
         lang.files[CJK_COPY] = sfnt()
         gen.value += 1
-        return -1
-    fw.mock('fw_open', copied_meanwhile)
+        return 0
+    fw.mock('fw_fopen', copied_meanwhile)
     glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
     g = C.create_string_buffer(32)
     assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
@@ -1167,8 +1160,8 @@ def test_the_cjk_font_is_mapped_at_the_length_of_the_file_it_opened(fw, lang):
 
     def renamed_then_opened(path, *a):
         lang.files[CJK_COPY] = sfnt()
-        return maps.open(path, *a)
-    fw.mock('fw_open', renamed_then_opened)
+        return maps.fopen(path, *a)
+    fw.mock('fw_fopen', renamed_then_opened)
     glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
     assert glyph(C.addressof(stock), 0x4e2d, 20, C.create_string_buffer(32)) == 0
     assert maps.lengths == [len(sfnt())] and got == [('cjk', 0x4e2d, 20)]
