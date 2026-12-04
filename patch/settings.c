@@ -613,7 +613,8 @@ static const unsigned char library_order[] = {
     10 /* Disc Headings */, 6 /* Folder Root */,        0 /* Folder skip */,
     9 /* Album Skip */,     7 /* Folder art */,
 };
-/* Connections, personalisation and daily controls, then device maintenance; About stays last.
+/* Connections, personalisation and daily controls, then device maintenance and About, then stock's
+ * Certification (V1.39's tenth row, its FCC ID page), which the order here has no place for.
  * Stock's Wheel Function, In-Vehicle, General and System stay hidden, its page left whole: the
  * wheel is Q2 Pod's (tools/build.py WHEEL_MODE), Power and Controls have In-Vehicle's, Key tone's
  * and Buttons lock's rows (pod_click, and the keylock page row), and the rows stock moved to System
@@ -622,17 +623,18 @@ static const unsigned char sysset_order[] = {
     1 /* Wireless */,
     2 /* Network */,
     3 /* Display */,
-    9 /* Controls */,
+    10 /* Controls */,
     4 /* Power */,
-    10 /* Date and time */,
+    11 /* Date and time */,
     0 /* Language, with a language pack */,
-    11 /* Update */,
-    12 /* Reset */,
+    12 /* Update */,
+    13 /* Reset */,
     5 /* Wheel Function, hidden */,
     6 /* In-Vehicle, hidden */,
     7 /* General, hidden */,
     8 /* System, hidden */,
-    13 /* About */,
+    14 /* About */,
+    9 /* Certification */,
 };
 
 /* Folder Root (Q2POD FOLDERROOT): the card's top-level folder Home's Folder opens in, "" the card

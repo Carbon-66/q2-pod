@@ -813,12 +813,12 @@ def test_the_hide_duplicate_switches_are_off_unless_1_and_save_their_key(fw, row
 
 
 class Settings:
-    """Settings' System page: its stock rows (0-8: Language, Wireless, Network, Display, Power, Wheel Function, In-Vehicle,
-    General, System) and what ringnav_systemset adds."""
+    """Settings' System page: its stock rows (0-9: Language, Wireless, Network, Display, Power, Wheel Function, In-Vehicle,
+    General, System, Certification) and what ringnav_systemset adds."""
     def __init__(self, fw, ui, keytone=0):
         self.win = ui.window('systemset_page')
         self.view = ui.add('scroll_view', self.win, name='scroll_view_sysset')
-        for i in range(9):
+        for i in range(10):
             ui.add('list_item', self.view, name=f'stock_{i}')
         fw.var('g_keytone_flag', C.c_ubyte).value = keytone
         fw.fn('ringnav_systemset', C.c_int, C.c_void_p, C.c_void_p)(self.win.addr, None)
@@ -829,7 +829,7 @@ def test_system_settings_adds_its_rows_and_hides_five(fw):
     Config(fw)
     page = Settings(fw, ui)
     assert titles(page.view) == ['stock_1', 'stock_2', 'stock_3', 'Controls', 'stock_4', 'system_time', 'stock_0',
-                                 'system_update', 'system_reset', 'stock_5', 'stock_6', 'stock_7', 'stock_8', 'system_about']
+                                 'system_update', 'system_reset', 'stock_5', 'stock_6', 'stock_7', 'stock_8', 'system_about', 'stock_9']
     # stock's Language (English only for now), Wheel Function, In-Vehicle, General and System
     assert [item.name for item in page.view.children if not item.visible] == ['stock_0', 'stock_5', 'stock_6', 'stock_7', 'stock_8']
     # the rows stock moved to its System page open stock's pages from here

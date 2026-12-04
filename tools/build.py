@@ -908,7 +908,7 @@ LABELS = tuple((k.encode(), o.encode(), n.encode()) for k, o, n in (
      'Playback is disabled without headphones. Please insert headphones.'),
     ('msg_no_storage', "Storage is full.Some songs couldn't be added.", "Storage is full. Some songs couldn't be added."),
     ('msg_actionnotsupport', 'Non-local songs,not currently supported', 'Non-local songs, not currently supported'),
-    ('system_prove', '技术证明', 'Certification'),  # About's regulatory row, Chinese in stock's English
+    ('system_prove', '技术证明', 'Certification'),  # Settings' FCC ID row, Chinese in stock's English
     ('genre', 'Genres', 'Genre'), ('player_era', 'Era', 'Year'), ('batch_addplaylist', 'Add to playlist', 'Add to Playlist'),
     ('msg_importplaylist', 'Import Playlist?', 'Import Playlists?'),  # it imports the whole folder
     ('scan_startscan', 'Scanning', 'Scan')))  # Scan specified folders' button; wifi_scan keeps its "Scanning"
