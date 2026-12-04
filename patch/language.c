@@ -17,7 +17,7 @@
 #define LANG_FONT LANG_DATA "/q2-font.ttf" /* script.c's GLYPH_FONT, a pack's lang/font.ttf */
 #define LANG_FONT_BYTES (4u << 20)
 #define LANG_CJK LANG_DATA "/q2-cjk.ttf" /* script.c's CJK_FONT, a pack's lang/cjk.ttf */
-#define LANG_CJK_BYTES (16u << 20)       /* script.c's CJK_FONT_BYTES */
+#define LANG_CJK_BYTES (16 << 20)        /* script.c's CJK_FONT_BYTES; signed, as size is */
 #define CJK_BUF (64u << 10)              /* the copy's piece: the file is never whole in RAM */
 #define CJK_HEAD                                                                                   \
     (12 + 16 * 64) /* the sfnt header and up to 64 table records, the identity check's */
