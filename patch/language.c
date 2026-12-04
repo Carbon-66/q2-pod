@@ -398,9 +398,9 @@ static long cjk_head(const char *path, unsigned char *head, unsigned *n) {
  * when the copy has the card's size and sfnt header and table directory (a directory holds each
  * table's checksum), or when the copy would leave less than CJK_ROOM_MB free on /mnt/data.
  * Otherwise the card's file is streamed in CJK_BUF pieces to a .tmp, synced, checked with
- * sfnt_file, and renamed over the copy: never in place, as a mapped copy keeps its old pages. The
- * card's file is read, never mapped, as a card can unmount under a map. ponytail: a directory past
- * 64 tables is not copied. */
+ * sfnt_file, and renamed over the copy (cjk_gen one up): never in place, as a mapped copy keeps its
+ * old pages. The card's file is read, never mapped, as a card can unmount under a map. ponytail: a
+ * directory past 64 tables is not copied. */
 static void cjk_sync(void) {
     lang_find_t f = { "cjk.ttf", "" };
     unsigned char card[CJK_HEAD], copy[CJK_HEAD];
@@ -427,7 +427,10 @@ static void cjk_sync(void) {
     }
     if (in) fclose(in);
     free(buf);
-    if (ok && sfnt_file(tmp) && !rename(tmp, LANG_CJK)) return;
+    if (ok && sfnt_file(tmp) && !rename(tmp, LANG_CJK)) {
+        cjk_gen++; /* script.c's cjk_font reads it, when it has none */
+        return;
+    }
     unlink(tmp);
 }
 

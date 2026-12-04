@@ -184,8 +184,9 @@ static int cjk_dropped(unsigned c) {
 
 /* A language pack's cjk.ttf, copied to /mnt/data/q2-cjk.ttf by language.c, for those characters. It
  * is mapped read-only, so its pages are file-backed and cost no heap, and read at the first such
- * character the default face lacks, as the pack font is. Mapped, it stays mapped for the run, as
- * stb keeps the bytes it reads. */
+ * character the default face lacks, then, while there is none, at the first after each copy
+ * language.c puts in place (cjk_gen). Mapped, it stays mapped for the run, as stb keeps the bytes
+ * it reads. */
 #define CJK_FONT PEQ_ROOT "/mnt/data/q2-cjk.ttf"
 #define CJK_FONT_BYTES (16 << 20) /* the pack's is about 9 MB: a file past this is no cjk.ttf */
 /* path mapped read-only (MAP_PRIVATE), its size in *n; 0 when it can't be opened or mapped, or is
@@ -212,15 +213,17 @@ int sfnt_file(const char *path) {
     return ok;
 }
 
+volatile unsigned cjk_gen;
 static font_t *cjk_font(void) {
     static struct {
-        int tried;
+        unsigned tried; /* cjk_gen + 1 at the last read */
         font_t *font;
     } cjk;
-    if (!cjk.tried) {
+    unsigned gen = cjk_gen + 1; /* before the map: a copy put in place meanwhile is read again */
+    if (!cjk.font && cjk.tried != gen) {
         unsigned n = 0;
         void *p = map_font(CJK_FONT, &n);
-        cjk.tried = 1;
+        cjk.tried = gen;
         if (p && sfnt_whole(p, n))
             cjk.font = font_stb_create("q2-cjk", p);
         else if (p)

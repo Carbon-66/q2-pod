@@ -402,7 +402,8 @@ int ff_reap(int pid, unsigned *left); /* coverflow_art.c: a child reaped within 
 int picture_size(const char *path, int *w, int *h);             /* coverflow_art.c */
 void *read_all(const char *path, unsigned max, unsigned *size); /* scrobble.c */
 int sfnt_whole(const unsigned char *b, unsigned n);             /* script.c */
-int sfnt_file(const char *path); /* script.c: the file maps and sfnt_whole takes it */
+int sfnt_file(const char *path);  /* script.c: the file maps and sfnt_whole takes it */
+extern volatile unsigned cjk_gen; /* script.c: one up each q2-cjk.ttf language.c puts in place */
 int visual(widget_t *s, int n, int *c, int *frac);
 int thumb(const char *src, const char *dst, int w, int h);
 int thumb_within(const char *src, const char *dst, int w, int h, unsigned *left);

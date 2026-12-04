@@ -1083,6 +1083,21 @@ def test_without_the_packs_cjk_font_a_cjk_character_is_as_before(fw, lang):
     assert got == [('default', 0x4e2d, 20), ('default', 0x4e2d, 20)] and made == []
 
 
+def test_a_cjk_font_copied_after_a_miss_is_read_at_the_next_character(fw, lang):
+    """A miss is read once, not at each character; a copy language_sync puts in place is read at the next."""
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, *_) = cjk_font_in_use(fw, lang, copy=False)
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
+    assert len(fw.calls('fw_fopen')) == 1  # map_font's file_size, at the first only
+    Config(fw)
+    cjk_pack(lang, sfnt())
+    fw.fn('language_sync', None)()
+    assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
+    assert got == [('default', 0x4e2d, 20)] * 2 + [('cjk', 0x4e2d, 20)] * 2 and made == [b'q2-cjk']
+
+
 def test_a_sfnt_refused_cjk_font_is_never_drawn_from(fw, lang):
     statfs_free(fw, 64 * MB)
     got, made, (stock, *_) = cjk_font_in_use(fw, lang, copy=False)
