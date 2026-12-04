@@ -902,7 +902,7 @@ int dac_ioctl(int fd, unsigned request, void *arg) {
     if (dac_word(1) || dac_word(0) || ao_wait) usleep(DAC_RELEASE_MS * 1000);
     return r;
 }
-/* seek (0x42b1a4), a start offset's or an mcl-seek's: demo stamps a user's, not A-B Repeat's loop.
+/* seek (0x42b1c4), a start offset's or an mcl-seek's: demo stamps a user's, not A-B Repeat's loop.
  */
 void dac_unmute(int value) {
     int wait = !OUTPUT_WAY && DAC_FD > 0 && dac_word(1);
@@ -1397,7 +1397,7 @@ void hci_command(void *buf) {
  * thread's open would lose a real stop landing in it, and the main thread and the FLAC check
  * (flac_sync.c) could read it between. docs/internals.md#a-bad-file-next.
  *
- * ponytail: stores deep in the decoders (0x4ef96c, 0x5096c0, 0x533564, 0x5b75b0) aren't covered; a
+ * ponytail: stores deep in the decoders (0x4ef96c, 0x5096c0, 0x5308d4, 0x5b75b0) aren't covered; a
  * preload thread's decode of a next file reaching one still stops the song. */
 #define PROBE_LOOP_RA                                                                              \
     0x486554u /* after the unsafe pass's jalr; the forced path comes back elsewhere */
@@ -1537,7 +1537,7 @@ int preload_failed(void) {
 }
 /* clang-format off */
 __asm__(".set push\n.set noreorder\n.set noat\n"
-        /* From 0x42bb58: $v0 0xb10000, $v1 the thread's 0xb271d0, $a0 2, its saved registers restored. */
+        /* From 0x42bb78: $v0 0xb10000, $v1 the thread's 0xb271d0, $a0 2, its saved registers restored. */
         ".globl preload_publish\npreload_publish:\nli $a2, 1\n"
         "1:\nll $a1, 0x1de8($v0)\nbne $a1, $a2, 2f\nmove $a1, $a0\nsc $a1, 0x1de8($v0)\nbeqz $a1, 1b\nnop\n"
         "j 0x42bb7c\nnop\n"

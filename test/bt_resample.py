@@ -354,7 +354,7 @@ def output(way, gapless=1, fd=0):
 def ask(rate, fmt=S16LE, entry=None, channels=2):
     """A request through the slot (or stock's init); what it called, and ao_data's rate after."""
     alsa.clear()
-    w(AO_DATA, rate, channels, fmt)  # as reinit_audio_chain does before init (0x42ea44, 0x42e9a8)
+    w(AO_DATA, rate, channels, fmt)  # as reinit_audio_chain does before init (0x42ea44, 0x42eaec)
     assert call(entry or ps['ao_init'], rate, channels, fmt, 0) == 1 and r(PCM) == 0x5000
     return [*alsa], r(AO_DATA)
 REOPEN = ['snd_pcm_drain', 'snd_pcm_close', 'snd_pcm_open']
@@ -362,7 +362,7 @@ def opens(calls): return [c[0] for c in calls if c[0] in REOPEN]
 
 # What the player asks on way 1: the store at 0x42f024, reached from the way check, is 48 kHz for any file.
 w(WAY, BT), w(AO_DATA, 44100)
-site(0x42e968, 0x42e9ac, S3=0xb00000)
+site(0x42eaac, 0x42edf4, S3=0xb00000)
 assert r(AO_DATA) == 48000
 # The transport's rate is what comes back, and is what the chain then resamples to, with the PCM kept open.
 for rate in (44100, 48000, 96000):
@@ -595,7 +595,7 @@ def strchr():
 def strncpy(): u.mem_write(a(0), cstr(a(1))[:a(2)].ljust(a(2), b'\0'))
 def strcpy(): u.mem_write(a(0), cstr(a(1)) + b'\0')
 real.update({'strchr': strchr, 'strncpy': strncpy, 'strcpy': strcpy})
-w(0xb12024, alloc(0x800))  # the song record the url goes in (0x42bc5c)
+w(0xb12024, alloc(0x800))  # the song record the url goes in (0x42bc7c)
 def stock_command(text):
     buf = alloc(len(text) + 1); u.mem_write(buf, text.encode() + b'\0')
     command[0] = None
@@ -610,7 +610,7 @@ for text, flag in ((STOP_CMD, STOP), (NEXT_CMD, NEXT), (SONG_CMD, PLAY_FLAG)):
     assert nxt(48000) == SILENCED, text
     w(PLAY_FLAG, 0), w(STOP, 0), w(NEXT, 0)
     begin(2); end(1)
-    during[0] = lambda: (stock_command(text), w(GAPLESS, 1))  # its fields set the Gapless word (0x42d2e0); off, USB waits 350 ms (0x4395b0)
+    during[0] = lambda: (stock_command(text), w(GAPLESS, 1))  # its fields set the Gapless word (0x42d300); off, USB waits 350 ms (0x4395b0)
     assert nxt(48000) == [DRAIN, DROP, CLOSE, OPEN] and wall[0] == 0, text
     w(PLAY_FLAG, 0), w(STOP, 0), w(NEXT, 0)
 # And before init: stock's skip or stop disarms, stock's set-songurl (the cold route's own) doesn't.
@@ -652,13 +652,13 @@ begin(0); w(STOP, 1)
 assert end(1) == [MUTE, DRAIN, CLOSE]
 w(STOP, 0)  # that close leaves nothing to drain at the next init
 assert r(PCM) == 0 and nxt(48000) == [MUTE, OPEN, UNMUTE]
-# A failed open of the next file (0x422644): 0x42a1bc sets eof 1, then the stop flag, with the AO's flag already
+# A failed open of the next file (0x422664): 0x42a1dc sets eof 1, then the stop flag, with the AO's flag already
 # cleared, so the slot isn't called at all.
 begin(0); w(STOP, 1)
 assert end(1, inited=0) == []
 w(STOP, 0)
 assert nxt(48000) == JACK
-# Pause's uninit_player(2) at eof 0 (0x430370): immed 1, no flags up, and it arms nothing.
+# Pause's uninit_player(2) at eof 0 (0x4303c8): immed 1, no flags up, and it arms nothing.
 begin(0)
 assert end(0) == []
 assert nxt(48000) == JACK

@@ -8,7 +8,7 @@
  * Only these calls may be redirected here; all other codec callers stay stock.
  *
  * Direct heartbeat access audit of the pinned binary:
- *   set 1, under the same mutex: 0x42b68c, 0x42b714, 0x42da40,
+ *   set 1, under the same mutex: 0x42b6ac, 0x42b734, 0x42da40,
  *                               0x42f588, 0x430080;
  *   snapshot then clear, under that mutex: 0x42b6ec/0x42b6f0 and
  *                                         0x42d8a4/0x42d8a8.

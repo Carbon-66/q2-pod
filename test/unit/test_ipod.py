@@ -1285,7 +1285,7 @@ def code_patches():
             (0x53683c, 0x0320f809, 0, 'folder rebind retains the width owned by its row layouter'),
             *[(int(at, 16), int(old, 16), ipod.DUMMY_LOAD, ipod.AUDIT['navbar_resize_calls']['purpose']) for at, old in ipod.AUDIT['navbar_resize_calls']['sites']], *tiles,
             (ipod.inc('LIST_VIEW_LAYOUT_SLOT'), ipod.inc('LIST_VIEW_LAYOUT'), 0x40b000, 'settings lists stack SET_ROW rows and map their children'),
-            *[(0x78c9d0 + 4 * i, old, new, 'times without a leading zero') for i, (old, new) in enumerate(times)],
+            *[(0x790948 + 4 * i, old, new, 'times without a leading zero') for i, (old, new) in enumerate(times)],
             (0x5387f8, 0x0320f809, 0x0c103000, 'boot resume restores the queue paused and stays on Home'),
             (0x53874c, 0x1440003c, 0, 'boot resume with Require Output on')]
 

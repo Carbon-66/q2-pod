@@ -277,7 +277,7 @@ def metadata_cut():
 def music_info_no_stream():
     """get-music-info, on the command thread, while the main thread has no sh_audio: the no-stream reply, not a fault. The loads
     are forced to NULL on that thread alone, since the race itself can't be timed here. Stock faults at 0x42c0f4, then 0x42c0c4."""
-    for name, load, length in ('sh_audio', 0x42c0c8, 1), ('mpctx after the length call', 0x42c5c8, 0):
+    for name, load, length in ('sh_audio', 0x42c0c8, 1), ('mpctx after the length call', 0x42c5e8, 0):
         p = Player()
         p.song('a.flac')
         p.run(1)
@@ -293,7 +293,7 @@ def music_info_no_stream():
 
 
 def eq_enable_no_stream():
-    """mcl-seteq's enable with nothing playing: no sh_audio to read. Stock faults at 0x42cf24 or 0x42cf08. A song then plays."""
+    """mcl-seteq's enable with nothing playing: no sh_audio to read. Stock faults at 0x42cf24 or 0x42cf28. A song then plays."""
     p = Player()
     p.eq()
     p.run(0.2)
