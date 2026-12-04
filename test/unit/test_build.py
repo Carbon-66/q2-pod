@@ -980,7 +980,6 @@ def test_bt_silence():
 
 def bluealsa():
     raw = image(0x4e000, 0x400000, null=True)
-    raw[build.AAC_44K1] = 0xff
     for caller, _ in build.BT_PCM_CALLERS:
         struct.pack_into('<I', raw, build.fileoff(raw, caller - 8), 0x0c10516c)  # jal io_poll_and_read_pcm, 0x4145b0
     for address, old, _, _ in build.BT_SILENCE_SITES:
@@ -1000,13 +999,6 @@ def payload(out):
     _, header = build.segments(out)[-1]
     assert header[:3] == (1, header[1], build.BT_DROP_PAYLOAD)
     return bytes(out[header[1]:header[1] + header[4]]), header
-
-
-def test_patch_bluealsa_drops_aac_44k1(silence):
-    raw = bluealsa()
-    out = build.patch_bluealsa(raw)
-    assert out[build.AAC_44K1] == 0
-    assert isinstance(out, bytes) and raw[build.AAC_44K1] == 0xff
 
 
 def test_patch_bluealsa_payload(silence):

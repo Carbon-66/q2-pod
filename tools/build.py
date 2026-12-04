@@ -417,7 +417,6 @@ WHEEL_LOG_HOOK = (b'        # card folder .$1\'s binary $2 in demo\'s place, its
                   b'            mv -f $w $w.m && cat $w.m >> $c && sync && rm -f $w.m\n'
                   b'        ) &\n'
                   b'        # card folder .$1\'s binary $2 in demo\'s place, its log $2.log beside it\n')
-# The byte in bluealsa's AAC capability holding the 44.1 kHz bit; see docs/internals.md.
 BLUEALSA = 'usr/bin/bluealsa'
 # Its launcher: keep the A2DP transport open 5 s after hciplayer closes the PCM (a stop, a skip, a cold start), so
 # a track change doesn't restart the stream (true-wireless buds started one ear first).
@@ -481,7 +480,6 @@ WPA_HOOK = (b'\twpa_supplicant -Dnl80211 -i$INTERFACE -c$WPA_CONF -B\n',
 # not from the socket, so bluealsa.conf's group="audio" lets a card app play over Bluetooth only with these.
 PASSWD, PASSWD_HOOK = 'etc/passwd', (b'/var/run/dbus:/bin/sh\n', f'/var/run/dbus:/bin/sh\napp:x:{APP_UID}:{APP_UID}:card apps:/tmp:/bin/false\n'.encode())
 GROUP, GROUP_HOOK = 'etc/group', (b'\nvideo:x:28:\naudio:x:29:\n', b'\nvideo:x:28:app\naudio:x:29:app\n')
-AAC_44K1 = 0x317b8
 # After its options, stock's main turns both A2DP profiles on whatever -p said: sh 0x101 over a2dp_source and a2dp_sink.
 # sb leaves a2dp_source on and a2dp_sink to -p, which the launcher passes unless Receive Audio is off.
 BT_SINK_DEFAULT = (0x403efc, 0xa4451580, 0xa0451580)
@@ -2143,11 +2141,9 @@ def bt_silence():
     return assemble('bt_silence', BT_SILENCE, f'-DBUDGET={BT_SILENCE_SAMPLES}')
 
 def patch_bluealsa(raw):
-    """Offer AAC at 48 kHz only. A headset that opens the stream itself (AirPods out of the case)
-    picks 44.1 kHz, and bluealsa, still fed 48 kHz, drops about 8% of the AAC frames."""
+    """The A2DP Sink left to -p, DROP's flush in the control thread, and silence through a skip."""
     from ipod import patch_word
     image = bytearray(raw)
-    image[AAC_44K1] = 0
     address, old, new = BT_SINK_DEFAULT
     patch_word(image, address, old, new, 'Bluetooth profile default')
     # tools/bt_drop.S: DROP's flush in the control thread, and the rewind for each audited caller.
