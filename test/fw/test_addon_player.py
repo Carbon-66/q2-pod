@@ -439,6 +439,18 @@ def test_a_start_asks_for_an_output_first(fw, player):
     assert player.ask(b'p\npause\n') == b'p ok\n' and len(fw.calls('player_play_pause')) == 1  # a pause needs no output
 
 
+def test_a_refused_start_lets_stock_show_its_message(fw, player):
+    """docs: a start asks check_forbid_play_no_headset(0) first, No output connected with stock's message shown (0: it
+    shows it), whichever command starts: play, next, jump or load."""
+    asked = []
+    fw.mock('check_forbid_play_no_headset', lambda quiet, *_: asked.append(quiet) or 1)
+    player.now['status'], player.tmp.files[LIST] = PAUSED, D + b'\n'
+    for seq, cmd in ((b'a', b'play'), (b'b', b'next'), (b'c', b'jump 2'), (b'd', b'load 0')):
+        assert player.ask(seq + b'\n' + cmd + b'\n') == seq + b' error 1: No output connected\n'
+        assert asked == [0], cmd
+        asked.clear()
+
+
 def test_nothing_to_play(fw, player):
     player.mcl.pos, player.now['status'] = 9, STOPPED
     assert player.ask(b'x\nplay\n') == b'x error 1: Nothing is playing\n'
@@ -1070,7 +1082,8 @@ def test_a_key_s_halves_span_requests_for_a_hold(fw, player):
 @pytest.mark.parametrize('line', [b'key', b'key menu', b'key cent', b'key centre sideways', b'key centre down up', b'wheel 0',
                                   b'wheel 51', b'wheel -51', b'wheel x', b'wheel +2', b'touch', b'touch d 1', b'touch x 1 1',
                                   b'touch d 375 0', b'touch d 0 320', b'touch d -1 0', b'touch d 1 2 3', b'wake now',
-                                  b'touch dx10 20', b'touch d 0000000010 20'])
+                                  b'touch dx10 20', b'touch d 0000000010 20',
+                                  b'touch d 00000375 0'])  # 375, padded to 8 digits: one more than x's copy takes
 def test_a_bad_input_line(fw, player, line):
     loop = Loop(fw)
     assert player.ask(b'x\n' + line + b'\n') == b'x error 1: Bad value\n' and not loop.keys and not loop.queued
