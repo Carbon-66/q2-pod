@@ -380,7 +380,7 @@ static int kept_lines(const char *path, int sync) {
                     held = -1;
                 else if (!held && (unsigned char)buf[i] > ' ')
                     held = 1;
-        count += held > 0; /* stock's default config.ini ended without a newline up to V1.36 */
+        count += held > 0; /* a last line without its newline */
     }
     fclose(f);
     return count;

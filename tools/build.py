@@ -151,7 +151,7 @@ HOOKS = {
     'systemset_sleepshutdown_page_init': (0x4d18c4, 'ringnav_sleeptimer', 'sleeptimer'),
     # Classic's Set Date and Set Time: the title and the selectors' changes, after stock's init (clock.c)
     'systemset_manualtime_page_init': (0x4cc93c, 'ringnav_manualtime', 'manualtime'),
-    # Date & Time: the 24-Hour row V1.39 dropped, on stock's TIME24H (clock.c)
+    # Date & Time: a 24-Hour row after stock's two, on stock's TIME24H (clock.c)
     'systemset_datetime_page_init': (0x4c67d4, 'ringnav_datetime', 'datetime'),
     # any Tidal track asked for, from a queue or Now Playing, wakes its stream thread (tidal.c)
     'get_tidal_trackurl': (0x4840a8, 'ringnav_tidal_track', 'tidaltrack'),
@@ -584,7 +584,7 @@ STANDBY_WAKE = (0x505ed8, 0x0411ff1d, 0x24020001)
 # g_wheelmode. Q2 Pod's themes own the bar and every list's box, and its wheel is built on stock's Volume Mode (1): NAVHIDE's
 # sb stores $zero (the bar shown) and WHEELMODE's movz $v0, $zero, $v1 becomes li $v0, 1, whatever the keys hold. Neither
 # key is written, and stock's two rows are not offered (settings.c ringnav_display, ringnav_systemset).
-NAV_SHOWN = (0x50860c, 0xa0620000, 0xa0600000)  # the sb in the delay slot of config_init's 36th memset, as before
+NAV_SHOWN = (0x50860c, 0xa0620000, 0xa0600000)  # the sb in the delay slot of config_init's 36th memset
 WHEEL_MODE = (0x508650, 0x0003100a, 0x24020001)
 # config_init reads SYSSET LANGUAGE (0 when missing, Simplified Chinese) with atoi into g_language, which awtk_configinit
 # hands switch_language at boot. Q2 Pod is English only (its Language row hidden, only en_US.bin rebuilt), so the atoi
@@ -609,8 +609,8 @@ HOME_KEYUP = (0x538728, 0x0320f809, 0)
 # bne is a b), and Centre is one more key it knows nothing of, as until V1.34.
 NP_CENTRE = (0x5416cc, 0x1443000d, 0x1000000d)
 # V1.34's Update Library dialog key-up (updatemusic_dialog_on_keyup) takes Centre as it takes Return: lit, it stops the scan
-# and ends the release, so a press during a scan no longer turned the screen off (#455). V1.32's took Return alone. Centre
-# goes on to on_wm_keyup_fun again (its bne is a b, to the wheel's test, which passes it); Return and Cancel still stop it.
+# and ends the release, so a Centre press during a scan leaves the screen on. Here Centre goes on to on_wm_keyup_fun, which
+# turns the screen off (#455): its bne is a b, to the wheel's test, which passes it. Return and Cancel still stop the scan.
 SCAN_CENTRE = (0x4a2c4c, 0x14430009, 0x10000009)
 # V1.39's on_wm_keyup_before_fun applies Buttons lock on the lit lock window too (beqz g_lockscreen_pageflag past the lock).
 # Buttons lock stays the dark screen's (settings.c lock_names), as V1.32's: the branch is taken always.
@@ -622,7 +622,7 @@ KEYLOCK_LIT = (0x4f2db8, 0x10400010, 0x10000010)
 # the newer's strings, and the newer's freed them again (#303). Each close takes the name its check asked for, the addiu's
 # immediate (docs/internals.md#queue-menu). ponytail: only this handler opens an artist page over another (qm_goto's rows are
 # left out while one is open); a new opener must close the old page first, or the page's init wants the guard.
-# Each name is the tail of the path stock's word forms ("localmusic/" is 11 bytes), from the same register: since V1.39
+# Each name is the tail of the path stock's word forms ("localmusic/" is 11 bytes), from the same register:
 # the check's own "artistinfo_page" is out of an immediate's reach of the $s1 the open after it needs. The tails'
 # addresses give the words their low halves, so a rebase carries them.
 MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x780ce3 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x780cc7 & 0xffff))
@@ -633,7 +633,7 @@ MAINSCHEDULING_CALL = (0x4f4ac4, 0x0320f809)
 # screen_action(0)'s bal disable_fb: with the lock screen on and no lock window up, the framebuffer goes black first
 # (lockscreen.c lockscreen_dark, docs/internals.md#lock-screen)
 LOCK_DARK_CALL = (0x5059f0, 0x0411f0c2)
-# saverscreen_battery_timer's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format since V1.39 (its
+# saverscreen_battery_timer's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format (its
 # delay slot, the format, stays): jal lock_clock_format, which gives H:mm, "5:07", with 24-Hour off (lockscreen.c)
 LOCK_CLOCK_FORMAT = (0x542ba4, 0x0320f809)
 # mclStartPlayer's wired mute and sleep from the idle player (crossfade.c start_mute, docs/internals.md#wired-start).

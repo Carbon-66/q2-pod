@@ -312,8 +312,8 @@ void time_open(widget_t *win) {
     widget_on(win, EVT_DESTROY, slider_gone, win);
 }
 
-/* Date & Time: since V1.39 stock builds Automatic Time Set and Set Time Manually only; the 24-Hour
- * switch follows them on stock's own setting, as stock's row stood through V1.36. */
+/* Date & Time: stock builds Automatic Time Set and Set Time Manually; the 24-Hour switch follows
+ * them, on stock's own setting (SYSSET TIME24H). */
 extern int stock_datetime_trampoline(widget_t *win, void *ctx);
 int ringnav_datetime(widget_t *win, void *ctx) {
     static const char *const icons[] = { 0 };

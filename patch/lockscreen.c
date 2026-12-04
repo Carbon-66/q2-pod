@@ -288,7 +288,7 @@ static int info_tick(const void *info) {
  * lock window up, the framebuffer is cleared first: stock's wake unblanks the panel on whatever the
  * framebuffer holds and opens the lock window after, so the page left at screen-off showed until
  * the lock window was painted. Both pages go black, so that moment is black. Stock's wake order is
- * untouched; since V1.39 a USB cable is one of these wakes (check_usb_status). A wake that opens no
+ * untouched; a USB cable in or out is one of these wakes (check_usb_status). A wake that opens no
  * lock window (awake_screen: a prompt or message, a held Centre's Shut Down?) shows black until the
  * first lit loop pass repaints the whole screen.
  * ponytail: a screen-off and such a wake in one loop pass leave no pass dark, so the black stays
@@ -361,7 +361,7 @@ static void info_label(widget_t *w, int x, int y, int ww, int h, int px, const c
     widget_set_prop_str(w, "style:normal:text_align_h", align);
 }
 /* saverscreen_battery_timer's one format for the lock clock (tools/build.py LOCK_CLOCK_FORMAT),
- * stock's hh:mm since V1.39: with 24-Hour off, H:mm, the 12-hour hour without a leading zero. */
+ * stock's hh:mm: with 24-Hour off, H:mm, the 12-hour hour without a leading zero. */
 int lock_clock_format(widget_t *clock, const char *format) {
     return digit_clock_set_format(clock, g_time24h_flag ? format : "H:mm");
 }

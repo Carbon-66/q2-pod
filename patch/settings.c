@@ -621,7 +621,7 @@ static const unsigned char library_order[] = {
     9 /* Album Skip */,     7 /* Folder art */,
 };
 /* Connections, personalisation and daily controls, then device maintenance and About, then stock's
- * Certification (V1.39's tenth row, its FCC ID page), which the order here has no place for.
+ * Certification (its tenth row, the FCC ID page).
  * Stock's Wheel Function, In-Vehicle, General and System stay hidden, its page left whole: the
  * wheel is Q2 Pod's (tools/build.py WHEEL_MODE), Power and Controls have In-Vehicle's, Key tone's
  * and Buttons lock's rows (pod_click, and the keylock page row), and the rows stock moved to System
@@ -1144,7 +1144,7 @@ int ringnav_systemset(widget_t *win, void *ctx) {
     int result = stock_systemset_trampoline(win, ctx);
     widget_t *view = win ? widget_lookup(win, "scroll_view_sysset", 1) : (void *)0;
     if (view) {
-        /* Stock's System page's rows and Date & Time, which V1.34 took off this list */
+        /* Stock's System page's rows and Date & Time, which stock's list leaves out */
         static const char *const moved[][2] = { { "system_time", "systemset/datetime_page" },
                                                 { "system_update", "systemset/fwupdate_page" },
                                                 { "system_reset", "systemset/reset_page" },
