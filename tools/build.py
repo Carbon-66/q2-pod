@@ -708,14 +708,14 @@ GRID_COVER = ((0x4f8edc, 0x4f8ed8, 'coverflow_album_cover'), (0x4f9fd8, 0x4f9fc8
 # guard; the words from the _setjmp's lw $t9 up to that jalr (nothing between them writes $v0); the guard; and the
 # stock ending it sends an error to (patch/offsets.inc), with the words there.
 PNG_GUARDS = (
-    (0x5cd0bc, (0x8f99f950, 0x0320f809, 0xafa20020, 0x8fbc0010, 0x8fa40024, 0x8f99f8c8, 0x0320f809), 'png_read_guard',
-     'PNG_READ_FAIL', (0xafa00028, 0x8f99fb08, 0x00003025, 0x27a50020, 0x0320f809, 0x27a40024, 0x8fbc0010, 0x8f99faac,
+    (0x5cd0bc, (0x8f99f974, 0x0320f809, 0xafa20020, 0x8fbc0010, 0x8fa40024, 0x8f99f8c8, 0x0320f809), 'png_read_guard',
+     'PNG_READ_FAIL', (0xafa00028, 0x8f99fb2c, 0x00003025, 0x27a50020, 0x0320f809, 0x27a40024, 0x8fbc0010, 0x8f99faac,
                        0x0320f809, 0x8fa4002c, 0x1000ff7f)),
-    (0x5cf85c, (0x8f99f950, 0x0320f809, 0xafa20040, 0x8fbc0028, 0x8fa40044, 0x8f99f8c8, 0x0320f809), 'png_gray_guard',
-     'PNG_GRAY_FAIL', (0x8fbc0028, 0x8f99fb08, 0x00003025, 0x27a50040, 0x0320f809, 0x27a40044, 0x1000ffac, 0x8fbc0028)),
-    (0x5cfb0c, (0x8f99f950, 0x0320f809, 0xafa20038, 0x00008025, 0x8fbc0028, 0x8fa4003c, 0x8f99f8c8, 0x0320f809),
+    (0x5cf85c, (0x8f99f974, 0x0320f809, 0xafa20040, 0x8fbc0028, 0x8fa40044, 0x8f99f8c8, 0x0320f809), 'png_gray_guard',
+     'PNG_GRAY_FAIL', (0x8fbc0028, 0x8f99fb2c, 0x00003025, 0x27a50040, 0x0320f809, 0x27a40044, 0x1000ffac, 0x8fbc0028)),
+    (0x5cfb0c, (0x8f99f974, 0x0320f809, 0xafa20038, 0x00008025, 0x8fbc0028, 0x8fa4003c, 0x8f99f8c8, 0x0320f809),
      'png_rgb_guard', 'PNG_RGB_FAIL', (0x8fbc0028, 0x8fa20054, 0x0202102a, 0x1440000f, 0x8fa3004c, 0x8f99f7b4, 0x0320f809,
-                                       0x8fa4004c, 0x27a50038, 0x8fbc0028, 0x8f99fb04, 0x0320f809, 0x27a4003c, 0x8fbc0028,
+                                       0x8fa4004c, 0x27a50038, 0x8fbc0028, 0x8f99fb28, 0x0320f809, 0x27a4003c, 0x8fbc0028,
                                        0x8f99faac, 0x0320f809, 0x8fa40058, 0x1000feec, 0x24020001)),
 )
 # What png_gray_guard reads of toolsGrayPngConvRgbPng's frame: sw $v0, 0x54($sp), the height, and sw $v0, 0x4c($sp),
@@ -770,7 +770,7 @@ SCAN_DIRS = (0x5da814, 0x0320f809)
 # "Florence + The Machine" on others showed one spelling's albums. The callback's lw $25 of strcmp's GOT slot
 # becomes a load of strcasecmp's slot, STRCASECMP_GOT from GP, which demo already imports, so the match is case aside.
 ARTIST_ALBUM_MATCH = (0x50abe4, 0x8f99f900)  # lw $25, -0x724($gp)
-STRCASECMP_GOT = -0x8d4
+STRCASECMP_GOT = -0x8b0
 # Library Albums' cover cache names (library_pages.c art_key): the row renderer's snprintf of the name,
 # with a2 the row (addiu a2,"%s" becomes move a2,s3), the Albums page's albumcoverinfo_init calls
 # and the album page's big cover snprintf become jal to the payload; so do an artist page's albums

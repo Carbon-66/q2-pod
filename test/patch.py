@@ -6328,12 +6328,12 @@ for config in ({},{'ACCENT':'2'}):
     # A card app's Streaming icon (addon.c, by its path on the card) greys as stream_spotify does,
     # its white glyph white and alpha kept; Classic keeps it, and the app's other images stay.
     for name in ('file:///mnt/mmc/.deezer/icon-40.png','file:///mnt/mmc/.deezer/icon.png'):
-        got=rgba(config,name,[(0xa28f3f,255),(0xffffff,255),(0x2800ff,128)])
+        got=rgba(config,name,[(0xa238ff,255),(0xffffff,255),(0x2800ff,128)])
         assert all(c>>16 == (c>>8&255) == (c&255) for c,a in got) and got[1]==(0xffffff,255),(name,got)
         assert [a for c,a in got]==[255,255,128] and got[0]!=got[2]
-        assert rgba({**config,'THEME':'1'},name,[(0xa28f3f,255)])==[(0xa28f3f,255)]
+        assert rgba({**config,'THEME':'1'},name,[(0xa238ff,255)])==[(0xa238ff,255)]
     for name in ('file:///mnt/mmc/.deezer/cover.png','file:///mnt/mmc/Music/icon.png','file:///mnt/mmc/.deezer/icon.png.jpg'):
-        assert rgba(config,name,[(0xa28f3f,255)])==[(0xa28f3f,255)],name
+        assert rgba(config,name,[(0xa238ff,255)])==[(0xa238ff,255)],name
     for name in ('local_album','local_shuffle','list_tidal','small_stream','player_playlist'):
         assert rgba(config,name,px)==[(ink,255),(0xbcbcbc,255),(0xffffff,255),(ink,128),(0xffffff,0)],name
         grey=[(0x777777,255),(0xffffff,255),(0xbcbcbc,128),(0xffffff,0)]

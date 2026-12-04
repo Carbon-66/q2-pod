@@ -1310,7 +1310,7 @@ def set_assets(cat, g):
 
 # The GOT loads patch_code writes, of stock's navigator_close and dummy_destroy. No stock word beside one names its slot,
 # and a slot moves with each stock build: tools/build.py checks that each still holds its function.
-CLOSE_LOAD, DUMMY_LOAD = 0x8f99a914, 0x8f99ea00
+CLOSE_LOAD, DUMMY_LOAD = 0x8f99a91c, 0x8f99ea24
 
 
 def patch_code(data, symbols):

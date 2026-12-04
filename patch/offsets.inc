@@ -418,7 +418,7 @@ static inline int arc_out(int r, int y) {
 #define LIST_VIEW_LAYOUT_SLOT 0x93faec /* its vtable slot (vtable 0x93fae4 + 8) */
 #define LIBRARY_ROW_BODY 0x539060      /* localmusic_page_init's row body immediate (ipod.json) */
 #define LIBRARY_ROW_ICON_X 0x539198    /* its icon x (art_inset) */
-#define IMAGE_DRAW_SCALE_DOWN 5        /* "scale_down" in the stock draw type table @0x93ae54 */
+#define IMAGE_DRAW_SCALE_DOWN 5        /* "scale_down" in the stock draw type table @0x94047c */
 #define IMAGE_DRAW_CENTER 1            /* "center", the same table */
 #define IMAGE_DRAW_FILL 8              /* "fill", the same table: stretched to the box */
 /* iPod fast-scroll letter: the selected row's first character in white, LETTER_PX high, on a

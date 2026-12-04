@@ -1926,7 +1926,7 @@ m=guarded(); m.held=0; asks(m,'player_change_music',1); assert m.at()==5001; m.h
 m=guarded(); m.handlers.pop(syms['player_next_music'],None); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
 m.call(address=0x4f5860,args=(0,0,0,0),gap=0); assert m.stock==['xf:change'] and m.nothing() and not m.get(ps['restart_ask'])
 print('Press: Next, Previous, a list pick and a user\'s seek stamp; a natural change forgets, stamps nothing and makes no file')
-# What mclStartPlayer does on the jack from the idle player, its own code run from the way's test to the send (0x5c33e4-0x5bf65c).
+# What mclStartPlayer does on the jack from the idle player, its own code run from the way's test to the send (0x5c33e4-0x5c3190).
 class StartMachine(PressMachine):
     def __init__(self):
         super().__init__(); self.quiet=[]

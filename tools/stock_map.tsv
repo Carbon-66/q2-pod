@@ -27,7 +27,7 @@ demo	0x49da1c	0x7c	search_track_tab_on_click	Track tab click: sets the tab to 0;
 demo	0x49da98	0x324	search_playing_row_style_visit	widget_foreach visitor on result rows: styles labeltrack/labelartist red when file_is_playing, white otherwise.
 demo	0x49ddbc	0x7c	search_list_item_on_click	Click on the list_item_search widget: flips a flag byte and calls edit_set_focus on search_edit with 1 or 0.
 demo	0x49de38	0xdc	search_dialog_on_background	Stops the dialog's 500 ms timer (reads timer_idex, removes the timer, stores -1).
-demo	0x49df14	0xc8	search_timer_start	Starts the dialog's 500 ms timer (0x49c728) if none is stored and keeps its id in the timer_idex prop.
+demo	0x49df14	0xc8	search_timer_start	Starts the dialog's 500 ms timer (0x49c8a8) if none is stored and keeps its id in the timer_idex prop.
 demo	0x49dfdc	0x650	search_row_cover_fill_visit	Visitor over result rows: for rows in the nine-row window from the first visible one, builds the cover or image path and sets it.
 demo	0x49e62c	0x170	search_scroll_on_scroll_end	On scroll end: computes the first visible row (offset / 78) of the current tab's list and restarts the cover task for it.
 demo	0x49e79c	0x4d4	search_fill_album_tab	Rebuilds the search dialog's album result list: one row with cover and album name per result
@@ -44,7 +44,7 @@ demo	0x49faa4	0xb8	search_dialog_on_foreground	Window-to-foreground handler: ref
 demo	0x49fb5c	0x80	search_history_save	Writes the 2560-byte search history table to /mnt/data/musichistory.
 demo	0x49fbdc	0x20c	search_history_row_on_click	History row click: a pointer x below 285 reads label_record_N, closes the kb_default_t26 keyboard and reruns the text as a track search; otherwise deletes entry N, saves the file and refills.
 demo	0x49fde8	0x280	search_run_query	Takes the search_edit text, moves it to the top of the 10-entry history (dedup), saves the history, shows the tip and fills the track tab.
-demo	0x4a0068	0x84	search_edit_on_action	Input-method action (OK) handler of search_edit: runs the query (0x49fd00) when a check on the edit passes.
+demo	0x4a0068	0x84	search_edit_on_action	Input-method action (OK) handler of search_edit: runs the query (0x49fe80) when a check on the edit passes.
 demo	0x4a0990	0x20	sortselect_dialog_close	Sets the sort-changed flag and closes the sort-select menu.
 demo	0x4a09b0	0x238	sortselect_dialog_row_on_click	Sort dialog row click: stores and saves the row's choice (a playlist's, class 0xff13, in g_playlistsort_flag; otherwise the list's sort from sortPlaylistMenu's neighbour table) and moves the tick.
 demo	0x4a0be8	0xec	sortselect_dialog_bind_widget	widget_foreach visitor: binds a click on img_return to sortselect_dialog_close, and gives scrlabel_title the title_sort text and the s_scrlabel_white24l style.
@@ -133,7 +133,7 @@ demo	0x4aa94c	0x54	localmusic_songs_sort_on_click	Songs page's order image click
 demo	0x4aa9f4	0x340	localmusic_songs_table_init	Sets up the Songs page's table view: create/prepare/load callbacks, row count, scrollbar, navbar and empty hint
 demo	0x4aad84	0x2c0	localmusic_songs_row_on_click	Click on a Songs table row: in multi-select mode toggles the tick, otherwise loads the list and starts that song
 demo	0x4ab378	0x334	localmusic_songs_row_bind	Fills one Songs row from its record: title, artist ('Unknown Artist' when empty), art, playing colours
-demo	0x4ab7fc	0x210	localmusic_allmusic_page_on_return	Songs page return handler: reloads the list (0x4a969c) or keeps it (0x4a9744), then rebuilds cover tasks.
+demo	0x4ab7fc	0x210	localmusic_allmusic_page_on_return	Songs page return handler: reloads the list (0x4a980c) or keeps it (0x4a98b4), then rebuilds cover tasks.
 demo	0x4abcb0	0xf4	localmusic_songs_scroll_load_covers	Frees image memory when low, and when the scroll offset moves to a new row (offset/78) starts the cover task for the visible rows
 demo	0x4ac078	0x19c	localmusic_songs_play_all	Plays the first song of the show list: loads the list, starts the player, or shows a not-found message.
 demo	0x4ac6f8	0x450	localmusic_songs_row_pool_create	Creates the Songs table's native row pool: list items with image, name and artist labels
@@ -417,7 +417,7 @@ demo	0x5c9788	0x88	albumcover_task_destroy	Destroy function of the 12-byte album
 demo	0x5c9edc	0x124	albumcover_task_copy	Copy function for a 12-byte album cover task: frees old name and path, duplicates the source's strings, copies flags.
 demo	0x5ca0ec	0x484	stsonginfo_copy	Copy function for an stSongInfo row: frees old string fields and duplicates the source's strings and numbers.
 demo	0x5cbdcc	0x10c	tools_fix_kana_combining_marks	Merges UTF-8 combining voiced/semi-voiced marks (E3 82 99/9A) into the preceding kana and removes the mark.
-demo	0x5ccb00	0x8c	tools_db_open	Opens stock's shared database connection on first use, and again once an error has closed it: sqlite3_open of its caller's path into the handle at 0xa50114, then (since V1.36) PRAGMA auto_vacuum=INCREMENTAL on it; every toolsInitDatabase, toolsQueryDbTable and other tools*Db* call runs it first.
+demo	0x5ccb00	0x8c	tools_db_open	Opens stock's shared database connection on first use, and again once an error has closed it: sqlite3_open of its caller's path into the handle at 0xa55d54, then (since V1.36) PRAGMA auto_vacuum=INCREMENTAL on it; every toolsInitDatabase, toolsQueryDbTable and other tools*Db* call runs it first.
 demo	0x5ccf8c	0x3ac	png_load_file	Reads a PNG file with libpng into row pixels; rejects images over 1024 px and unsupported color types.
 demo	0x5d0808	0x918	library_name_cmp_pinyin	Name comparator for sorted library lists that converts names to pinyin; used when the flag at 0xa3bf4d is clear.
 demo	0x5d1120	0x884	library_name_cmp	Name comparator for sorted library lists used when the flag at 0xa3bf4d is set; trims both names before comparing.
@@ -468,14 +468,14 @@ demo	0x69c97c	0x50	window_manager_default_clear_refs	Clears the window manager r
 demo	0x69d734	0xec	window_manager_default_get_prev_window	Scans children downward from the second from top for a normal, dialog, popup or non-always-on-top overlay window.
 demo	0x69f5a0	0xbc	window_manager_default_update_highlighter	Re-snapshots the previous window into the dialog highlighter's image when a highlighter exists.
 demo	0x69f65c	0x2a0	window_manager_default_on_event	Widget on_event of the window manager: orientation change (0x143, answered with 0x144) resizes lcd, native window and layout; theme change (0x148) reloads; 0x12e aborts pressed keys.
-demo	0x69f8fc	0x138	window_manager_default_on_native_window_event	Slot of the window manager vtable (0x9b3cec) taking native window events: the first kind refreshes size and layout, two call input_device_status pointer enter/leave, one aborts keys and mouse.
-demo	0x69fa34	0x64	window_manager_default_on_locale_changed	Refreshes the window manager (0x698d50) and the highlighter, returns bad params for a NULL manager.
-demo	0x69fa98	0x88	window_manager_default_snap_prev_window_drop_highlighter	Snaps the previous window; on success destroys the wm dialog highlighter (+0x300) through 0x6989dc and clears the pointer.
+demo	0x69f8fc	0x138	window_manager_default_on_native_window_event	Slot of the window manager vtable (0x9b932c) taking native window events: the first kind refreshes size and layout, two call input_device_status pointer enter/leave, one aborts keys and mouse.
+demo	0x69fa34	0x64	window_manager_default_on_locale_changed	Refreshes the window manager (0x69cd00) and the highlighter, returns bad params for a NULL manager.
+demo	0x69fa98	0x88	window_manager_default_snap_prev_window_drop_highlighter	Snaps the previous window; on success destroys the wm dialog highlighter (+0x300) through 0x69c98c and clears the pointer.
 demo	0x69fb20	0x340	window_manager_default_create_animator	Creates the open or close window animator from anim_hint; returns 2 when none applies.
 demo	0x69fe60	0x15c	window_manager_default_open_window_idle	Idle callback finishing a window open: dispatches window events 0x128 to 0x12a and animates; returns remove.
 demo	0x69ffbc	0x108	window_manager_default_open_window	Vtable slot 0 of the window manager: restacks the new window on top, listens for its foreground event, creates the open animator, dispatches background (0x12a) and foreground (0x12b) window events.
 demo	0x6a0148	0x2c8	window_manager_default_finish_animation	Ends a running window animation: destroys the animator, clears the animation flags, dispatches the new window events, snaps again and performs a pending close.
-demo	0x6a0410	0x138	window_manager_default_close_window_force	Vtable slot (0x9b3ce0) force close: finishes any animation, tells the previous window it is foreground, clears refs, dispatches window close (0x12c) and removes the window.
+demo	0x6a0410	0x138	window_manager_default_close_window_force	Vtable slot (0x9b9320) force close: finishes any animation, tells the previous window it is foreground, clears refs, dispatches window close (0x12c) and removes the window.
 demo	0x6a0548	0xbfc	window_manager_default_paint	Per frame paint: drives the window animator (begin_frame, update, end_frame) and paints windows, else the normal paint.
 demo	0x6a1144	0x3a4	window_manager_default_close_window	The window manager's close (a table entry): reads the window's "stage" property, cancels a pending open idle (not_opened_but_close_window_idle_id) and dispatches the window events.
 demo	0x6a14e8	0x280	window_manager_default_paint_normal	Normal paint of the window manager: finds the lowest full-screen window from the top, draws the dialog highlighter, paints windows from there up, then the system bar. Name is ours.
@@ -546,7 +546,7 @@ hciplayer	0x4386bc	0x160	ao_alsa_uninit	ao_alsa's uninit: frees the DSD buffer, 
 hciplayer	0x43881c	0x19c	ao_alsa_audio_resume	ao_alsa's audio_resume: resumes a suspended PCM or unpauses it, else prepares and refills
 hciplayer	0x4389b8	0x1278	ao_alsa_init	ao_alsa's init: parses device/block suboptions, opens and configures the ALSA PCM (500 ms buffer, 16 periods)
 hciplayer	0x439c30	0x16c	ao_alsa_reset	Drops the PCM, then prepares it or closes and reopens it on the USB way.
-hciplayer	0x43aee8	0x4d4	ao_alsa_vu_peak	Called only from ao_alsa_play when the meter word (0xb11db0) is 1: each channel's peak over 240 samples, to dB with log10, both passed to 0x42b498.
+hciplayer	0x43aee8	0x4d4	ao_alsa_vu_peak	Called only from ao_alsa_play when the meter word (0xb121f0) is 1: each channel's peak over 240 samples, to dB with log10, both passed to 0x42b498.
 hciplayer	0x43b3c4	0x300	ao_alsa_play	ao_alsa's play: optional DSD/DoP buffering, then snd_pcm_writei with retry, returns bytes written
 hciplayer	0x43b6c4	0xb0	mcl_orderstop_pcm_close	Closes the PCM, draining first unless on the USB way; the close mcl-orderstop reaches.
 hciplayer	0x43b774	0x5c	hci_dac_mute	Sets hciplayer's DAC mute state through the codec ioctl and records it in 0xb11584 (jacks only)
@@ -564,8 +564,8 @@ hciplayer	0x46a500	0x1194	scarletbook_open	Reads and validates the SACD master T
 hciplayer	0x46c208	0x44	scarletbook_output_destroy	Frees a SACD output handle and its first owned buffer; returns -1 for NULL
 hciplayer	0x46c44c	0x26c	sacd_iso_fill	SACD ISO reader: reads the next track blocks for a stream, up to 1000 retries, flags unsupported on exhaustion
 hciplayer	0x478934	0xa00	demux_sacd_iso_open	SACD ISO demuxer check/open: opens the disc image, reads the TOC and sets up track streams
-hciplayer	0x479f2c	0x121c	demux_dsdiff_open	DFF (DSDIFF) demuxer check/open: reads the chunk properties and sets up the DSD audio stream
-hciplayer	0x47b670	0x7cc	demux_dsf_check	Vendor DSF check: reads the DSD/fmt/data chunks, validates DSD rates and block size, fills a priv; failure stores global stop 2
+hciplayer	0x47a69c	0x147c	demux_dsdiff_open	DFF (DSDIFF) demuxer check/open: reads the chunk properties and sets up the DSD audio stream
+hciplayer	0x47ca34	0x9dc	demux_dsf_check	Vendor DSF check: reads the DSD/fmt/data chunks, validates DSD rates and block size, fills a priv; a bad header past the DSD magic, or DSD512 unasked, stores global stop 2 (a bad magic stores nothing)
 hciplayer	0x47f6f0	0xa8	uninit_audio	Tears down the audio decoder and filters, logging the uninit.
 hciplayer	0x47fc40	0x3b4	init_best_audio_codec	Tries the codec list and families in turn for an audio stream, handling hwac3/hwmpa, and logs the selected codec or failure.
 hciplayer	0x47fff4	0x1a8	init_audio_filters	Builds the audio filter chain between the decoder format and the output format, logging both formats.

@@ -2027,7 +2027,7 @@ def test_a_square_gradient_runs_top_to_bottom_under_its_highlight(fw):
 def test_a_pill_gradient_rounds_both_ends_alike(fw):
     canvas = Canvas(fw)
     h = 20
-    rows = gradient(fw, canvas, (0, 0, 120, h), 0x202020, 0x404040, 0x60a010, h // 2)
+    rows = gradient(fw, canvas, (0, 0, 120, h), 0x202020, 0x404040, 0x606060, h // 2)
     def inset(y):
         return min(x for _, x, w in rows[y] if w > 1)
     insets = [inset(y) for y in range(h)]

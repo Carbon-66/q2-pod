@@ -1360,7 +1360,7 @@ int hci_pause_wait(unsigned us) {
 }
 /* What the two loops read that a command sets: the play flag (first: hci_command wakes the stopped
  * loop on it), the next and stop flags; then the context's state. The context (MPCTX) is always the
- * static 0xafae38. */
+ * static 0xafb278. */
 static const unsigned cmd_words[] = { PLAY_FLAG, 0xb122ac, 0xb122b0 };
 #define CMD_WORDS (sizeof cmd_words / sizeof *cmd_words)
 static void cmd_state(int *v) {

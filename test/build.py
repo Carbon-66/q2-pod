@@ -412,7 +412,7 @@ def validate_assets(directory):
     # The animated lookup pages need synchronous unwind.
     for address, slot in ((0x4a8044, 0x468), (0x4af9ac, 0x468), (0x53badc, 0x420)):
         off = fileoff(stock, address)
-        want = struct.pack('<III', 0x8f99a914, 0x0320f809, 0x8fa40000 | slot)
+        want = struct.pack('<III', 0x8f99a91c, 0x0320f809, 0x8fa40000 | slot)
         assert demo[off:off+12] == want
     # Every hook and leaf jumps to its payload function (build.py pins the leaves' words): the
     # leaves are window_manager_paint (card games), style_get_gradient and main_loop_queue_event.
@@ -425,7 +425,7 @@ def validate_assets(directory):
         assert entry['address'] == hex(address)
         assert struct.unpack_from('<I', stock, off)[0] == int(entry['original'], 16)
         assert struct.unpack_from('<I', demo, off)[0] == int(entry['replacement'], 16)
-        assert stock[off-8:off-4] == struct.pack('<I', 0x8f99fa14)
+        assert stock[off-8:off-4] == struct.pack('<I', 0x8f99fa38)
     changed = manifest['changed_assets']
     xx = 'release/assets/default/raw/images/xx/'
     STOCK_NAMED_ICONS = ('menu_coverflow.png', 'menu_coverflowdown.png')
