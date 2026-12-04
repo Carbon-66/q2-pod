@@ -676,6 +676,17 @@ def test_a_change_on_a_page_without_a_switch_repaints_no_tray(fw, st, mode):
     assert page.key(NEXT) == 1 and len(repaints()) == before
 
 
+@pytest.mark.parametrize('mode, values', [(0, {'XFADE': 1, 'XFADESEC': 15}), (3, {'NIGHTSHIFT': 1, 'NIGHTK': 2000})],
+                         ids=['crossfade at its longest', 'night shift at its warmest'])
+def test_a_tick_past_the_slider_s_end_changes_nothing_and_repaints_nothing(fw, st, mode, values):
+    """A tick the slider can't follow past its end is no change: nothing is repainted, neither the tray (a change's,
+    slider_tray_dirty) nor, for Night Shift, the whole screen (night_set: every change repaints it)."""
+    page = Page(fw, {'THEME': 1, **values}, own=st)
+    page.open(mode)
+    before = len(fw.calls('widget_invalidate_force'))
+    assert page.key(NEXT) == 1 and len(fw.calls('widget_invalidate_force')) == before
+
+
 def test_plus_and_minus_play_each_step_and_the_close_saves_the_last(fw):
     page = opened(fw, 0, {'XFADE': 1, 'XFADESEC': 5})
     page.fire('img_add', CLICK)
