@@ -408,13 +408,13 @@ static void cjk_sync(void) {
     unsigned char card[CJK_HEAD], copy[CJK_HEAD];
     unsigned na = 0, nb = 0;
     char tmp[sizeof LANG_CJK + 4];
+    tk_snprintf(tmp, sizeof tmp, "%s.tmp", LANG_CJK);
+    unlink(tmp); /* one a power loss left: before the room check, and with no card file too */
     lang_apps(file_in, &f);
     long size = *f.file ? cjk_head(f.file, card, &na) : -1;
     if (size < 0 || size > LANG_CJK_BYTES || !sfnt_head(card, na, (unsigned)size)) return;
     if (cjk_head(LANG_CJK, copy, &nb) == size && na == nb && !memcmp(card, copy, na)) return;
     if (!card_room(LANG_DATA, (unsigned)((size + (1 << 20) - 1) >> 20) + CJK_ROOM_MB, 0)) return;
-    tk_snprintf(tmp, sizeof tmp, "%s.tmp", LANG_CJK);
-    unlink(tmp);
     void *in = fopen(f.file, "rb"), *out = in ? fopen(tmp, "wb") : 0;
     char *buf = out ? calloc(1, CJK_BUF) : 0;
     int ok = buf != 0;
@@ -449,6 +449,7 @@ void language_sync(void) {
     char code[256], copy[96];
     lang_find_t f = { "font.ttf", "" };
     pthread_mutex_lock(sync_lock);
+    unlink(LANG_FONT ".new"); /* copy_buf's, left by a power loss: gone with no card font too */
     refresh(&f, LANG_FONT, LANG_FONT_BYTES);
     cjk_sync();
     if (active(code, copy, sizeof copy)) {

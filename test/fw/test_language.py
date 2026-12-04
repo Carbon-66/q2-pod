@@ -1030,6 +1030,15 @@ def test_a_cjk_font_whose_header_sfnt_refuses_is_never_streamed(fw, cjk, bad):
     assert not fw.calls('fw_fwrite') and CJK_COPY not in cjk.files
 
 
+def test_a_sync_takes_the_copies_a_power_loss_left_with_no_font_on_the_card(fw, cjk):
+    Config(fw)
+    cjk.pack('langs', {})
+    cjk.files[CJK_COPY + '.tmp'] = b'x' * 4096
+    cjk.files['/mnt/data/q2-font.ttf.new'] = b'x'
+    fw.fn('language_sync', None)()
+    assert CJK_COPY + '.tmp' not in cjk.files and '/mnt/data/q2-font.ttf.new' not in cjk.files
+
+
 def test_a_cjk_font_past_16_MB_is_never_copied(fw, cjk):
     """map_font maps none past 16 MB, so such a file is not streamed to the flash at all."""
     Config(fw)
@@ -1074,7 +1083,7 @@ def test_a_sync_and_a_remove_each_hold_one_lock_across_their_files(fw, cjk):
     fw.fn('language_sync', None)()
     fw.fn('language_removing', None, C.c_char_p)(b'.langs')
     marks = {'fw_pthread_mutex_lock': '(', 'fw_pthread_mutex_unlock': ')', 'fw_rename': 'r', 'fw_unlink': 'u'}
-    assert ''.join(marks.get(name, '') for name, _ in fw.calls()) == '(ur)(uuu)'
+    assert ''.join(marks.get(name, '') for name, _ in fw.calls()) == '(uur)(uuu)'
     assert len({args[0] for _, args in fw.calls('fw_pthread_mutex_lock')}) == 1
 
 
