@@ -288,11 +288,12 @@ static int info_tick(const void *info) {
  * lock window up, the framebuffer is cleared first: stock's wake unblanks the panel on whatever the
  * framebuffer holds and opens the lock window after, so the page left at screen-off showed until
  * the lock window was painted. Both pages go black, so that moment is black. Stock's wake order is
- * untouched. A wake that opens no lock window (awake_screen: a USB cable, a prompt or message, a
- * held Centre's Shut Down?) shows black until the first lit loop pass repaints the whole screen.
+ * untouched; since V1.39 a USB cable is one of these wakes (check_usb_status). A wake that opens no
+ * lock window (awake_screen: a prompt or message, a held Centre's Shut Down?) shows black until the
+ * first lit loop pass repaints the whole screen.
  * ponytail: a screen-off and such a wake in one loop pass leave no pass dark, so the black stays
- * until something repaints; clearing at the two lock wakes' enable_fb (0x4f38ac, 0x5060b8)
- * instead would spare them. */
+ * until something repaints; clearing at the lock wakes' enable_fb (0x4f38ac, 0x5060b8, and the
+ * cable's 0x4f3e84 and 0x4f40b8) instead would spare them. */
 int lockscreen_dark(void) {
     int fd = g_screensaver_mode && !g_lockscreen_pageflag ? open("/dev/fb0", 2) : -1; /* O_RDWR */
     if (fd >= 0) {
