@@ -96,15 +96,19 @@ static int upload_wait(const void *unused) {
     if (done == -2) return lastfm_link(0, 0);
     if (done > 0) sa.pending = 0, sa.misses = 0, sa.failed = 0;
     char s[96]; /* in any language */
-    tk_snprintf(s, sizeof s, done < 0 ? tr("Upload failed, %d sent") : tr("Scrobbles sent: %d"),
-                sent);
-    toast(done > 0 && !sent    ? tr("Nothing to upload")
-          : scrobble_missing() ? tr("Logins missing: add them back to .scrobble.ini")
-                               : s);
+    const char *app;
+    int offered = scrobble_ask(&app), missing = scrobble_missing();
+    if (missing == 2) /* the secrets app didn't answer, its copy unread */
+        tk_snprintf(s, sizeof s, tr("%s didn't answer: try again"), app);
+    else
+        tk_snprintf(s, sizeof s, done < 0 ? tr("Upload failed, %d sent") : tr("Scrobbles sent: %d"),
+                    sent);
+    toast(done > 0 && !sent ? tr("Nothing to upload")
+          : missing == 1    ? tr("Logins missing: add them back to .scrobble.ini")
+                            : s);
     /* the logins now in a secrets app (scrobble.c secrets_save), after an upload that sent some:
      * Remove takes them off the card; any other answer asks again after the next one */
-    const char *app;
-    if (done > 0 && sent && scrobble_ask(&app)) {
+    if (done > 0 && sent && offered) {
         char ask[160];
         tk_snprintf(ask, sizeof ask, tr("Logins saved in %s.\nRemove them from the card?"), app);
         if (confirm_over(ask, tr("Remove"), 0) == 10)

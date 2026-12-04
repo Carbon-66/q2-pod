@@ -3967,10 +3967,13 @@ def test_remove_isn_t_offered(fw, ui, why):
     assert PROMPT not in seen and saved == []
 
 
-def test_logins_the_app_can_t_fill_say_so(fw, ui):
+@pytest.mark.parametrize('missing, says', [(1, 'Logins missing: add them back to .scrobble.ini'),
+                                           (2, "Vault didn't answer: try again")])
+def test_logins_the_app_can_t_fill_say_so(fw, ui, missing, says):
+    """1: the app answered without them; 2: it didn't answer (secrets.c), so the copy may well be there."""
     scrobbler = Scrobbler(fw)
     call(fw, 'upload_scrobbles')
     scrobbler.ends(0, 0)
-    scrobbler.up.missing = 1
+    scrobbler.up.missing, scrobbler.up.name = missing, b'Vault'
     ui.fire('upload_wait')
-    assert ui.toasts[1:] == ['Logins missing: add them back to .scrobble.ini']
+    assert ui.toasts[1:] == [says]

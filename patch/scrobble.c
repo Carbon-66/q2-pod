@@ -46,8 +46,9 @@ static struct {
     /* A secrets app (secrets.c) for this upload, by its id and name, or a SECRETS=1 in the file:
      * marks, by section bit (1 ListenBrainz, 2 Last.fm), the file's SECRETS=1; own its sections
      * with a login of the file's own; ask those the app now keeps (scrobble_ui.c offers them off
-     * the card); missing: a marked section left without its logins, so nothing went; refused:
-     * Last.fm turned the password down, so Upload Scrobbles opens Link Last.fm */
+     * the card); missing: a marked section left without its logins, so nothing went, 2 when the
+     * app didn't answer; refused: Last.fm turned the password down, so Upload Scrobbles opens Link
+     * Last.fm */
     char app[16], name[32];
     int marks, own, ask, missing, refused;
 } up __attribute__((section(".scratch")));
@@ -472,7 +473,8 @@ static int secrets_load(void) {
     up.own = 0;
     for (int i = 0; i < CONFIG_N; i++)
         if (KEPT(i) && up.cfg[i][0]) up.own |= BIT(i);
-    if (up.marks && up.app[0] && secrets_get(up.app, copy, sizeof copy) > 0)
+    int got = up.marks && up.app[0] ? secrets_get(up.app, copy, sizeof copy) : 0;
+    if (got > 0)
         for (char *line = copy, *next; *line; line = next) {
             for (next = line; *next && *next != '\n'; ++next) {}
             if (*next) *next++ = 0;
@@ -488,7 +490,8 @@ static int secrets_load(void) {
     for (int i = 0; i < CONFIG_N; i++)
         if (KEPT(i) && up.marks & BIT(i) && !up.cfg[i][0]) memcpy(up.cfg[i], b[i], 256);
     memset(copy, 0, sizeof copy), memset(b, 0, sizeof b);
-    up.missing = (up.marks & 1 && !up.cfg[LB_TOKEN][0]) || (up.marks & 2 && !fm_ready(up.cfg));
+    int unfilled = (up.marks & 1 && !up.cfg[LB_TOKEN][0]) || (up.marks & 2 && !fm_ready(up.cfg));
+    up.missing = unfilled ? 1 + (got < 0) : 0; /* 2: no answer, so the copy may well be there */
     return up.missing ? -1 : 0;
 }
 

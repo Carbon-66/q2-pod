@@ -192,7 +192,7 @@ def test_a_marked_section_left_without_its_logins_sends_nothing(fw, why):
     copy = None if why in ('none saved', "Last.fm's gone") else COPY
     result, card, net, vault = run(fw, file, copy=copy, listed=why != 'no app', up=why != 'not answering')
     assert result[:2] == (1, -1) and not net.requests and card.files[LOG] == HEADER + line()
-    assert fw.fn('scrobble_missing', C.c_int)() == 1
+    assert fw.fn('scrobble_missing', C.c_int)() == (2 if why == 'not answering' else 1)  # 2: Upload Scrobbles says so
     if why == 'no app':
         assert not fw.calls('fw_socket') and not fw.calls('fw___lxstat')
 
@@ -212,7 +212,8 @@ def test_only_a_socket_root_owns_is_asked(fw, mode, uid):
     fw.mock('fw_usleep', lambda us, *_: sleeps.append(us) or 0)
     result, card, net, vault = run(fw, STRIPPED, copy=COPY, mode=mode, uid=uid)
     assert result[:2] == (1, -1) and not fw.calls('fw_connect')
-    assert len(sleeps) == 19  # 20 tries, no wait after the last
+    assert len(sleeps) == 59  # 60 tries, 15 s for an app starting, no wait after the last
+    assert fw.fn('scrobble_missing', C.c_int)() == 2  # no answer
 
 
 # Remove.

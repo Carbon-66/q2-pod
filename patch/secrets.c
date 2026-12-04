@@ -10,7 +10,9 @@
 
 #define SECRETS_HEAD "Q2VAULT/1\n"
 #define SECRETS_WAIT_MS 5000
-#define SECRETS_TRIES 20 /* 250 ms apart: an app starting gets 5 s */
+/* 250 ms apart: an app starting gets 15 s. q2-vault closes itself once no app has used it for 30 s,
+ * so most uploads start it. */
+#define SECRETS_TRIES 60
 
 /* app's socket path, when root owns the socket there: lstat, so a link another app leaves in
  * sticky /tmp while the app is down is none, and only root can bind the real one. */
