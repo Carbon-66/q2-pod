@@ -513,9 +513,7 @@ def default_config(config):
     for key in DEFAULT_CONFIG_OFF:
         config, n = re.subn(rb'(?m)^%s=1$' % key, b'%s=0' % key, config)
         check(n == 1, 'Unexpected default config.ini')
-    # Stock's ends without a newline, so the first section a save added came out as NAVHIDE=0[Q2POD], which no read
-    # finds: the first Q2 Pod setting saved after a reset was lost once.
-    return config if config.endswith(b'\n') else config + b'\n'
+    return config
 # toolsSetRtcTime's command, with its padding; -u keeps the RTC in UTC. See docs/internals.md#clock.
 RTC_WRITE = (b'hwclock -w\0\0', b'hwclock -wu\0')
 # toolsGetRtcTime's boot read (platform_init, once select_timezone has exported TZ), with its padding: -u reads the

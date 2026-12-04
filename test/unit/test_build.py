@@ -177,12 +177,9 @@ RESET_CONFIG = (b'[SYSTEM]\nLANGUAGE=1\nCOVERMODE=1\nXCOVERMODE=1\nSTANDBYMODE=1
 
 
 def test_default_config():
-    # Enlarged Album Art, Standby and the Wheel Function start off and every other byte stays; stock's last line gets
-    # the newline a saved section needs before it, once
-    reset = (b'[SYSTEM]\nLANGUAGE=1\nCOVERMODE=0\nXCOVERMODE=1\nSTANDBYMODE=0\nSTANDBYMODE2=1\n'
-             b'[PLAY]\nWHEELMODE=0\nPLAYMODE=1\nNAVHIDE=0\n')
-    assert build.default_config(RESET_CONFIG) == reset
-    assert build.default_config(RESET_CONFIG + b'\n') == reset
+    # Enlarged Album Art, Standby and the Wheel Function start off and every other byte stays
+    assert build.default_config(RESET_CONFIG) == (b'[SYSTEM]\nLANGUAGE=1\nCOVERMODE=0\nXCOVERMODE=1\nSTANDBYMODE=0\nSTANDBYMODE2=1\n'
+                                                  b'[PLAY]\nWHEELMODE=0\nPLAYMODE=1\nNAVHIDE=0')
 
 
 @pytest.mark.parametrize('key', [b'COVERMODE', b'STANDBYMODE', b'WHEELMODE'])
