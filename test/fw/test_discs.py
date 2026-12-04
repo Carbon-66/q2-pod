@@ -8,6 +8,10 @@ import pytest
 
 from conftest import Config, Files, O, libc
 from test_nav_display_library import Rows, Ui, default_layout, geometry, stand_in  # noqa: F401  the last three are fixtures
+from test_language import COPY, lang, lines  # noqa: F401  lang is a fixture
+
+
+from test_nav_display_library import theme_of
 
 SPACING = 6
 ALBUM = 0xff10
@@ -74,6 +78,10 @@ def test_disc_headings_off_shows_none(fw, saved, starts):
 
 def test_a_disc_above_999_is_garbage(fw):
     assert Songs(fw).heads([1, 1, 2, 2 ** 31 - 1]) == [0, 2]
+
+
+def test_disc_999_is_the_highest_with_a_heading(fw):
+    assert Songs(fw).heads([1, 1, 999]) == [0, 2]
 
 
 @pytest.mark.parametrize('album', [b'', None])
@@ -145,6 +153,27 @@ def test_a_long_translation_is_cut_and_an_unmeasured_one_fits_its_box(fw, ui):
     cap = coverflow_row(fw, ui, 355, 0)[3]
     assert cap.box[2] == 72
     assert ('hscroll_label_set_only_focus', (cap.addr, 1)) in [(n, a[:2]) for n, a in fw.calls('hscroll_label_set_only_focus')]
+
+
+@pytest.mark.parametrize('theme', [0, 1])  # Minimal, which sets no meta_px, and Classic, which does
+def test_a_caption_is_drawn_as_a_second_line_and_measured_at_that_size(fw, ui, theme):
+    """A row's second line's style at 16 px, or the theme's meta_px; its box the text measured in stock's face at that
+    size, whatever the canvas was last set to, and 8 px."""
+    Config(fw, THEME=theme)
+    px = theme_of(theme)['font_px[ROLE_META]'] or 16
+    font = {'face': None, 'px': 24}  # the canvas as a 24 px title left it
+    fw.mock('canvas_set_font', lambda c, face, size, *_: font.update(face=face, px=size))
+    fw.mock('canvas_measure_text', lambda c, s, n, *_: n * font['px'] / 2.0)  # glyphs half as wide as the px
+    cap = coverflow_row(fw, ui, 355, 0)[3]
+    assert cap.props.get('style') == 's_scrlabel_white20l' and cap.props.get('style:normal:font_size') == px
+    assert not font['face'] and cap.box[2] == len('Disc 2') * px // 2 + 8
+
+
+def test_a_caption_s_box_is_its_text_and_8_px_up_to_96(fw, ui):
+    Config(fw, THEME=b'0')
+    for measured, box in ((87.0, 95), (88.0, 96), (89.0, 96)):
+        fw.mock('canvas_measure_text', lambda c, s, n, *_, w=measured: w)
+        assert coverflow_row(fw, ui, 355, 0)[3].box[2] == box
 
 
 def classinfo(fw, cls, everything=0):
@@ -256,6 +285,27 @@ def test_go_to_album_under_classic_leaves_the_boxes_to_its_layouter(fw, ui, st, 
     assert fw.calls('widget_layout_children')[-1][1][0] == button.addr
 
 
+def test_go_to_album_s_caption_narrower_than_the_free_room_takes_none_of_the_text_s(fw, ui, st, geometry, lang):  # noqa: F811
+    """A language's short "CD%d" makes a 32 px caption, inside the 41 px that stand free after the text: the text's
+    boxes keep stock's widths, and the bind answers what stock's did."""
+    Config(fw, THEME=b'0', LANG='de')
+    lang.files[COPY] = lines(('Disc %d', 'Disc %d', 'CD%d'))
+    st('settings_read').value, st('geom').value = 0, geometry[0]['GEOM_IPOD']
+    songs, bind = Songs(fw), fw.fn('ringnav_songlist_row', C.c_int, C.c_void_p, C.c_int)
+    fw.mock('songlist_row', lambda *_: 9)
+    classinfo(fw, ALBUM)
+    button = ui.add('button', None, (20, 0, 335, 70), 'btn_table_row')
+    info = ui.add('view', button, (72, 0, 200, 70), 'view_info')
+    name = ui.add('hscroll_label', info, (0, 11, 200, 20), 'scrlabel_name')
+    by = ui.add('view', info, (0, 40, 200, 16), 'view_artist')
+    artist = ui.add('hscroll_label', by, (42, 0, 151, 26), 'scrlabel_artist')
+    songs.show([1, 2])
+    assert bind(button.addr, 1) == 9
+    cap = caption_of(button)
+    assert (cap.text, cap.visible, cap.box[2]) == ('CD2', 1, 32)
+    assert [w.box[2] for w in (info, name, by, artist)] == [200, 200, 200, 151]
+
+
 def test_what_a_caption_may_not_do_on_a_row_of_another_list(fw, ui):  # Search's genre, whose rows stock binds alike
     Config(fw, THEME=b'0')
     Songs(fw).show([1, 2])
@@ -299,3 +349,48 @@ def test_cover_flow_s_tracks_take_captions_at_the_row_s_right(fw, theme, scoped,
             tx, _, tw, _ = struct.unpack_from('<4i', ui.blocks[ui.kids[item][0]])
             assert x + w == (294 - 12 if theme == 1 else 355) and tx + tw <= x - 8
             assert (y, h) == (0, struct.unpack_from('<4i', ui.blocks[item])[3])
+
+
+def cover_flow_tracks(fw, theme, scoped, seconds=0, room=True):
+    """The test above's album of two discs through to_tracks: each song seconds long in the duration cache when
+    seconds is set, and no room for Classic's panel unless room. The Ui, the rows, and each row's caption or None."""
+    from test_coverflow import Cf, Fx, themed
+    from test_nav_library_pages import LENGTHS, Probe, lengths, Songs as Records, Ui as Pages
+    paths = [b'/m/%d.flac' % i for i in range(3)]
+    Files(fw, {LENGTHS: lengths(*((p, seconds) for p in paths))} if seconds else None)
+    ui, song = Pages(fw), Records()
+    themed(fw, theme, SCANDURATIONS=int(bool(seconds)))
+    if seconds:
+        Probe(fw, {})  # each file as the cache stamped it
+        fw.mock('toolsTimeItoa', lambda out, sec, *_: C.memmove(out, b'%d:%02d\0' % (sec // 60, sec % 60), 8) and 0)
+    fw.mock('widget_move_resize', lambda w, *box: struct.pack_into('<4i', ui.blocks[w], 0, *(C.c_int(v).value for v in box[:4])))
+    fw.mock('widget_resize', lambda w, *size: struct.pack_into('<2i', ui.blocks[w], 8, *(C.c_int(v).value for v in size[:2])))
+    fw.mock('bitmap_create_ex', lambda *_: libc.calloc(1, 0x48) if room else 0)  # the turn's frame
+    tracks = [song(p, b'Song %d' % i, album=b'Blue', track=i, disc=d) for i, (p, d) in enumerate(zip(paths, (1, 1, 2)))]
+    staging = fw.var('fw_ctx_tools_pdeq_directory', C.c_uint)
+    for query in ('getMusicByAlbum', 'getMusicByPlayList'):
+        fw.mock(query, lambda *_: ui.deques[staging.value].extend(tracks) or len(tracks))
+    c = fw.var('cf', Cf)
+    page = ui.new('window_create', 0, 0, 0, 0, 0)
+    c.page, c.body, c.covers, c.scoped, c.album = page, page, ui.new('view', page, 0, 0, 0, 0), scoped, 0
+    fw.var('fx', Fx).frame = 1
+    c.albums = ui.deques.new([song(title=b'Mix', album=b'Blue', id_=-1)])
+    fw.fn('coverflow__to_tracks', C.c_int, C.c_void_p)(None)
+    items = ui.kids[ui.view(page)]
+    return ui, items, [next((k for k in ui.kids[w] if ui.name.get(k) == 'disc'), None) for w in items]
+
+
+def test_a_playlist_s_songs_take_no_caption_in_classic_s_list_when_the_panel_has_no_room(fw):
+    _, items, caps = cover_flow_tracks(fw, 1, 4, room=False)
+    assert len(items) == 3 and caps == [None] * 3
+
+
+def test_classic_s_panel_puts_the_caption_left_of_a_song_s_length_and_keeps_the_title_s_left_edge(fw):
+    ui, items, caps = cover_flow_tracks(fw, 1, 2, seconds=225)
+    assert [cap is not None for cap in caps] == [True, False, True]
+    for item, cap in zip(items, caps):
+        if cap:
+            title, time = ui.kids[item][:2]
+            x, _, w, _ = struct.unpack_from('<4i', ui.blocks[cap])
+            time_x, title_x = (struct.unpack_from('<i', ui.blocks[k])[0] for k in (time, title))
+            assert ui.text[time] == '3:45' and x + w == time_x - 8 and title_x == 12
