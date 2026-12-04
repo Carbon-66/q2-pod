@@ -1,15 +1,15 @@
 /* Coalesce FLAC's redundant heartbeat publication; never batch cancellation checks.
  *
- * Q2 V1.36 hciplayer, pinned by tools/peq.py PLAYER_SHA:
- *   0x42b710 locks 0xb11db4, sets byte 0xb11e68 to 1, unlocks, and returns
- *   (word 0xb11e70 == 1 || word 0xb11e6c == 1), in that read order.
- * The residual decoder at 0x5b6854 invokes it after each residual at five sites:
- *   0x5b69c4, 0x5b6a78, 0x5b6c60, 0x5b6cc0, 0x5b6d30.
+ * Q2 V1.39 hciplayer, pinned by tools/peq.py PLAYER_SHA:
+ *   0x42b710 locks 0xb121f4, sets byte 0xb122a8 to 1, unlocks, and returns
+ *   (word 0xb122b0 == 1 || word 0xb122ac == 1), in that read order.
+ * The residual decoder at 0x5b7684 invokes it after each residual at five sites:
+ *   0x5b77f4, 0x5b78a8, 0x5b7a90, 0x5b7af0, 0x5b7b60.
  * Only these calls may be redirected here; all other codec callers stay stock.
  *
  * Direct heartbeat access audit of the pinned binary:
- *   set 1, under the same mutex: 0x42b6ac, 0x42b734, 0x42da40,
- *                               0x42f04c, 0x42f910;
+ *   set 1, under the same mutex: 0x42b68c, 0x42b714, 0x42da40,
+ *                               0x42f588, 0x430080;
  *   snapshot then clear, under that mutex: 0x42b6ec/0x42b6f0 and
  *                                         0x42d8a4/0x42d8a8.
  * The latter consumer runs at >=1000 ms intervals (0x42d840) and exits after
@@ -26,8 +26,8 @@
  * after its word was read is seen at the next residual, just as stock.
  */
 int flac_sync_check(void) {
-    if (*(volatile unsigned char *)0xb11e68u != 1) return ((int (*)(void))0x42b710u)();
+    if (*(volatile unsigned char *)0xb122a8u != 1) return ((int (*)(void))0x42b710u)();
     __asm__ volatile("sync" ::: "memory");
-    if (*(volatile unsigned *)0xb11e70u == 1) return 1;
-    return *(volatile unsigned *)0xb11e6cu == 1;
+    if (*(volatile unsigned *)0xb122b0u == 1) return 1;
+    return *(volatile unsigned *)0xb122acu == 1;
 }

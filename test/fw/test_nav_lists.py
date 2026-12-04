@@ -808,7 +808,7 @@ def test_a_held_power_key_leaves_only_its_shutdown_prompt_the_wheel(fw, ui):
 
 @pytest.mark.parametrize('flag', ['g_power_longkey', 'g_ingore_bootkey_flag', 'guard'])
 def test_the_release_that_ends_the_hold_leaves_the_shutdown_prompt_its_centre(fw, ui, flag):
-    """V1.36's confirm keeps every Centre release from on_wm_keyup_fun, which cleared the hold's flags."""
+    """V1.39's confirm keeps every Centre release from on_wm_keyup_fun, which cleared the hold's flags."""
     def flags():
         return (fw.var('g_power_longkey', C.c_ubyte).value, fw.var('g_ingore_bootkey_flag', C.c_ubyte).value,
                 C.string_at(O['BOOT_KEY_GUARD'], 1)[0])
@@ -2027,7 +2027,7 @@ def test_a_square_gradient_runs_top_to_bottom_under_its_highlight(fw):
 def test_a_pill_gradient_rounds_both_ends_alike(fw):
     canvas = Canvas(fw)
     h = 20
-    rows = gradient(fw, canvas, (0, 0, 120, h), 0x202020, 0x404040, 0x606060, h // 2)
+    rows = gradient(fw, canvas, (0, 0, 120, h), 0x202020, 0x404040, 0x60a010, h // 2)
     def inset(y):
         return min(x for _, x, w in rows[y] if w > 1)
     insets = [inset(y) for y in range(h)]

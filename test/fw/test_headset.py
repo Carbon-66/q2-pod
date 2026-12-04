@@ -13,7 +13,7 @@ from test_radio import Hs, Rd, Sp  # test_radio.py keeps the mirror
 KEY_PLAY, KEY_BACK_BTN, KEY_FWD_BTN = O['KEY_PLAY'], O['KEY_BACK_BTN'], O['KEY_FWD_BTN']
 NEXT, PLAYPAUSE, PREV, STOP, PAUSE, PLAYCD, PAUSECD, PLAYKEY = 163, 164, 165, 166, 119, 200, 201, 207
 PLAYING, PAUSED, STOPPED = 2, 3, 1
-PAIRS, LINK_MAC, STOCK_STATUS = 0xa4c080, 0xa4c0d8, 0x4fc180  # pdeq_btpairlist, BTLINKMAC, stock's status callback
+PAIRS, LINK_MAC, STOCK_STATUS = 0xa51cc0, 0xa51d18, 0x4ffb80  # pdeq_btpairlist, BTLINKMAC, stock's status callback
 
 
 def hs(fw):

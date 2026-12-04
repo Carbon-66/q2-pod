@@ -1306,10 +1306,10 @@ static void game_sound(void) {
 
 /* game_poll's, every ADDON_POLL_MS and every pass while dimmed: the game's /tmp/q2-<id>.dim there
  * turns the panel to its lowest lit level, 1, and its removal back to the user's, g_lightness + 1,
- * as stock's Brightness page sets it (config_lightness, 0x4fea30: g_lightness, 0 to 100, saved and
+ * as stock's Brightness page sets it (config_lightness, 0x502430: g_lightness, 0 to 100, saved and
  * the panel given one more through toolSetBackLight). The setting is never written. With the
  * screen off the file is removed, the game's sign the dim is over: stock lights the panel again at
- * the user's level (screen_action, 0x501f64). */
+ * the user's level (screen_action, 0x505964). */
 static void game_files(unsigned now) {
     char f[32];
     int due = now - gm.polled >= ADDON_POLL_MS;
@@ -1509,7 +1509,7 @@ static void game_poll(void) {
         wheel_raw = 0;
         /* a finger down since before the end: its moves are stock's now, whose pull-down
          * (on_wm_tsmove_fun) asks for no press and goes by the last one it saw, not the game's.
-         * ponytail: read in stock's code (a move is dispatched with no pointer pressed, 0x6b3350),
+         * ponytail: read in stock's code (a move is dispatched with no pointer pressed, 0x6b7300),
          * not traced in a running demo */
         if (I(g_pressdown_y, 0) < QS_PULL_Y) I(g_pressdown_y, 0) = QS_PULL_Y;
         widget_invalidate_force(window_manager(), 0);
@@ -2216,7 +2216,7 @@ static void bar_icon(int x, int y, int h, const char *s, int code) {
 #define FIND_X                                                                                     \
     302 /* the rows' list_into chevron's box (row_into), so the icon lines up with them */
 /* The sort icon's box: midway, by ink, between a centred 150 px title (a section's "Newly Added
- * 1/5" at 20 px, which ends at 262) and the glass. Stock's 50 px images (V1.36 images/xx, alpha
+ * 1/5" at 20 px, which ends at 262) and the glass. Stock's 50 px images (V1.39 images/xx, alpha
  * > 0): navbar_search's ink is columns 15 to 35, so 317 to 337 at FIND_X; song_order's
  * (s_img_order_navbar, the Sort of stock's Songs page) is columns 15 to 34, so 280 to 299 here:
  * 17 px after such a title's end and 17 px before the glass. */
@@ -2732,8 +2732,8 @@ static int swipe(void *ctx, event_t *event) {
 /* peq_ui.c's T9 edit over the title, its keyboard open: a Search row's press, or its icon's tap
  * (field 0); or field row field - 1's press, its title the box's hint and its position, when set,
  * the text it opens with (caps word fieldtext: a value to edit, such as an address). The text goes
- * in before the handlers, as stock's setter sends EVT_VALUE_CHANGED at once (0x627044), and stays
- * unselected, the caret at its end (0x627028): stock's focus selects it all (an idle, 0x6223f0),
+ * in before the handlers, as stock's setter sends EVT_VALUE_CHANGED at once (0x62aff4), and stays
+ * unselected, the caret at its end (0x62afd8): stock's focus selects it all (an idle, 0x6263a0),
  * so a key would replace it. */
 static void search_box(int field) {
     keep_sel();

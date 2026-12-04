@@ -28,7 +28,7 @@ HOME = next(i for i, (pg, *_) in enumerate(ROWS) if pg[1] == 'home_page')  # car
 VERBS = {'hide': (1, 'CR_HIDE'), 'move': (3, 'CR_MOVE'), 'size': (3, 'CR_SIZE'), 'font': (2, 'CR_FONT')}
 JS_SPACE = '\t\n\v\f\r \xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff'  # JS's \s, all trim() strips
 W_EMITTER, EMIT_TYPE, EVT_CLICK = O['W_EMITTER'], O['EMIT_TYPE'], O['EVT_CLICK']
-FAV_CLICK = 0x53c968  # Now Playing's heart: stock's My Fav toggle (ratings.c rate_bind)
+FAV_CLICK = 0x540488  # Now Playing's heart: stock's My Fav toggle (ratings.c rate_bind)
 # Every kind of line, on both pages: what the gate must drop whole.
 EVERY = theme_file(b'page playing_page', b'hide img_cover', b'move scrlabel_title 10 20', b'size label_ipod_album 100 30',
                    b'font scrlabel_artist 30', b'hide slider_play', b'page saverscreen_page', b'hide clock_time',

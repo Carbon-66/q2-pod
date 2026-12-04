@@ -1,7 +1,7 @@
 """Playback settings: stock's rows and ours, Library & Folders, Album View, Artists and embedded art."""
 from q2emu import *
 
-# Playback: stock V1.36's thirteen rows less its last two (Volume and Album Display, whose page's rows are here, and
+# Playback: stock V1.39's thirteen rows less its last two (Volume and Album Display, whose page's rows are here, and
 # Folder skip, Library & Folders'), then ours; stock's Max Volume and Default Volume pages open from their rows, and
 # Enlarged Album Art flips stock's own byte and key.
 m,rows,texts,icons,click=settings_page('audioset','scroll_view_playset',stock_rows=13)
@@ -86,7 +86,7 @@ assert not t.handles; passed()
 from build import PNG_GUARDS
 for call,_,guard,_,_ in PNG_GUARDS: assert struct.unpack_from('<I',demo,fileoff(demo,call))[0]==jal(payload_syms[guard])
 names=lambda m: [c[0] for c in m.png]
-F,P,I,GRAY=PngMachine.FILE,PngMachine.PNG,PngMachine.INFO,0x5cb7b4
+F,P,I,GRAY=PngMachine.FILE,PngMachine.PNG,PngMachine.INFO,0x5cf74c
 # The reader for an embedded PNG: no picture, the libpng structs and the file released.
 assert PngMachine(False,'png_read_png').loops(); passed()
 png=PngMachine(True,'png_read_png')

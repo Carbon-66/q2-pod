@@ -1,5 +1,5 @@
 """Update Library's quick scan (library_scan.c), over a real SQLite library and a card of files. Stock's walk and
-insert are stand-ins with stock's transactions (0x5da07c); test/patch.py runs stock's own walk."""
+insert are stand-ins with stock's transactions (0x5de02c); test/patch.py runs stock's own walk."""
 import ctypes as C
 import sqlite3
 import struct
@@ -128,7 +128,7 @@ class Library:
         return -1 if flags & 0x8000 and self.dead == 'direct' else 51
 
     def row(self, path, start=0, end=0, year=0, title=''):
-        name = title.encode() or path.rsplit('/', 1)[1].encode()  # a CUE track's is its title (stock 0x5d3e84)
+        name = title.encode() or path.rsplit('/', 1)[1].encode()  # a CUE track's is its title (stock 0x5d7e34)
         C.memset(self.record, 0, 0x60)
         C.memmove(NAME_AT, name + b'\0', len(name) + 1)
         C.memmove(PATH_AT, path.encode() + b'\0', len(path.encode()) + 1)

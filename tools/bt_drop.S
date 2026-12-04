@@ -17,17 +17,17 @@ drop:
     sw    $ra, 0x1c($sp)      /* keep ra */
     sw    $16, 0x18($sp)      /* and s0 */
     move  $16, $4             /* s0 = the PCM */
-    jal   0x430690            /* pthread_mutex_lock(&pcm->mutex) */
+    jal   0x430670            /* pthread_mutex_lock(&pcm->mutex) */
     addiu $4, $16, 0xc        /* a0 = &pcm->mutex, its delay slot */
-1:  jal   0x4140b8            /* io_pcm_flush(pcm): a batch, while it flushed some */
+1:  jal   0x414098            /* io_pcm_flush(pcm): a batch, while it flushed some */
     move  $4, $16             /* a0 = the PCM, its delay slot */
     bgtz  $2, 1b              /* flushed some: again */
     nop                       /* delay slot */
-    jal   0x4303a0            /* pthread_mutex_unlock(&pcm->mutex) */
+    jal   0x430380            /* pthread_mutex_unlock(&pcm->mutex) */
     addiu $4, $16, 0xc        /* a0 = &pcm->mutex, its delay slot */
     lw    $4, 0($16)          /* the PCM's thread */
     addiu $5, $zero, 6        /* a1 = DROP */
-    jal   0x40b738            /* send_signal(pcm's thread + 0x50, DROP) */
+    jal   0x40b718            /* send_signal(pcm's thread + 0x50, DROP) */
     addiu $4, $4, 0x50        /* a0 = its signal queue, the delay slot */
     lw    $16, 0x18($sp)      /* s0 back */
     lw    $ra, 0x1c($sp)      /* ra back */
@@ -35,7 +35,7 @@ drop:
     jr    $ra                 /* return */
     addiu $sp, $sp, 0x20      /* drop the frame, its delay slot */
 
-/* The encoder's DROP signal, in io_poll_and_read_pcm (0x4145d0). The shared read helper receives a
+/* The encoder's DROP signal, in io_poll_and_read_pcm (0x4145b0). The shared read helper receives a
  * raw tail pointer, not the ffb_t: rewind each audited caller's partial PCM and update the helper's
  * pointer and capacity before it repolls; otherwise old and new tracks share one encoder frame.
  * caller ret, off: io_poll_and_read_pcm's return address ret, and the PCM ffb_t's offset off in the
@@ -59,7 +59,7 @@ drop:
     addiu $21, $zero, 0x100   /* s5 = 256 samples */
     sw    $21, 0x48($sp)      /* the room left */
 .endif
-    j     0x414790            /* the existing OPEN/RESUME pacing reset and repoll */
+    j     0x414770            /* the existing OPEN/RESUME pacing reset and repoll */
     nop                       /* delay slot */
 2:
 .endm
@@ -68,5 +68,5 @@ drop:
 reset:
     lw    $8, 0x54($sp)       /* io_poll_and_read_pcm's saved return address */
     CALLERS
-    j     0x414790            /* unknown caller: reset pacing without touching its buffer */
+    j     0x414770            /* unknown caller: reset pacing without touching its buffer */
     nop                       /* delay slot */

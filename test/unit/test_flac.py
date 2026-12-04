@@ -14,10 +14,10 @@ def test_flac_words_none():
 def test_flac_words_all_in_order():
     words = peq.flac_words(True, SYMBOLS)
     assert words[:5] == tuple(
-        (site, 0x0c10adc4, build.jal(0xb01234)) for site in (0x5b69c4, 0x5b6a78, 0x5b6c60, 0x5b6cc0, 0x5b6d30))
+        (site, 0x0c10adc4, build.jal(0xb01234)) for site in (0x5b77f4, 0x5b78a8, 0x5b7a90, 0x5b7af0, 0x5b7b60))
     assert words[5:9] == (
-        (0x40a1dc, 0x3c02005c, 0x3c0200b1), (0x40a1e4, 0x2442aedc, 0x34422340),
-        (0x40a1ec, 0x3c02005c, 0x3c0200b2), (0x40a1f0, 0x2442b05c, 0x34422340))
+        (0x40a1dc, 0x3c02005c, 0x3c0200b1), (0x40a1e4, 0x2442bd0c, 0x34422340),
+        (0x40a1ec, 0x3c02005c, 0x3c0200b2), (0x40a1f0, 0x2442be8c, 0x34422340))
     assert [w[0] for w in words[9:]] == [0x40a2b4, 0x40a2b8, 0x40a24c, 0x40a250, 0x40a2e8, 0x40a2ec, 0x40a280, 0x40a284]
     assert words[9][2] == 0x3c0200b3 and words[-1][2] == 0x34420000
-    assert len(words) == 5 + 4 + 8 and words[0][0] == 0x5b69c4 and words[5][0] == 0x40a1dc and words[9][0] == 0x40a2b4
+    assert len(words) == 5 + 4 + 8 and words[0][0] == 0x5b77f4 and words[5][0] == 0x40a1dc and words[9][0] == 0x40a2b4

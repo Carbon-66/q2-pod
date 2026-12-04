@@ -16,7 +16,7 @@ path = out/'hciplayer'
 raw = path.read_bytes()
 id3_gain = symbols(out/'peq.elf')['id3_gain']
 IMPORTS = 0x2800000  # each .got.plt slot gets IMPORTS + 4i, the way the loader binds it to libc
-PENDING, UNKNOWN = 0xafd790, -0x80000000
+PENDING, UNKNOWN = 0xafdbd0, -0x80000000
 for site in ID3_CALLS:
     assert struct.unpack_from('<I', raw, site-0x400000)[0] == jal(id3_gain), hex(site)
 
@@ -99,8 +99,8 @@ def run(data, entry):
             return v & 0xffffffff
         raise AssertionError('unmodelled import ' + name)
     def hook(u, addr, size, _):
-        if addr == 0x4ccbd4: r = fill()        # stream_fill_buffer
-        elif addr == 0x445e7c: r = 0           # mp_msg
+        if addr == 0x4cda04: r = fill()        # stream_fill_buffer
+        elif addr == 0x4465ec: r = 0           # mp_msg
         elif addr in plt: r = libc(plt[addr])
         else: return
         u.reg_write(UC_MIPS_REG_V0, r & 0xffffffff)

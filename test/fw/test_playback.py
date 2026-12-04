@@ -3940,8 +3940,8 @@ def test_a_pick_that_keeps_nothing_is_stocks(fw, keeps, player, case):
 
 
 # Calls from stock's own sites, which the C tells by its return address.
-VIEW_QUEUE_RET, UNPLAYABLE_NEXT_RET, SPEED_RECONNECT_RET = 0x53acf8, 0x4f4ddc, 0x51e04c
-PAGE_PICK_RET, ALBUM_PLAY_RET, ALBUMINFO_PLAY_RET = 0x53e514, 0x4a97c0, 0x4ac008
+VIEW_QUEUE_RET, UNPLAYABLE_NEXT_RET, SPEED_RECONNECT_RET = 0x53e818, 0x4f5564, 0x521b0c
+PAGE_PICK_RET, ALBUM_PLAY_RET, ALBUMINFO_PLAY_RET = 0x542034, 0x4a9930, 0x4ac178
 
 
 @pytest.fixture

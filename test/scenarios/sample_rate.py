@@ -49,7 +49,7 @@ def rate_bar(classic, title='Q2 Pod', playing=0, bt=0, wifi=0, **config):
         classic_light(m); m.config.update(config); m.record_syscalls(lambda page: False)
         m.handlers[int(manifest['patch_symbols']['stock_ui_load_trampoline'], 16)] = 'stock_ui_load'
         m.call(address=HOOKS['ui_loader_load_widget_with_parent'][0], args=(m.string('system_bar'), 0, 0, 0), gap=0)
-    if playing: m.handlers.pop(syms['mclGetPlayStatus'], None); m.word(0xa50084, 2)
+    if playing: m.handlers.pop(syms['mclGetPlayStatus'], None); m.word(0xa55cc4, 2)
     right = [m.box('image', 'img_bt', (0, 0, 42, 22), image=O_GLYPH, visible=bt), m.box('image', 'img_wifi', (0, 0, 14, 22), visible=wifi),
              m.box('label', 'label_battery', (0, 0, 42, 22), text='50%', visible=0), m.box('view', 'view_battery', (0, 0, 30, 22), visible=0),
              m.box('image', 'img_battery', (0, 0, 26, 22), image='bar_battery')]

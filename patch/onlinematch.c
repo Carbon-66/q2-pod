@@ -153,7 +153,7 @@ int lrc_fold(char *out, unsigned n, const char *s) {
  * before the .lrc beside the song, so a copy there hides ours (docs/internals.md#scrub-ipod). */
 #define DOWNPIC "/mnt/mmc/.downpic/"
 
-/* stock's name there for a song's file name (modifystringtolrcsuffix @0x51caa8): its last '.' on
+/* stock's name there for a song's file name (modifystringtolrcsuffix @0x520558): its last '.' on
  * made ".lrc", as it is without one; 0 if it does not fit in n. */
 int lrc_name(char *out, unsigned n, const char *name) {
     const char *dot = strrchr(name, '.');
@@ -435,8 +435,8 @@ static int lrclib(const char *title, const char *artist, const char *out, volati
  * Kugou's often came back for another song, asked again while busy as Download Album Lyrics does.
  * Nonzero ends the thread's search, so NetEase, its next source, is skipped too (its search asks
  * for a phone-bound account and finds nothing); the page shows whatever out holds. No
- * plain lyrics: that page's reader (online_loadexlyric, 0x519f10) keeps lines with a time alone, so
- * it would show none, and its Done take the song's saved copy away (0x5363dc). ponytail: LRCLIB's
+ * plain lyrics: that page's reader (online_loadexlyric, 0x51d9c0) keeps lines with a time alone, so
+ * it would show none, and its Done take the song's saved copy away (0x539efc). ponytail: LRCLIB's
  * first synced result by title and artist, no duration check. */
 int ringnav_lyric_search(const char *keyword, const char *out) {
     /* stock's keyinfo, copied under its lock: file name, title (+0x200), album, artist (+0x500) */
@@ -490,7 +490,7 @@ static int downpic(char *out, unsigned n, const char *name) {
     return !strrchr(name, '/') && snprintf(out, n, DOWNPIC "%s", name) < (int)n;
 }
 
-/* Download Cover & Lyrics' accept (0x535f24) builds cp -rf /tmp/oslyric_N
+/* Download Cover & Lyrics' accept (0x539a44) builds cp -rf /tmp/oslyric_N
  * "/mnt/mmc/.downpic/<name>" for system() with snprintf, whose call (LYRIC_SAVE_CALL) jumps here:
  * the lyrics (tmp) go beside the song instead, as <path less extension>.lrc, as Download Album
  * Lyrics saves them, and a .downpic copy that would hide them goes; cmd becomes ":", which system()

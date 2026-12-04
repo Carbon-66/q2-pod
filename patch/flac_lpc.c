@@ -1,10 +1,10 @@
-/* FLAC LPC reconstruction for the pinned V1.36 hciplayer (tools/peq.py PLAYER_SHA).
+/* FLAC LPC reconstruction for the pinned V1.39 hciplayer (tools/peq.py PLAYER_SHA).
  *
  * ABI: decoded samples/residuals, reversed coefficients (oldest history first),
  * order, nonnegative predictor shift, total block size; o32's fifth arg is on
  * the caller's stack. The warm-up samples [0, order) stay unchanged.
  *
- * Stock's callbacks are 0x5baedc (32-bit accumulator) and 0x5bb05c (64-bit).
+ * Stock's callbacks are 0x5bbd0c (32-bit accumulator) and 0x5bbe8c (64-bit).
  * Its DSP initializer at 0x40a1dc installs them at context+0x8c and +0x90.
  * Replace the pointer initialization, never the original entries: uncommon
  * orders/shift values still call those unchanged implementations.
@@ -66,7 +66,7 @@ LPC64(7) LPC64(8) LPC64(9) LPC64(10) LPC64(11) LPC64(12)
     fallback:                                                                                   \
         ((void (*)(i32 *, const i32 *, int, int, int))STOCK)(data, co, order, sh, len);         \
     }
-DISPATCH(32, 0x5baedc)
-DISPATCH(64, 0x5bb05c)
+DISPATCH(32, 0x5bbd0c)
+DISPATCH(64, 0x5bbe8c)
 #undef DISPATCH
 #undef CASE

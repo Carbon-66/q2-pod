@@ -99,7 +99,7 @@ STOCK = 0x5a  # what the stand-ins for stock's two bodies answer
 class Names:
     """Records as stock's lists hold them (stSongInfo: the file name at +0x08, the name at +0x10, the type at +0x34),
     each string a heap block of its own exact size, stand-ins for stock's two bodies that note each call, and
-    name_less(a, b, less, jp) itself, jp 0 for the default order (0x5cc870's), 1 for the Japanese one (0x5cd188's).
+    name_less(a, b, less, jp) itself, jp 0 for the default order (0x5d0808's), 1 for the Japanese one (0x5d1120's).
     name_less reads strcasecmp's lower-case table, the host libc's here (host.py's PURE), as strcasecmp is."""
     def __init__(self, fw):
         self.fw, self.calls, self.out = fw, [], C.c_int()

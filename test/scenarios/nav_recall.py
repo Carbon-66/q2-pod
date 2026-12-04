@@ -379,11 +379,11 @@ for x in (22,187,353):
     for k,v in zip(('W_X','W_Y','W_W','W_H'),node[1]): m.word(slider+O[k],v)
     assert node[1][0]<=x<node[1][0]+node[1][2] and node[1][1]<=y<node[1][1]+node[1][3]
     m.word(slider+0x98,int(node[2]['bar_size'])); m.byte(slider+0xa6,node[2]['slide_with_bar']=='true')
-    m.handlers[0x62d284]='stock_slider_preview'
+    m.handlers[0x631234]='stock_slider_preview'
     m.mock('widget_find_animator','widget_set_state','widget_grab','widget_ungrab')
     def pointer(typ,x,y):
         m.byte(m.event+0x24,1); m.word(m.event+O['EVENT_Y'],y)
-        return m.call(x,address=0x62d7c4,args=(slider,m.event,0,0),event_type=typ,gap=0)
+        return m.call(x,address=0x631774,args=(slider,m.event,0,0),event_type=typ,gap=0)
     assert pointer(D,x,y)==11 and bytes(m.u.mem_read(slider+0xac,1))==b'\x01'
     assert any(c[0]=='widget_grab' and c[1:3]==(parent,slider) for c in m.calls)
     pointer(M,400,210)  # drift well above and beyond the bar without losing the drag

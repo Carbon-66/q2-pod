@@ -6,7 +6,7 @@
 
 #define DUR_FILE "/mnt/data/ringnav-durations-v1"
 #define DUR_MAGIC "Q2DUR2\0" /* and its NUL: 8 bytes, then the records */
-/* ponytail: a library over DUR_SONGS songs gets no pass (the scan has no song limit since V1.36);
+/* ponytail: a library over DUR_SONGS songs gets no pass (the scan has no song limit since V1.39);
  * raise it with DUR_MAX's read if a library that big appears */
 #define DUR_SONGS 100000u
 #define DUR_MAX (8u + DUR_SONGS * sizeof(rec_t))

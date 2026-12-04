@@ -961,7 +961,7 @@ class All:
         return result
 
     def stock_asks(self):
-        """get_tidal_trackurl (0x483f5c on): a fetch in flight is dropped, the id set, the flag raised."""
+        """get_tidal_trackurl (0x4840dc on): a fetch in flight is dropped, the id set, the flag raised."""
         self.on_ask()
         self.flag.value = 0
         self.songid.value = self.ask_id.encode()
@@ -1512,7 +1512,7 @@ def test_tidal_poll_passes_at_most_8_saved_songs_a_second(fw, queue, mcl):
 
 
 def test_an_offline_press_leaves_download_all_s_dropped_fetch_nothing_to_start(fw, queue, mcl):
-    """Offline, stock's get_tidal_trackurl gives up before it sets the id or the flag (0x483f54): the flag Download
+    """Offline, stock's get_tidal_trackurl gives up before it sets the id or the flag (0x4840d4): the flag Download
     All raised comes down at the press, so the dropped fetch's thread doesn't fetch that song again to play it."""
     card = Card(fw)
     Cdn(fw, {URL: b'fLaC'})

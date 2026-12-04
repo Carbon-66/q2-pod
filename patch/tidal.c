@@ -76,8 +76,8 @@ static struct {
     unsigned char full;
 } td __attribute__((section(".scratch")));
 
-/* mcl_tidalStartPlayer's only caller, the stream-URL thread (0x487b28), keeps its own copy of the
- * song id it fetched in $s2 from 0x48721c until it frees it after the call, so a skip that has
+/* mcl_tidalStartPlayer's only caller, the stream-URL thread (0x487ca8), keeps its own copy of the
+ * song id it fetched in $s2 from 0x48739c until it frees it after the call, so a skip that has
  * already rewritten tidalsongid can't file one track's stream under another's id. $s4 is its first
  * reply's file. For a song Download All asked for (tidal_play returns 1) the thread goes on at its
  * id's free (TIDAL_ALL_RET), past its own ending for a song started: a paused start's pause,
@@ -344,7 +344,7 @@ int tidal_play(const char *url, const char *id, const char *reply) {
      * dropped before the thread took it is over at the thread's next answer, this one. */
     int all = id && *td.asked && !strcmp(id, td.asked), mine = all && !td.dropped, start = 0;
     if (all || td.dropped) *td.asked = 0, td.dropped = 0;
-    /* The thread's favourites check (tidalCheckIsUserFavorites, 0x4873f4) was of this song: the
+    /* The thread's favourites check (tidalCheckIsUserFavorites, 0x487574) was of this song: the
      * heart is the playing one's again. Its reply file and its flag, which the ending passed over
      * would have seen to, go here; a song to play asked for since keeps the flag it set. */
     if (all) isFav_playing = td.fav, unlink(reply);
@@ -481,7 +481,7 @@ int ringnav_tidal_favs(void *offset) {
 /* Card apps' URL queues (docs/internals.md#card-apps, "urls" in addon.c's caps). The app names a
  * Q2URLS/1 file in its .play: "#Q2URLS/1\tstart=<i>", then a line a song,
  * "url-or-card-path\ttitle\tartist\talbum\tcover-url\tseconds[\titem\tfav]". app_urls_play
- * builds stock Tidal records from it as load_titaltracks_ex (0x48670c) does (REC_TYPE 8, +0x38
+ * builds stock Tidal records from it as load_titaltracks_ex (0x48688c) does (REC_TYPE 8, +0x38
  * 0xf1), each REC_TIDAL_ID "app:<gen>:<n>", and plays them as a Tidal page does (play_folder 0xf1).
  * mclStartPlayer asks get_tidal_trackurl for a 0xf1 record; ringnav_tidal_track answers an app's
  * itself (app_track) with the URL kept here, so Tidal's API and stock's stream thread never see the
@@ -499,11 +499,11 @@ int ringnav_tidal_favs(void *offset) {
 #define AU_ITEM 128     /* an item this long or longer is none: the song's heart stays stock's */
 #define AU_WAKE_MS 5000 /* the most a song waits for its app, started for it, to answer */
 /* stock's, at build.py APP_URL_CALLS (checked against the demo's symbols) */
-#define mclSetPause ((int (*)(void))0x5bd7c4u)
-#define tidal_playurl ((int (*)(int))0x5bc914u)
-#define toolsFreeStSongInfo ((void (*)(void *))0x5d2e10u)
-#define curl_stop_httpget ((int (*)(void))0x506168u)
-#define player_set_coverinfo ((int (*)(const char *, const char *, int))0x51d7fcu)
+#define mclSetPause ((int (*)(void))0x5c12f8u)
+#define tidal_playurl ((int (*)(int))0x5c0414u)
+#define toolsFreeStSongInfo ((void (*)(void *))0x5d6dc0u)
+#define curl_stop_httpget ((int (*)(void))0x509c18u)
+#define player_set_coverinfo ((int (*)(const char *, const char *, int))0x5212bcu)
 static struct {
     unsigned lock[16];     /* a zeroed pthread mutex, as td.lock */
     char **urls;           /* the queue's URLs, 0 for a card path; n of them */
@@ -678,7 +678,7 @@ int app_lyrics(const char *id, char *out, unsigned size) {
 
 /* A track's URL to the player, off the caller's thread as stock's stream thread does it (the player
  * waits there), one at a time as that thread's are; a later start, or a queue loaded since, drops
- * one still waiting. Then what the stream thread does after mcl_tidalStartPlayer (0x487b28): a
+ * one still waiting. Then what the stream thread does after mcl_tidalStartPlayer (0x487ca8): a
  * start that was to stay paused pauses, and transposition arms Now Playing's tick
  * (get_onlineid3info, auto-advance). The trampoline is stock's own, past tidal_start's hook. */
 typedef struct {
@@ -718,11 +718,11 @@ static void *app_start(void *arg) {
     return 0;
 }
 
-/* get_tidal_trackurl for an app's record r (id "app:<gen>:<n>"): as stock does around it (0x483f54,
- * 0x483ff8), offline gives up, and the player stops before the URL. A queue replaced since (gen)
+/* get_tidal_trackurl for an app's record r (id "app:<gen>:<n>"): as stock does around it (0x4840d4,
+ * 0x484178), offline gives up, and the player stops before the URL. A queue replaced since (gen)
  * has no URL: the player stays stopped. Any start here drops an earlier URL still waiting and, as
- * stock (0x483f5c), clears the stream thread's flag, so it fetches nothing more. ponytail: stock's
- * curl_stop_httpget (0x506168) only sets a flag httpRequest never reads, so a Tidal fetch in
+ * stock (0x4840dc), clears the stream thread's flag, so it fetches nothing more. ponytail: stock's
+ * curl_stop_httpget (0x509c18) only sets a flag httpRequest never reads, so a Tidal fetch in
  * flight runs on, at most httpRequest's 7 s timeout a request, and its answer can start over this
  * one. A card file arms mclAutoChange's flag itself (-0x426c > 0, which the stream thread's
  * transposition sets for a URL, so a queue of card files advances): only the idle tick reads it, on
@@ -747,7 +747,7 @@ static int app_track(void *r, const char *id) {
     if (path && *path) { /* mclStartPlayer plays it after this */
         tidal_playurl(1);
         /* it writes its own play command after this returns, with no mclStop: a stream still
-         * inside stock's start (100 or 150 ms asleep before it writes, 0x5bf8dc) must land first */
+         * inside stock's start (100 or 150 ms asleep before it writes, 0x5c3410) must land first */
         pthread_mutex_lock(au.start);
         pthread_mutex_unlock(au.start);
         return 1;
@@ -788,7 +788,7 @@ __asm__(".globl app_coverinfo_call\napp_coverinfo_call:\nmove $a3, $s1\nj app_co
 
 extern int stock_tidaltrack_trampoline(void *a, void *b, void *c, void *d);
 /* get_tidal_trackurl: any Tidal track asked for (a queue restored at power-on, a pick in Now
- * Playing) wakes the stream thread, after stock has set its flag (0x484018); a card app's is
+ * Playing) wakes the stream thread, after stock has set its flag (0x484198); a card app's is
  * answered here (app_track) and never reaches stock's. */
 int ringnav_tidal_track(void *a, void *b, void *c, void *d) {
     void *q = P(mcl_pdeqplaylist, 0);
@@ -797,9 +797,9 @@ int ringnav_tidal_track(void *a, void *b, void *c, void *d) {
     const char *id = r ? P(r, REC_TIDAL_ID) : 0;
     /* A song to play comes before one Download All asked for: the fetch in flight's answer
      * tidal_play passes over (dropped), its flag is cleared, which stock raises again for its own
-     * song (0x484018) and offline leaves down, so the thread doesn't fetch that song again, and
+     * song (0x484198) and offline leaves down, so the thread doesn't fetch that song again, and
      * tidal_poll asks for nothing while stock sets up its own (starting), then for that song
-     * again. ponytail: stock's curl_stop_httpget (0x506168) only sets a flag httpRequest never
+     * again. ponytail: stock's curl_stop_httpget (0x509c18) only sets a flag httpRequest never
      * reads, so the song to play waits for the fetch in flight, at most httpRequest's 7 s
      * timeout a request. */
     pthread_mutex_lock(td.lock);

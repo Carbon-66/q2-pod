@@ -704,8 +704,8 @@ static int label_gone(void *ctx, event_t *event) {
     return 0;
 }
 
-/* systemset_fwupdate_page_init: stock's two rows (0x4c8660), each button named by its index, which
- * stock's click (0x4c84cc) reads with atoi: 0 TF card update, 1 Shanling's server. Renamed "2", the
+/* systemset_fwupdate_page_init: stock's two rows (0x4c8760), each button named by its index, which
+ * stock's click (0x4c85cc) reads with atoi: 0 TF card update, 1 Shanling's server. Renamed "2", the
  * second does nothing in stock's click and ours runs. */
 int ringnav_fwupdate(widget_t *win, void *ctx) {
     static const char *const icons[] = { 0 };

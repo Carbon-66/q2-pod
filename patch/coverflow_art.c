@@ -203,7 +203,7 @@ int picture_size(const char *path, int *w, int *h) {
 }
 
 /* Whether stock's decoder would hold path's whole picture in demo, which the OOM killer would then
- * take (#216): a PNG over 1024 px either way (its reader, 0x5c91bc, expands the image with
+ * take (#216): a PNG over 1024 px either way (its reader, 0x5ccf8c, expands the image with
  * png_read_png before its own 1024 px test) or a progressive JPEG over 1024 px (libjpeg keeps a
  * full-size coefficient buffer at any scale), and a JPEG it can't size, which may be one
  * (GHSA-w54x-mvfw-c7v3).
@@ -369,7 +369,7 @@ int ringnav_album_cover(const char *track, const char *dst, int w, int h) {
 }
 
 /* Stock's three libpng routines call _setjmp and never test what it returns: the reader for an
- * embedded PNG (0x5c91bc, under toolsGetAlbumCover), and toolsGrayPngConvRgbPng (0x5cb7b4), which
+ * embedded PNG (0x5ccf8c, under toolsGetAlbumCover), and toolsGrayPngConvRgbPng (0x5cf74c), which
  * toolsGetExternCover gives every PNG cover file of up to 1 MB beside the music, at its read and
  * at its write of a gray one as RGB. A libpng error (a file cut short or damaged, a full card)
  * longjmps there with 1, and stock went on as if for the first time: png_init_io, the read, the

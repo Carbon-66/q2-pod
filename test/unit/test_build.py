@@ -262,7 +262,7 @@ def test_check_layout_wants_the_scratch_state_at_its_page():
         build.check_layout(b'', {'__scratch_start': build.SCRATCH + 4, '__scratch_end': build.SCRATCH + 4})
 
 
-STOCK_ROOTFS = 50_688_000  # V1.36's rootfs.squashfs as packaged
+STOCK_ROOTFS = 50_688_000  # V1.39's rootfs.squashfs as packaged
 
 
 @pytest.mark.parametrize('size,message', [
@@ -287,10 +287,10 @@ def test_timezone_offset(label, minutes):
 
 def zones():
     demo = image()
-    start = build.fileoff(demo, 0x77efb0)
+    start = build.fileoff(demo, 0x782f90)
     labels = [b'timedate_auto', *[f'stock{i}'.encode() for i in range(26)], b'timezone_gmt+12']
     demo[start:start + 28 * 64] = b''.join(l.ljust(64, b'\0') for l in labels)
-    for address, old in ((0x4c1bd8, 0x00102980), (0x4c1ed8, 0x2402001c), (0x4c23f4, 0x2402001c), (0x504eec, 0x2c43001b)):
+    for address, old in ((0x4c1d48, 0x00102980), (0x4c2048, 0x2402001c), (0x4c2564, 0x2402001c), (0x508998, 0x2c43001b)):
         struct.pack_into('<I', demo, build.fileoff(demo, address), old)
     return demo, start
 
@@ -303,7 +303,7 @@ def test_patch_timezones():
     assert rows == [b'timedate_auto', *[z[0].encode() for z in build.TIMEZONES]]
     assert table[32 * (len(build.TIMEZONES) + 1):] == bytes(len(table) - 32 * (len(build.TIMEZONES) + 1))
     count = len(build.TIMEZONES) + 1
-    assert [struct.unpack_from('<I', demo, build.fileoff(demo, a))[0] for a in (0x4c1bd8, 0x4c1ed8, 0x4c23f4, 0x504eec)] == [
+    assert [struct.unpack_from('<I', demo, build.fileoff(demo, a))[0] for a in (0x4c1d48, 0x4c2048, 0x4c2564, 0x508998)] == [
         0x00102940, 0x24020000 | count, 0x24020000 | (count - 1), 0x2c430000 | (count - 1)]
     assert len(demo) == len(zones()[0])
 
@@ -338,7 +338,7 @@ def test_patch_timezones_counts_are_fields_of_the_word(monkeypatch):
     demo, _ = zones()
     monkeypatch.setattr(build, 'TIMEZONES', build.TIMEZONES[:2])
     build.patch_timezones(demo)
-    assert [struct.unpack_from('<I', demo, build.fileoff(demo, a))[0] for a in (0x4c1ed8, 0x4c23f4, 0x504eec)] == [0x24020003, 0x24020002, 0x2c430002]
+    assert [struct.unpack_from('<I', demo, build.fileoff(demo, a))[0] for a in (0x4c2048, 0x4c2564, 0x508998)] == [0x24020003, 0x24020002, 0x2c430002]
 
 
 def test_patch_timezones_label_must_fit(monkeypatch):
@@ -355,7 +355,7 @@ def test_patch_timezones_longest_label_fits(monkeypatch):
     assert demo[start + 32:start + 63] == b'x' * 31 and demo[start + 63] == 0
 
 
-@pytest.mark.parametrize('address', [0x4c1bd8, 0x4c1ed8, 0x4c23f4, 0x504eec])
+@pytest.mark.parametrize('address', [0x4c1d48, 0x4c2048, 0x4c2564, 0x508998])
 def test_patch_timezones_wants_stock_code(address):
     demo, _ = zones()
     struct.pack_into('<I', demo, build.fileoff(demo, address), 0)
@@ -1024,8 +1024,8 @@ def test_patch_bluealsa_hooks(silence):
     assert struct.unpack_from('<2I', out, build.fileoff(raw, build.BT_DROP)) == (build.j(build.BT_DROP_PAYLOAD), 0)
     reset = build.BT_DROP_PAYLOAD + 21 * 4
     assert struct.unpack_from('<2I', out, build.fileoff(raw, build.BT_DROP_HANDLER)) == (build.j(reset), 0)
-    expected = {0x41465c: build.j(silence['timeout']), 0x414684: build.j(silence['fill']), 0x414688: 0x00002825,
-                0x414754: build.jal(silence['read']), 0x42d09c: 0x004147a0}
+    expected = {0x41463c: build.j(silence['timeout']), 0x414664: build.j(silence['fill']), 0x414668: 0x00002825,
+                0x414734: build.jal(silence['read']), 0x42d07c: 0x00414780}
     for address, new in expected.items():
         assert struct.unpack_from('<I', out, build.fileoff(raw, address))[0] == new
 
@@ -1241,7 +1241,7 @@ const unsigned long h_sizes[] = {{sizeof h_zones / sizeof *h_zones, sizeof h_cit
     zones, cities, order, icons, lit, rounds, bold = array(ctypes.c_ulong, 'h_sizes', 7)
     assert array(ctypes.c_int, 'h_ints', 4) == [build.RING_STEP, len(themes), len(theme.theme_keys(themes)), 0]
     assert [s.decode() for s in array(ctypes.c_char_p, 'h_strings', 6)] == [
-        build.TAKEOVER_FLAG, 'V1.36', build.VERSION, build.VERSION, build.REPO, f'Q2Pod/{build.VERSION} (https://github.com/DiamondBond/q2-pod)']
+        build.TAKEOVER_FLAG, 'V1.39', build.VERSION, build.VERSION, build.REPO, f'Q2Pod/{build.VERSION} (https://github.com/DiamondBond/q2-pod)']
     assert [s.decode() for s in array(ctypes.c_char_p, 'h_zones', zones)] == [zone for _, zone in build.TIMEZONES]
     # each row's city, its label after the offset
     cities = [s.decode() for s in array(ctypes.c_char_p, 'h_cities', cities)]

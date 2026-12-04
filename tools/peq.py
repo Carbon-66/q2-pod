@@ -1,73 +1,73 @@
-"""Checked Q2 V1.36 PEQ hooks and target ABI imports; no vendor code is distributed."""
+"""Checked Q2 V1.39 PEQ hooks and target ABI imports; no vendor code is distributed."""
 import re
 import struct
 from build import ROOT, FLAGS, GP, FUNCTIONS, GLOBALS, PRIVATE_FUNCTIONS, append_payload, check, fileoff, run, sha, symbols, jal, j, zero_pdr
 from ipod import patch_word
 
-PLAYER_SHA = 'f02ccc4579f0447ee5472dbfa13aab1929704ab154b4e6192e26a7082c780a3e'
+PLAYER_SHA = 'a5b6cfb9dfc0609ee8a8acc0dae5bf2af7f2435b999fb2df313b19cf0a01ecea'
 PLAYER_BASE = 0xe20000  # stock final LOAD ends at 0xe14af8
 # demux_audio_open's branch to the whole-file frame walk for Xing/VBRI MP3s; see docs/internals.md.
-VBR_SCAN = 0x48f8bc
+VBR_SCAN = 0x4906ec
 # MPlayer's pause loop sleeps usec_sleep(20000) between command checks: 50 wakes a second for as long as the
 # track stays paused. Its sleep becomes a futex wait that the command thread's handler call wakes
 # (hci_pause_wait, hci_command in peq_player.c, docs/internals.md#battery).
-PAUSE_WAIT = (0x42faf8, 0x0c12927c)  # jal usec_sleep
+PAUSE_WAIT = (0x430268, 0x0c129608)  # jal usec_sleep
 CMD_DONE = (0x42d824, 0x0c10afa0)  # jal 0x42be80, the command handler
 # Stopped, the idle loop's usleep(10000) becomes a futex wait on the play flag, which the command handler's
 # wrapper wakes (CMD_DONE; peq_player.c, docs/internals.md#battery).
-IDLE_WAIT = (0x42da28, 0x0c2b6e04)  # jal usleep
-# The audio demuxer's seek slot (demuxer_desc_audio at 0x8a0360) holds demux_audio_seek; see docs/internals.md.
-SEEK_SLOT, STOCK_SEEK = 0x8a038c, 0x48cf2c
-# demux_audio_open's calls to the ID3v2 frame walker (0x48e430) that feeds ReplayGain; see docs/internals.md.
-ID3_CALLS, STOCK_ID3 = (0x48f484, 0x492158), 0x48e430
+IDLE_WAIT = (0x42da28, 0x0c2b71bc)  # jal usleep
+# The audio demuxer's seek slot (demuxer_desc_audio at 0x8a1230) holds demux_audio_seek; see docs/internals.md.
+SEEK_SLOT, STOCK_SEEK = 0x8a125c, 0x48dd5c
+# demux_audio_open's calls to the ID3v2 frame walker (0x48f260) that feeds ReplayGain; see docs/internals.md.
+ID3_CALLS, STOCK_ID3 = (0x4902b4, 0x492f88), 0x48f260
 # lavf_check_file's calloc of lavf_priv_t (0xc38): room for patch/lavf_gapless.c's window, freed with it.
-LAVF_PRIV = (0x4aef6c, 0x24040c38, 0x24040c58)
+LAVF_PRIV = (0x4afd9c, 0x24040c38, 0x24040c58)
 # mov_read_trak's av_freep(&sc->elst_data): its window reads the edit's duration. mov_read_close frees it instead.
-MOV_EDITS = (0x516e18, jal(0x6f4638), 0)
+MOV_EDITS = (0x517c48, jal(0x6f5468), 0)
 # Audio private allocation, pre-filter PCM call, and audio demuxer close slot.
-MP3_ALLOC, MP3_FILTER, MP3_CLOSE = 0x48f910, 0x47f660, 0x8a0388
-# ad_libmad read_frame's demux_read_data call (0x48498c), which gets the last frame its guard bytes.
-MP3_READ, DEMUX_READ = 0x4b29ac, 0x48498c
+MP3_ALLOC, MP3_FILTER, MP3_CLOSE = 0x490740, 0x480490, 0x8a1258
+# ad_libmad read_frame's demux_read_data call (0x4857bc), which gets the last frame its guard bytes.
+MP3_READ, DEMUX_READ = 0x4b37dc, 0x4857bc
 # The audio demuxer's fill slot.
-MP3_FILL, DEMUX_FILL = 0x8a0380, 0x48bf04
+MP3_FILL, DEMUX_FILL = 0x8a1250, 0x48cd34
 # The equalizer filter's descriptor (pinned: its strings, its flags and its open, af_equalizer's), and its open slot,
 # which becomes peq_open.
-EQ_DESC, EQ_OPEN_SLOT, EQ_OPEN = 0x8943d8, 0x8943ec, 0x44fea4
-# lavcresample's descriptor open slot (af_info at 0x8a4c60; stock open 0x4ac7e0), which becomes rs_open: the
+EQ_DESC, EQ_OPEN_SLOT, EQ_OPEN = 0x895278, 0x89528c, 0x450614
+# lavcresample's descriptor open slot (af_info at 0x8a5b30; stock open 0x4ad610), which becomes rs_open: the
 # resampler Bluetooth's 48 kHz output appends keeps its state across a gapless change (docs/internals.md).
-RS_OPEN_SLOT, RS_OPEN = 0x8a4c74, 0x4ac7e0
-# ao_alsa's descriptor init slot (0x88fc74; stock init 0x438248), which becomes ao_init: on Bluetooth or a USB DAC
+RS_OPEN_SLOT, RS_OPEN = 0x8a5b44, 0x4ad610
+# ao_alsa's descriptor init slot (0x890b14; stock init 0x4389b8), which becomes ao_init: on Bluetooth or a USB DAC
 # the same request asks for the rate and format it negotiated last time, so a gapless change keeps the PCM open.
-AO_INIT_SLOT, AO_INIT = 0x88fc7c, 0x438248
-# Its uninit slot (stock 0x437f4c), which becomes ao_uninit: it notes a file played to its end, so ao_init drains
+AO_INIT_SLOT, AO_INIT = 0x890b1c, 0x4389b8
+# Its uninit slot (stock 0x4386bc), which becomes ao_uninit: it notes a file played to its end, so ao_init drains
 # that track's last audio before a reopen, and a skip stays mute-first (peq_player.c).
-AO_UNINIT_SLOT, AO_UNINIT = 0x88fc80, 0x437f4c
+AO_UNINIT_SLOT, AO_UNINIT = 0x890b20, 0x4386bc
 # Stock skips the equalizer above 48 kHz (address, stock word, patched word); see docs/internals.md.
-EQ_RATE_GATES = ((0x42cf20, 0x8c42ae30, 0),            # mpctx: the three loads below fed only that gate, and faulted with
+EQ_RATE_GATES = ((0x42cf20, 0x8c42b270, 0),            # mpctx: the three loads below fed only that gate, and faulted with
                  (0x42cf24, 0x8c42002c, 0),            # no sh_audio (docs/internals.md#music-info-between-songs)
                  (0x42cf28, 0x8c42003c, 0),            # sh_audio's rate
                  (0x42cf30, 0x10400098, 0),            # beqz $v0 to "setequalizer off" -> nop
-                 (0x42f708, 0x1440002a, 0x1000002a))   # bnez $v0 to the insert -> b
-# ao_alsa's init (0x438248) asks for a 500 ms buffer (0x4382fc) but cuts it to 100 ms on output way 2, a USB
+                 (0x42fdbc, 0x1440003b, 0x1000002a))   # bnez $v0 to the insert -> b
+# ao_alsa's init (0x4389b8) asks for a 500 ms buffer (0x438a6c) but cuts it to 100 ms on output way 2, a USB
 # DAC: two branch delay slots store 100000 us and become nops, so USB keeps 500 ms.
 # ponytail: where hciplayer scales a USB DAC's volume itself, a change now lags up to 500 ms, not 100 ms.
-USB_BUFFER = ((0x43903c, 0xafc2017c, 0),           # sw $v0, 0x17c($fp)  -> nop  (hw:2,0)
-              (0x439320, 0xafc3017c, 0))           # sw $v1, 0x17c($fp)  -> nop  (hw:1,0)
+USB_BUFFER = ((0x4397ac, 0xafc2017c, 0),           # sw $v0, 0x17c($fp)  -> nop  (hw:2,0)
+              (0x439a90, 0xafc3017c, 0))           # sw $v1, 0x17c($fp)  -> nop  (hw:1,0)
 # The wired outputs' unmute calls release the DAC, wait and only then let audio flow (peq_player.c,
 # docs/internals.md#wired-start): (address, stock word, hook).
-DAC_RELEASE = ((0x438a70, 0x0c2b7108, 'dac_ioctl'),   # end of init: jal ioctl
-               (0x42b1c4, 0x0c10ec01, 'dac_unmute'),  # seek: jal 0x43b004, the unmute helper
-               (0x4380dc, 0x0c2b6d4c, 'dac_resume'),  # resume: jal snd_pcm_pause
-               (0x43ad0c, 0x0c2b6ea0, 'ao_write'))    # play: jal snd_pcm_writei; every write off Bluetooth looks for a dry PCM; an unpause writes these frames again
+DAC_RELEASE = ((0x4391e0, 0x0c2b74c0, 'dac_ioctl'),   # end of init: jal ioctl
+               (0x42b1c4, 0x0c10eddd, 'dac_unmute'),  # seek: jal 0x43b774, the unmute helper
+               (0x43884c, 0x0c2b7104, 'dac_resume'),  # resume: jal snd_pcm_pause
+               (0x43b47c, 0x0c2b7258, 'ao_write'))    # play: jal snd_pcm_writei; every write off Bluetooth looks for a dry PCM; an unpause writes these frames again
 # The DSF, DFF and ISO checks' failure exits store the global stop: on the preload thread they don't (peq_player.c,
 # docs/internals.md#a-bad-file-next): (address, stock word, hook). The delay slot's lui stays, unused.
 PROBE_STOP = ((0x47b6fc, 0xac641e74, 'probe_stop_dsf'),  # sw $a0, 0x1e74($v1)
               (0x47a684, 0xac641e74, 'probe_stop_dff'),
-              (0x478990, 0xac641e74, 'probe_stop_iso'))
+              (0x479100, 0xac6422b4, 'probe_stop_iso'))
 # The rest that can run on the thread: a base from a hook in place of the first lui, the second lui gone. The fill's own.
-STOP_SITES = ((0x4788c0, 0x3c0200b1, 'stop_iso'), (0x47ff04, 0x3c0200b1, 'stop_aac'), (0x482424, 0x3c0200b1, 'stop_asf'))
-STOP_NOPS = ((0x4788d0, 0x3c0200b1, 0), (0x47ff10, 0x3c0200b1, 0), (0x482430, 0x3c0200b1, 0))
-STOP_FILL = (0x46bf04, 0xac431e74, 'stop_fill')  # sw $v1, 0x1e74($v0)
+STOP_SITES = ((0x479030, 0x3c0200b1, 'stop_iso'), (0x480d34, 0x3c0200b1, 'stop_aac'), (0x483254, 0x3c0200b1, 'stop_asf'))
+STOP_NOPS = ((0x479040, 0x3c0200b1, 0), (0x480d40, 0x3c0200b1, 0), (0x483260, 0x3c0200b1, 0))
+STOP_FILL = (0x46c674, 0xac4322b4, 'stop_fill')  # sw $v1, 0x1e74($v0)
 # The header's length ends a track only when it's an MP3's Xing or Info frame count: stock's EOF once the position passed
 # it by 1 s, on a file (docs/internals.md#forced-eof). Every other length was an estimate, and cut real audio.
 FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
@@ -75,25 +75,25 @@ FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
 EXIT_HOLD = (0x422734, 0x3c040089, 'exit_hold')  # lui $a0, 0x89
 # A preload the song outran doesn't publish its stale context (peq_player.c, docs/internals.md#a-preload-too-late):
 # the thread's store of 2, the three failure stores of -1, moved to the failure exit, and the cold path's clear.
-PRELOAD_PUBLISH = (0x42bb78, 0xac441de8, 'preload_publish')  # sw $a0, 0x1de8($v0)
+PRELOAD_PUBLISH = (0x42bb78, 0xac442228, 'preload_publish')  # sw $a0, 0x1de8($v0)
 PRELOAD_FAILED = (0x42bc04, 0x00001025, 'preload_failed')    # move $v0, $zero
-PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac431de8, 0), (0x42bc4c, 0xac431de8, 0), (0x42bc74, 0xac431de8, 0))  # sw $v1, 0x1de8($v0)
-COLD_CLEAR = (0x421a9c, 0xac601de8, 'cold_clear')            # sw $zero, 0x1de8($v1)
+PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac432228, 0), (0x42bc4c, 0xac432228, 0), (0x42bc74, 0xac432228, 0))  # sw $v1, 0x1de8($v0)
+COLD_CLEAR = (0x421a9c, 0xac602228, 'cold_clear')            # sw $zero, 0x1de8($v1)
 # mcl-closegapless and the direct stop while the thread runs: 1 becomes 3, so what it was opening isn't played.
 PRELOAD_CLOSE = ((0x42c2c4, 0x24030002, 'preload_close'), (0x42c9f4, 0x24030002, 'preload_stop'))  # li $v1, 2
 # A FLAC seek keeps the file's end (peq_player.c, docs/internals.md#a-flac-seek-near-the-end): the decoder's seek
 # gate's failure exit, and the seek's sync scan finding none in what's left of the file.
-FLAC_GATE = (0x5b82e4, 0x1000fd74, 'flac_gate')       # b 0x5b78b8
-SEEK_NOSYNC = (0x48d36c, 0x8fa20030, 'seek_nosync')   # lw $v0, 0x30($sp)
-SEEK_WORDS = ((0x48d370, 0x00822023, 0),           # subu $a0, $a0, $v0, now in seek_nosync
-              (0x48d198, 0x03c0a825, 0),           # move $s5, $fp: the probe loop's exit keeps the probed position
-              (0x48d19c, 0x02e08825, 0),           # move $s1, $s7
-              (0x48da60, 0x1440fdcd, 0x14400003),  # bnez $v0, 0x48d198 -> 0x48da70: no probe, so the estimate's
-              (0x48d58c, 0x188002d5, 0))           # blez $a0, 0x48e0e4: a probe past the target steps back, near the end too
+FLAC_GATE = (0x5b9114, 0x1000fd74, 'flac_gate')       # b 0x5b86e8
+SEEK_NOSYNC = (0x48e19c, 0x8fa20030, 'seek_nosync')   # lw $v0, 0x30($sp)
+SEEK_WORDS = ((0x48e1a0, 0x00822023, 0),           # subu $a0, $a0, $v0, now in seek_nosync
+              (0x48dfc8, 0x03c0a825, 0),           # move $s5, $fp: the probe loop's exit keeps the probed position
+              (0x48dfcc, 0x02e08825, 0),           # move $s1, $s7
+              (0x48e890, 0x1440fdcd, 0x14400003),  # bnez $v0, 0x48dfc8 -> 0x48e8a0: no probe, so the estimate's
+              (0x48e3bc, 0x188002d5, 0))           # blez $a0, 0x48ef14: a probe past the target steps back, near the end too
 # demux_audio_open's FLAC metadata walk: a length read past the file's end is negative, the walk seeks back by it and, on a
 # short file, reads the same blocks forever. It now ends the walk (docs/internals.md#a-flac-cut-inside-its-metadata).
-FLAC_META_EOF = ((0x490920, 0x06000163, 0x06000028),  # bltz $s0, 0x490eb0 -> 0x4909c4, past the last block's branch
-                 (0x492724, 0x1000f9e2, 0x1000f8a7))  # b 0x490eb0 -> b 0x4909c4: the last length byte's read at the end
+FLAC_META_EOF = ((0x491750, 0x06000163, 0x06000028),  # bltz $s0, 0x491ce0 -> 0x4917f4, past the last block's branch
+                 (0x493554, 0x1000f9e2, 0x1000f8a7))  # b 0x491ce0 -> b 0x4917f4: the last length byte's read at the end
 # get-music-info runs on the command thread and reads mpctx->sh_audio, NULL while a song is starting: stock's NULL branch went
 # on to read through it and killed the player (docs/internals.md#music-info-between-songs). Now it answers as with no stream.
 # ponytail: NULL only, a stream freed after the checks is still read.
@@ -204,20 +204,20 @@ def function_macros(address):
     """Each stock function in address (name -> its C address) as a macro calling it there."""
     return [f'#define {name} (({ret} (*)({args})){address[name]})' for name, (ret, args) in FUNCTIONS.items() if name in address]
 
-# The FLAC fast paths for the pinned V1.36 player: all of them, or none (--stock-flac).
+# The FLAC fast paths for the pinned V1.39 player: all of them, or none (--stock-flac).
 FLAC_SOURCES = ('flac_sync.c', 'flac_lpc.c', 'flac_output.c')
 FLAC_EXPORTS = ('flac_sync_check', 'flac_lpc32', 'flac_lpc64',
                 'flac_output_s16i', 'flac_output_s32i', 'flac_output_s16p', 'flac_output_s32p')
-FLAC_SYNC_CALLS = (0x5b69c4, 0x5b6a78, 0x5b6c60, 0x5b6cc0, 0x5b6d30)
+FLAC_SYNC_CALLS = (0x5b77f4, 0x5b78a8, 0x5b7a90, 0x5b7af0, 0x5b7b60)
 # (export, lui address/stock word, addiu address/stock word). Preserve the
 # original function entries, which remain callable fallbacks.
 FLAC_POINTERS = (
-    ('flac_lpc32', 0x40a1dc, 0x3c02005c, 0x40a1e4, 0x2442aedc),
-    ('flac_lpc64', 0x40a1ec, 0x3c02005c, 0x40a1f0, 0x2442b05c),
-    ('flac_output_s16i', 0x40a2b4, 0x3c02005c, 0x40a2b8, 0x244283a0),
-    ('flac_output_s32i', 0x40a24c, 0x3c02005c, 0x40a250, 0x24429238),
-    ('flac_output_s16p', 0x40a2e8, 0x3c02005c, 0x40a2ec, 0x244290c0),
-    ('flac_output_s32p', 0x40a280, 0x3c02005c, 0x40a284, 0x2442ad5c),
+    ('flac_lpc32', 0x40a1dc, 0x3c02005c, 0x40a1e4, 0x2442bd0c),
+    ('flac_lpc64', 0x40a1ec, 0x3c02005c, 0x40a1f0, 0x2442be8c),
+    ('flac_output_s16i', 0x40a2b4, 0x3c02005c, 0x40a2b8, 0x244291d0),
+    ('flac_output_s32i', 0x40a24c, 0x3c02005c, 0x40a250, 0x2442a068),
+    ('flac_output_s16p', 0x40a2e8, 0x3c02005c, 0x40a2ec, 0x24429ef0),
+    ('flac_output_s32p', 0x40a280, 0x3c02005c, 0x40a284, 0x2442bb8c),
 )
 
 def flac_words(on, syms):
@@ -236,7 +236,7 @@ def compile_common(out, binary, player=False, flac_fast_paths=False):  # pragma:
         words = line.split()
         if len(words) >= 6 and 'UND' in words and re.fullmatch('[0-9a-f]{8}', words[0]):
             got[words[-1].split('@')[0]] = int(words[0], 16)
-    gp = 0xb17750 if player else GP
+    gp = 0xb17b90 if player else GP
     header = ['struct dirent { unsigned ino, off; unsigned short reclen; unsigned char d_type; char d_name[256]; };']
     asm = ['.set noreorder', '.text']
     for name, (ret, args) in LIBC.items():
@@ -337,7 +337,7 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
     data = bytearray(raw)
     off = fileoff(raw, EQ_OPEN_SLOT)
     data[off:off+4] = struct.pack('<I', ps['peq_open'])
-    patch_word(data, VBR_SCAN, 0x144008a8, 0, 'VBR scan')  # bnez $v0, 0x491b60 -> nop
+    patch_word(data, VBR_SCAN, 0x144008a8, 0, 'VBR scan')  # bnez $v0, 0x492990 -> nop
     patch_word(data, *PAUSE_WAIT, jal(ps['hci_pause_wait']), 'pause loop waits for a command')
     patch_word(data, *CMD_DONE, jal(ps['hci_command']), 'a command wakes the idle and pause loops')
     patch_word(data, *IDLE_WAIT, jal(ps['hci_idle_wait']), 'idle loop waits on the play flag')
@@ -352,9 +352,9 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
     patch_word(data, RS_OPEN_SLOT, RS_OPEN, ps['rs_open'], 'Resampler open slot')
     patch_word(data, AO_INIT_SLOT, AO_INIT, ps['ao_init'], 'Output init slot')
     patch_word(data, AO_UNINIT_SLOT, AO_UNINIT, ps['ao_uninit'], 'Output uninit slot')
-    patch_word(data, MP3_ALLOC, jal(0xadb740), jal(ps['mp3_private_alloc']), 'MP3 gapless private state')
-    patch_word(data, MP3_FILTER, jal(0x44d0d0), jal(ps['mp3_filter_entry']), 'MP3 gapless PCM')
-    patch_word(data, MP3_CLOSE, 0x48b564, ps['mp3_close'], 'MP3 gapless cleanup')
+    patch_word(data, MP3_ALLOC, jal(0xadc620), jal(ps['mp3_private_alloc']), 'MP3 gapless private state')
+    patch_word(data, MP3_FILTER, jal(0x44d840), jal(ps['mp3_filter_entry']), 'MP3 gapless PCM')
+    patch_word(data, MP3_CLOSE, 0x48c394, ps['mp3_close'], 'MP3 gapless cleanup')
     patch_word(data, MP3_READ, jal(DEMUX_READ), jal(ps['mp3_read']), 'MP3 last frame')
     patch_word(data, MP3_FILL, DEMUX_FILL, ps['mp3_fill'], 'MP3 tail tags')
     for address in ID3_CALLS:

@@ -608,7 +608,7 @@ static row_t *stock_rows;
 static unsigned stock_n;
 static int album_index(void *r) { return album_in(stock_rows, stock_n, r); }
 /* album_row on the first four columns, then the fifth, the album artist, on the row it added, and
- * YEAR_SQL's sixth, the year; the stSongInfo copy (0x5c65ac) duplicates +0x24 as it does the other
+ * YEAR_SQL's sixth, the year; the stSongInfo copy (0x5ca0ec) duplicates +0x24 as it does the other
  * strings. */
 static int split_row(void *a, int n, char **v, char **c) {
     void *dir = P(tools_pdeq_directory, 0);

@@ -121,7 +121,7 @@ for sizes in ((2,2,1,1),(1,1,1,1)):
     paths=[path for path in m.files]
     assert m.text(syms['g_play_id3_info'])==paths[0]
     for index,path in enumerate(paths[1:],1):
-        old=m.text(syms['g_play_id3_info']); m.byte(0xa5002d,0) # hciplayer EOF
+        old=m.text(syms['g_play_id3_info']); m.byte(0xa55c6d,0) # hciplayer EOF
         # Delay the UI scheduler after stock queue replacement on alternate transitions.
         if index%2:
             m.call(address=syms['mclAutoChange'],args=(0,0,0,0),gap=0)
@@ -176,7 +176,7 @@ assert [m.text(id3+O[k]) for k in ('ID3_TITLE','ID3_ARTIST','ID3_ALBUM')]==['Cha
 # Tag text (TAG_TEXT): stock toolsFixId3ErrorCode, run as patched, took a field TagLib found all Latin-1
 # for GBK when its Latin-1 bytes went to UTF-8 and back unchanged ("Lo que la música me enseñó" does) and
 # showed Chinese; now only when they also read as GBK (ringnav_gbk_tag): a GBK-tagged MP3's Latin-1 frame
-# still shows Chinese, Western text its UTF-8 copy. Either is stored through its tidy-up (0x5c84c0) into
+# still shows Chinese, Western text its UTF-8 copy. Either is stored through its tidy-up (0x5cbdcc) into
 # the 256-byte field.
 from build import TAG_TEXT, GENRE_COPY, CUE_TEXT, SCAN_DIRS
 assert struct.unpack_from('<I',demo,fileoff(demo,TAG_TEXT[0]))[0]==jal(payload_syms['ringnav_gbk_tag'])
@@ -187,7 +187,7 @@ for utf8,raw in (('Lo que la música me enseñó',None),('Ciencia Ficción',None
     raw=utf8.encode('latin-1') if raw is None else raw  # taglib_tag_<field>(tag, 0): its Latin-1 bytes
     copy=raw.decode('latin-1') if latin1 else utf8  # (tag, 1): TagLib's UTF-8, of the bytes as Latin-1
     rawp=m.alloc(len(raw)+4); m.u.mem_write(rawp,raw+b'\0')
-    m.call(address=0x5d8950,args=(int(latin1),rawp,m.string(copy),out),stack=(1,),gap=0)
+    m.call(address=0x5dc900,args=(int(latin1),rawp,m.string(copy),out),stack=(1,),gap=0)
     assert m.raw(out).decode()==utf8,(utf8,m.raw(out)); passed()
 # Multi-value genres (GENRE_COPY): TagLib's " / " join must fit style's 128 bytes without touching
 # the title at +0x80. Keep whole entries; an oversized first entry alone is cut at a whole character

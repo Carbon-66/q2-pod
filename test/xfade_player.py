@@ -18,8 +18,8 @@ out = pathlib.Path(sys.argv[1])/'peq'
 raw = (out/'hciplayer').read_bytes()
 ps = symbols(out/'peq.elf')
 assert struct.unpack_from('<I', raw, fileoff(raw, EQ_OPEN_SLOT))[0] == ps['peq_open']
-WRITTEN_PTS, LENGTH, MPCTX = 0x44619c, 0xb11e84, 0xafae30  # peq_player.c decoded(), LENGTH, MPCTX
-NEXT_FLAG = 0xb11e6c  # up at a skip's uninit, not at a file's end
+WRITTEN_PTS, LENGTH, MPCTX = 0x44690c, 0xb122c4, 0xafb270  # peq_player.c decoded(), LENGTH, MPCTX
+NEXT_FLAG = 0xb122ac  # up at a skip's uninit, not at a file's end
 
 u = player(raw)
 imports = {}  # each peq_lib_* stub's GOT word (peq_imports.S) points at a stub of our own

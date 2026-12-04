@@ -32,7 +32,7 @@ daemon = machine(image('usr/bin/bluealsa'), 0x2000000)
 # SetLDACQuality converts the wire values 0x15/16/17/18 to 0/1/2/3.
 for quality, eqmid, adaptive in ((0,0,0), (1,1,0), (2,2,0), (3,1,1)):
     word(daemon, 0x441a50, quality)
-    call(daemon, 0x416388)
+    call(daemon, 0x416368)
     assert (read(daemon, 0x4417a0), read(daemon, 0x441bf0)) == (eqmid, adaptive)
 
 # Run the actual ABR library with its encoder callbacks delegated to the actual encoder above.

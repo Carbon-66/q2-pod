@@ -51,7 +51,7 @@ static const char *const rate_files[][2] = {
 };
 /* Now Playing's heart click (playing_page_init binds it to img_fav with the window): stock's My
  * Fav toggled for the playing track (manage_myfav), and the heart's image with it. */
-#define FAV_CLICK ((int (*)(void *, event_t *))0x53c968)
+#define FAV_CLICK ((int (*)(void *, event_t *))0x540488)
 /* The heart's rows in its image, which the fill cuts: 21 from row 3 in play_fav's 28 px (its foot
  * clear, NP_ICON_PAD; test/build.py measures it) and from row 6 in the flat look's 32 px
  * (tools/art.py np_heart). */

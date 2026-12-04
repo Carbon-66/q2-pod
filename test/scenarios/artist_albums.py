@@ -47,7 +47,7 @@ assert m.handed==[0] and m.shown(); passed()  # coverflow_artist rejects the emp
 # Cover Flow's read of the artist's songs, all MIPS: stock's getMusicBySonger or getMusicByAlbumArtist (its quote
 # doubling, its SQL) calls toolsQueryDbTable, library_query adds the guests' term and their row maker
 # (coverflow_guest_row), and SQLite runs that SQL over a songtable whose select * rows go to that maker, which hands
-# the artist's own to stock's (db_song_row_callback, 0x506428) and a song that credits it into the guests.
+# the artist's own to stock's (db_song_row_callback, 0x509ed8) and a song that credits it into the guests.
 COLS=('id','filename','fileurl','album','songer','style','name','composer','albumsonger','year','track','cd_num',
       'time','time_end','time_create','Initial','bitdepth','samprate')  # songtable's, select *'s order
 class GuestMachine(QueueMachine):
@@ -55,7 +55,7 @@ class GuestMachine(QueueMachine):
     def __init__(self,rows):
         super().__init__(rows=0); self.sent=[]
         for n in ('getMusicBySonger','getMusicByAlbumArtist','db_song_row_callback','toolsQueryDbTable'): self.handlers.pop(syms[n])
-        self.word(0xa3a0e8,0x1000014); self.handlers[0x1000014]='g:malloc'  # malloc's GOT slot, lazy-bound
+        self.word(0xa3f74c,0x1000014); self.handlers[0x1000014]='g:malloc'  # malloc's GOT slot, lazy-bound
         self.handlers[syms['strcpy@GLIBC_2.0']]='g:strcpy'; self.handlers[syms['sprintf@GLIBC_2.0']]='g:sprintf'
         self.db=sqlite3.connect(':memory:'); self.db.execute(f'create table songtable({",".join(COLS)})')
         self.db.executemany(f'insert into songtable({",".join(COLS)}) values({",".join("?"*len(COLS))})',
@@ -111,10 +111,10 @@ def cover_ready(row,big):
 def cover_done(row,big,key):
     sp=0x7000d000
     m.u.mem_write(sp+0x1688,key.encode()+b'\0')
-    m.word(sp+0x1828,row); m.word(sp+0x1830,big); m.word(sp+0x18,0xa3aae0)
-    m.u.reg_write(UC_MIPS_REG_SP,sp); m.u.reg_write(UC_MIPS_REG_GP,0xa3aae0)
-    m.u.emu_start(0x4f84b8,0x4f84c8,count=m.budget)
-    assert m.u.reg_read(UC_MIPS_REG_PC)==0x4f84c8
+    m.word(sp+0x1828,row); m.word(sp+0x1830,big); m.word(sp+0x18,0xa40120)
+    m.u.reg_write(UC_MIPS_REG_SP,sp); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
+    m.u.emu_start(0x4f8d58,0x4f8d68,count=m.budget)
+    assert m.u.reg_read(UC_MIPS_REG_PC)==0x4f8d68
 for visit in range(5):
     keys=[f'Artist {visit} album {i}' for i in range(12)]
     covers=[]
@@ -122,15 +122,15 @@ for visit in range(5):
         c=m.alloc(0x60); m.word(c+4,m.string(key)); covers.append(c)
     m.word(syms['pdeq_albumcoverlist'],m.deque(covers))
     if visit==0:
-        fixed=bytes(m.u.mem_read(0x4f84bc,8))
-        m.u.mem_write(0x4f84bc,struct.pack('<II',0x8f99b760,0x0411ff44))
-        m.u.ctl_remove_cache(0x4f84b8,0x4f84c8)
+        fixed=bytes(m.u.mem_read(0x4f8d5c,8))
+        m.u.mem_write(0x4f8d5c,struct.pack('<II',0x8f99b76c,0x0411ff44))
+        m.u.ctl_remove_cache(0x4f8d58,0x4f8d68)
         cover_done(11,1,'previous artist')
         assert cover_ready(11,1)==1  # stock falsely completes the last album
         assert cover_requests(9,1)==[9,10]  # scrolling cannot request its missing art
         m.byte(m.items(m.get(syms['pdeq_albumcoverlist']))[11]+1,0)
-        m.u.mem_write(0x4f84bc,fixed)
-        m.u.ctl_remove_cache(0x4f84b8,0x4f84c8)
+        m.u.mem_write(0x4f8d5c,fixed)
+        m.u.ctl_remove_cache(0x4f8d58,0x4f8d68)
     for row in (0,8,9,11):  # first screen, scroll boundary and last album
         for big in (0,1):
             cover_done(row,big,f'Artist {visit-1} album {row}')
@@ -140,15 +140,15 @@ for visit in range(5):
             assert cover_ready(row,big)==1, (visit,row,big)
             assert row not in cover_requests(row//9*9,big), (visit,row,big)
     for row in (-1,12): cover_done(row,1,'gone')
-# The folder-cover path (0x4f94fc) reaches the same completion call with its own copied key, not
+# The folder-cover path (0x4f9d9c) reaches the same completion call with its own copied key, not
 # whatever its last call left in a2.
 def folder_done(row,key,a2):
     sp=0x7000d000
-    m.u.mem_write(sp+0x1688,key.encode()+b'\0'); m.word(sp+0x1828,row); m.word(sp+0x18,0xa3aae0)
-    m.u.reg_write(UC_MIPS_REG_SP,sp); m.u.reg_write(UC_MIPS_REG_GP,0xa3aae0)
+    m.u.mem_write(sp+0x1688,key.encode()+b'\0'); m.word(sp+0x1828,row); m.word(sp+0x18,0xa40120)
+    m.u.reg_write(UC_MIPS_REG_SP,sp); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
     m.u.reg_write(UC_MIPS_REG_S2,1); m.u.reg_write(UC_MIPS_REG_A2,m.string(a2))
-    m.u.emu_start(0x4f94f4,0x4f84c8,count=m.budget)
-    assert m.u.reg_read(UC_MIPS_REG_PC)==0x4f84c8
+    m.u.emu_start(0x4f9d94,0x4f8d68,count=m.budget)
+    assert m.u.reg_read(UC_MIPS_REG_PC)==0x4f8d68
 for key,a2,ready in ((keys[3],'left over',1),('previous folder',keys[3],0)):
     m.byte(m.items(m.get(syms['pdeq_albumcoverlist']))[3],0)
     folder_done(3,key,a2); assert cover_ready(3,0)==ready, (key,a2)
@@ -158,7 +158,7 @@ passed()
 # grid's art. An artist's albums scroll end takes rows as 160 px, three a row, not 256.
 
 m=ScrollEndMachine(); m.mock('widget_lookup','widget_get_prop_int')
-for pause in (0x4ace30,0x4a3910):  # an artist's albums, Library Albums
+for pause in (0x4acfa0,0x4a3a80):  # an artist's albums, Library Albums
     m.word(syms['albumcover_taskstate'],1)
     m.call(address=pause,args=(0,0,0,0),gap=0); assert m.get(syms['albumcover_taskstate'])==1, hex(pause)
 covers=[]
@@ -166,11 +166,11 @@ for i in range(30):
     c=m.alloc(0x60); m.word(c+4,m.string(f'album {i}')); covers.append(c)
 m.word(syms['pdeq_albumcoverlist'],m.deque(covers))
 view=m.node('scroll_view','scroll_view_album',yoffset=800); win=m.node('window','artistinfo_page',[view])
-m.word(0xa3b5ac,1); m.word(0xa3b5b0,0)  # the Albums tab; its last requested first row
+m.word(0xa40c1c,1); m.word(0xa40c20,0)  # the Albums tab; its last requested first row
 for tick in range(2):  # the second, at the same offset, requests nothing and leaves the worker running
-    m.pending.clear(); m.call(address=0x4b0a24,args=(win,0,0,0),gap=0)
+    m.pending.clear(); m.call(address=0x4b0b94,args=(win,0,0,0),gap=0)
     assert [row for row,kind,size in m.pending]==([] if tick else list(range(15,24))), m.pending
-    assert m.get(0xa3b5b0)==15 and m.get(syms['albumcover_taskstate'])==1
+    assert m.get(0xa40c20)==15 and m.get(syms['albumcover_taskstate'])==1
 passed()
 # A row opens its name's songs (0xff10, getMusicByAlbum): only its own album's stay.
 m=ClassMachine(page='album_page',cls=0xf003,rows=2); m.word(m.row(1)+O['REC_PATH'],m.string('/q/Row 1'))

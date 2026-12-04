@@ -33,7 +33,7 @@ int ringnav_cardmount(void) {
     return result;
 }
 
-/* Stock's dialog_modal queues its dialog's close (0x6521dc) on an idle holding the bare pointer
+/* Stock's dialog_modal queues its dialog's close (0x65618c) on an idle holding the bare pointer
  * (build.py DIALOG_CLOSE), and a dialog freed before that idle ran was read from freed memory
  * (docs/internals.md#modal-dialog-close). The close goes ahead only while the dialog is still one
  * of the window manager's windows: widget_destroy takes a window out of there before freeing it.
@@ -75,7 +75,7 @@ static int switch_off(int row) { return row ? (signed char)g_savepower_mode <= 0
 /* The Standby page's two questions (docs/internals.md#standby-limit, #charge-limit). Waking from
  * Standby can leave a Q2 frozen, and the watchdog is stopped across the suspend. Charge Limit runs
  * only while demo does, so a Q2 that Auto-shutdown powered off charges to full on a charger. The
- * page's row click is stock's (0x4d1e48, by the button's name: row 0 Auto-standby, row 1
+ * page's row click is stock's (0x4d24e8, by the button's name: row 0 Auto-standby, row 1
  * Auto-shutdown, then its times). The click that would turn Auto-standby on asks first, and so
  * does the one that would turn Auto-shutdown on while Charge Limit is on, before that handler has
  * changed anything. Accept runs the handler, once: the switch, the other one's turning off, the
@@ -318,7 +318,7 @@ void ringnav_clean_end(void) {
 /* Reboot record (docs/internals.md#bluetooth-boot-reconnect): when its Bluetooth controller never
  * answers rtk_hciattach, stock's openBluetooth sets bt_rtk_error, checkBluetoothStatus makes that
  * bt_initstatus BT_ABNORMAL, and on_wm_idle_status, on its next pass, shows "Bluetooth abnormal"
- * and calls device_reboot (0x4f4288 and 0x4f449c, its only direct callers). A Q2 whose radio
+ * and calls device_reboot (0x4f4aa8 and 0x4f4cbc, its only direct callers). A Q2 whose radio
  * module is dead reboots at every boot, and each was a clean end: nothing on the card said why.
  * So ringnav_reboot has this leave S90play's q2-crash.log first, as a crash would, whole then
  * renamed: the date, the reason with the status, the uptime and the caller, dmesg's tail and, when

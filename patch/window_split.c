@@ -14,7 +14,7 @@ typedef struct {
 } rectf_t;
 
 /* Columns x to x + w of a snapshot (img, wa's offset of one) over win's rows, drawn dx along: the
- * one call stock's slides draw with (window_animator_htranslate_draw_prev @0x696d90), the source
+ * one call stock's slides draw with (window_animator_htranslate_draw_prev @0x69ad40), the source
  * in the lcd's pixels. */
 static void blit(window_animator_t *wa, int img, widget_t *win, int x, int w, int dx) {
     if (w <= 0) return;
@@ -48,7 +48,7 @@ static int split_between(window_animator_t *wa) {
     return 0;
 }
 
-/* Stock's window_animator_vtable_t, laid out as its slides' (htranslate's @0x93b234):
+/* Stock's window_animator_vtable_t, laid out as its slides' (htranslate's @0x94085c):
  * window_animator_create sizes the animation from it, prepare calls init and update the rest. With
  * no update_percent, update eases percent itself, 0 to 1 opening and 1 to 0 closing. */
 static const struct {

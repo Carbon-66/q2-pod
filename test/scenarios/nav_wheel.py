@@ -158,7 +158,7 @@ m=Machine(); w,es=m.page_list(40,extent=40*48)
 for _ in range(7): m.call(gap=100)
 fast=13
 assert m.selected(w)==fast
-m.byte(0xa4bbf8,8)
+m.byte(0xa51268,8)
 assert m.call(gap=10,debounce=True)==11 and m.selected(w)==fast
 assert m.call(gap=40)==11 and m.selected(w)==fast+1; passed()
 # A click on a clickable child selects its collected ancestor, not a stale row.

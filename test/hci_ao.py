@@ -16,7 +16,7 @@ from hci_emu import Emu, PCM, scratch
 build = pathlib.Path(sys.argv[1]).resolve()
 player = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else build/'peq'/'hciplayer'
 work, root, aud = build/'hci_ao', build/'hci_ao'/'root', build/'hci_ao'/'aud'
-WAY = 0xb11e54
+WAY = 0xb12294
 ps = symbols(build/'peq'/'peq.elf')
 TONE, SECONDS = 660, 1.5
 FILES = {'a44.flac': (44100, 2, 's16', 'flac'), 'b44.flac': (44100, 2, 's16', 'flac'), 'b48.flac': (48000, 2, 's16', 'flac'),
@@ -641,8 +641,8 @@ assert wait == 0 and pcms == 2, (wait, pcms)
 def uninit_word(first, second, pressed):
     p = Player()
     words = []
-    if pressed: p.e.watch_fn(ps['ao_uninit'], lambda e: e.w32(0xb11e6c, 1))
-    p.e.watch_fn(0x437f4c, lambda e: words.append(e.r32(ps['ao_wait'])))
+    if pressed: p.e.watch_fn(ps['ao_uninit'], lambda e: e.w32(0xb122ac, 1))
+    p.e.watch_fn(0x4386bc, lambda e: words.append(e.r32(ps['ao_wait'])))
     p.song(first)
     p.run(0.2)
     p.gapless(second)

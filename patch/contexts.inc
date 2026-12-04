@@ -4,8 +4,8 @@
  * dialog or page with no list: its own buttons are the rows. CHOICE marks a picker, which opens on
  * its checked option. MORE marks a list that loads more at its end, which stops there, where every
  * other list carries over (ring_list): stock's Tidal pages whose scroll-end handler fetches the
- * next page (View All 0x4ef274, an album's tracks 0x4e17f4, an artist's albums 0x4e324c, Add to
- * Playlist 0x4df568, search 0x478adc), and three whose requests page by offset though no fetch at
+ * next page (View All 0x4ef904, an album's tracks 0x4e1e84, an artist's albums 0x4e38dc, Add to
+ * Playlist 0x4dfbf8, search 0x478c5c), and three whose requests page by offset though no fetch at
  * the end was found (a music class, My Collection, Baidu folders): stopping is what they did, and
  * carrying over where stock pages some other way would hide their later rows.
  * The builder rejects any name that is not a window name in the stock rootfs. CTX_DYNAMIC pages

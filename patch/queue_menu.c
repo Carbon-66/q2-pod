@@ -82,11 +82,11 @@ static widget_t *qm_under(void) {
 
 /* A row of more than a song, which the picker adds as Play Next queues it (qm_collect) on the UI
  * thread (playlists.c pl_add_songs), not as stock's add of the selected row would: that runs on a
- * thread of stock's (0x4b4750), where batch_add_file (0x4ff344) fills and reads the staging deque
+ * thread of stock's (0x4b48c0), where batch_add_file (0x502d44) fills and reads the staging deque
  * staged_into points elsewhere from the UI thread, adds without a limit, and for an Albums row
  * takes every album of the name; a Coverflow cover has no showlist row at all. The class stock's
  * add takes the songs as: a folder's files 1, their tags read from each file as stock's folder
- * add reads them (0x4ff918), any other row's 0xf001. 0 for a song's own row, in a list or
+ * add reads them (0x503318), any other row's 0xf001. 0 for a song's own row, in a list or
  * playing, whose add stays stock's; but a Search song's is its own: stock's reads the showlist. */
 int qm_own_songs(void) {
     return (qm.qm_kind == QM_SONG && !qm.qm_search) || qm.qm_kind == QM_PLAYING ? 0
@@ -302,7 +302,7 @@ void artist_page(unsigned cls, void *r) {
     qm_restore_on(page);
 }
 
-/* Now Playing's More rows, for this record: Album info (0x5397cc) fills the album query and opens
+/* Now Playing's More rows, for this record: Album info (0x53d2ec) fills the album query and opens
  * playerjumpinfo_page; Artist info opens artistinfo_page with {class, record}. A song played in
  * Coverflow, or with Artist albums: Coverflow, goes to the album's tracks in Coverflow instead, as
  * Go to Artist reaches its covers. A card app's song goes to the app's page when it offers one
@@ -445,7 +445,7 @@ static int qm_run(const void *unused) {
         fav_told(r, 0);
         st.np_seen = 0;
         if (cls == 0xf00a)
-            g_delete_flag = 1;          /* My Fav reloads, as Now Playing's heart (0x53cafc) */
+            g_delete_flag = 1;          /* My Fav reloads, as Now Playing's heart (0x54061c) */
     } else if (r && a == QA_PLAYLIST) { /* the playlist page's add mode adds the selected row */
         unsigned n = 1;
         qm_songs_free();

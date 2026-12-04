@@ -804,7 +804,7 @@ int qm_own_songs(void); /* queue_menu.c: the class a row of songs' own add takes
 int search_rows(widget_t *win, widget_t *view); /* library_lists.c: Search's tab, for a hold */
 /* The most songs one Add to Playlist adds (playlists.c pl_add_songs): the editor's PLE_ROWS, and
  * the bound on how long an add runs behind the picker, a slice a pass of the UI's loop. Stock's add
- * has no limit: batch_add_file (0x4ff344) runs a copy check, a highest-id read and an insert
+ * has no limit: batch_add_file (0x502d44) runs a copy check, a highest-id read and an insert
  * committed on its own for each song, and reads a folder file's tags first. ponytail: the
  * editor's number, to tune on a Q2. */
 #define PL_ADD_MAX 500

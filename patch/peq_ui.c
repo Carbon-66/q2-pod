@@ -5,7 +5,7 @@ extern int stock_eq_trampoline(int mode);
 int peq_chained __attribute__((
     section(".scratch"))); /* a peq_stock_eq since hciplayer connected: the filter is in */
 /* All calls, including restored playback, instantiate the replacement even in bypass.
- * Afterwards the flag only drives the status-bar EQ icon (systembar_showface @0x541a70): on
+ * Afterwards the flag only drives the status-bar EQ icon (systembar_showface @0x545570): on
  * while 3EQ or PEQ is. */
 int peq_stock_eq(int mode) {
     peq_chained = 1;
@@ -504,7 +504,7 @@ static const char *deleting(void) { return ui.destination + sizeof(PEQ_SAVED); }
 
 /* ui.destination (a saved preset's path) renamed to the edit's text, kept if that starts with a
  * dot, holds a character the card's FAT cannot, names another preset or is too long to read back
- * (stock's conversion leaves it empty, 0x72a180); an empty one, as Return's cancel leaves it
+ * (stock's conversion leaves it empty, 0x72e130); an empty one, as Return's cancel leaves it
  * (search_key), goes back to the list. The editor's and the active preset's names follow it. */
 static void rename_preset(void) {
     char text[256], to[600], old[256]; /* a whole name: list_files takes up to 255 bytes */
@@ -905,7 +905,7 @@ static int render(const void *unused) {
     ui.rendered = ui.screen;
     ui.edit = 0;
     widget_destroy_children(ui.page);
-    /* No item_height: stock's layout (0x5fd484) would give the graph a row's height; the rows are
+    /* No item_height: stock's layout (0x601434) would give the graph a row's height; the rows are
      * the theme's high themselves. */
     widget_t *list = list_view_create(ui.page, 0, 48, 375, rows);
     /* The theme's default list_view is a light card; stock pages paint theirs black inline. */
@@ -1113,8 +1113,8 @@ static int render(const void *unused) {
             widget_on(ui.edit, EVT_FOCUS, focused, 0);
         else {
             /* The name opens with the keyboard up and the cursor where stock's text setter leaves
-             * it, at the end (0x627028). Stock's focus otherwise selects it all (an idle,
-             * 0x6223f0), so a key replaced the name. Done confirms an unchanged name too. */
+             * it, at the end (0x62afd8). Stock's focus otherwise selects it all (an idle,
+             * 0x6263a0), so a key replaced the name. Done confirms an unchanged name too. */
             widget_set_prop_int(ui.edit, "select_none_when_focused", 1);
             widget_on(ui.edit, EVT_IM_ACTION, named, 0);
             widget_set_focused(ui.edit, 1);
@@ -1523,7 +1523,7 @@ int eq_key(widget_t *top, unsigned key) {
 }
 
 /* Advanced's graph: a press within DRAG_PX of an on band's ring holds that band, and the list stops
- * scrolling (stock's scroll view reads yslidable at every move, 0x6037c8); an off band takes none.
+ * scrolling (stock's scroll view reads yslidable at every move, 0x607778); an off band takes none.
  * Its gain follows the finger in GRAPH_STEP dB steps, within the graph's +-PEQ_GRAPH_DB, and the
  * band becomes the edited one. Only the draft changes, as with every Advanced edit: Apply plays it.
  * A tap changes nothing. ponytail: DRAG_PX and GRAPH_STEP are guesses for a finger on the 72 px
@@ -1548,7 +1548,7 @@ static int graph_touch(int type, int x, int y) {
         return 0;
     }
     /* The lift, or an abort: the list stays held through stock's release, which would otherwise
-     * fling it (0x603314 counts 10 px of the finger's travel as its drag); the render, a pass
+     * fling it (0x6072c4 counts 10 px of the finger's travel as its drag); the render, a pass
      * later, makes a new list that scrolls. */
     if (type != EVT_POINTER_MOVE_BEFORE) {
         ui.drag = 0;

@@ -291,7 +291,7 @@ static int info_tick(const void *info) {
  * untouched. A wake that opens no lock window (awake_screen: a USB cable, a prompt or message, a
  * held Centre's Shut Down?) shows black until the first lit loop pass repaints the whole screen.
  * ponytail: a screen-off and such a wake in one loop pass leave no pass dark, so the black stays
- * until something repaints; clearing at the two lock wakes' enable_fb (0x4f3224, 0x502694)
+ * until something repaints; clearing at the two lock wakes' enable_fb (0x4f38ac, 0x5060b8)
  * instead would spare them. */
 int lockscreen_dark(void) {
     int fd = g_screensaver_mode && !g_lockscreen_pageflag ? open("/dev/fb0", 2) : -1; /* O_RDWR */
@@ -394,7 +394,7 @@ static void info_screen(widget_t *win, widget_t *img, int id) {
         else
             info_label(time, 134, 44, 219, 116, 112, "center");
     }
-    /* the bar has the battery. Hidden, not emptied: stock's battery timer (0x53ed54) writes its
+    /* the bar has the battery. Hidden, not emptied: stock's battery timer (0x542874) writes its
      * image again */
     if (pct) widget_set_visible(pct, 0, 0);
     if (batt) widget_set_visible(batt, 0, 0);
@@ -497,7 +497,7 @@ int lockscreen_init(widget_t *win, void *ctx) {
     return result;
 }
 
-/* The lock window's cover (stock 0x53f124, from the window's timer once a new track's cover is
+/* The lock window's cover (stock 0x542c2c, from the window's timer once a new track's cover is
  * parsed, and from its init): stock sets img_playcover to the same file name and never invalidates
  * it, so the old art stayed until something else repainted over it. */
 int lockscreen_cover(widget_t *win) {
@@ -511,7 +511,7 @@ int lockscreen_cover(widget_t *win) {
 static widget_t *layout_row __attribute__((section(".scratch")));
 static widget_t *rows_win __attribute__((section(".scratch")));
 
-/* The Lock screen page's list (stock 0x4cff00), rebuilt whole when its switch turns: Time show and
+/* The Lock screen page's list (stock 0x4d05a0), rebuilt whole when its switch turns: Time show and
  * About, then the picture grid with the switch on. Layout (settings.c's POD_LOCKLAYOUT) follows
  * Time show, then Clock under Default, or Background and Slider under At a Glance, then
  * Return Unlocks, and Wheel Unlocks under At a Glance, 78 high as stock's rows, and the built-ins'

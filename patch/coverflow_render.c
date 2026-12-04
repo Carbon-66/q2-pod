@@ -474,7 +474,7 @@ static void fx_placeholder(void) {
 }
 /* A w x h bitmap of format (1 RGBA8888, or LCD_BGRA8888) the renderers fill whole, so flagged
  * opaque; 0 when out of memory. Stock's draw_image copies an opaque 1:1 image of the screen's own
- * format a row at a time (image_copy, 0x688f18) and blends any other, at 12 times the cost. */
+ * format a row at a time (image_copy, 0x68cec8) and blends any other, at 12 times the cost. */
 void *opaque_frame(int w, int h, int format) {
     void *b = bitmap_create_ex(w, h, w * 4, format);
     if (b) *(unsigned short *)((char *)b + 0xc) |= 1; /* BITMAP_FLAG_OPAQUE */
@@ -502,7 +502,7 @@ int art_url(char *url, unsigned a) {
     if (cf.scoped == PLAYLISTS) return playlist_art(I(r, REC_DISC), P(r, REC_TITLE), 0, url, 600);
     art_path(url + 7, album_key(r), "");
     /* Asks the image cache for a cover only once its file exists, the worker having written it.
-     * V1.32's cache kept a failed load until a reboot; V1.36's keeps none, so this only spares the
+     * V1.32's cache kept a failed load until a reboot; V1.39's keeps none, so this only spares the
      * failed loads. url is "file://" + the path. */
     return !access(url + 7, 0);
 }

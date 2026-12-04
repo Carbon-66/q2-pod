@@ -178,7 +178,7 @@ int wheel_remote(int n) {
 
 /* main_loop_queue_event (tools/build.py QUEUE_LEAF): the one way into the UI loop's queue, for
  * every input thread, SyncLink's keys and idle requests alike; full, it drops its oldest event. The
- * touch thread (tslib_run, 0x635c50) posts an event of type 0 for every sample with no pressure
+ * touch thread (tslib_run, 0x639c00) posts an event of type 0 for every sample with no pressure
  * while it holds no finger down, which the loop hands the window manager as EVT_NONE. Twenty of
  * them would evict a queued release, and the wheel and Centre were dead until a tap (inferred).
  * They mean nothing, so they are not queued; everything else goes to stock's poster.
@@ -261,7 +261,7 @@ volatile int wheel_held __attribute__((section(".scratch"))); /* a finger on the
 void wheel_sample(int *ts, int ret, char *info) {
     if (ret <= 0) return;
     if (!ts[2]) { /* lifted */
-        /* Stock's lift path (0x638a68) ticks on an x away from its touch-down x, 0 once it has seen
+        /* Stock's lift path (0x63ca18) ticks on an x away from its touch-down x, 0 once it has seen
          * this touch's lift, per sample and past wheel_post's guard: it only ever sees that x. */
         ts[0] = wh_anchor;
         wh_anchor = 0;
@@ -378,7 +378,7 @@ int ringnav_speed(int mode) {
     char path[80], tmp[84];
     /* player_initconfig re-applies speed when hciplayer reconnects after a disconnect; not a user
      * edit. */
-    if (__builtin_return_address(0) == (void *)0x51e04c || (unsigned)mode >= 4) {
+    if (__builtin_return_address(0) == (void *)0x521b0c || (unsigned)mode >= 4) {
         playback_speed_start();
         return stock_speed_trampoline(g_playspeed_mode);
     }
@@ -890,7 +890,7 @@ static void commit(unsigned next, int replay) {
  * the order carries on after it and it neither plays again later in the pass nor drops the tracks
  * it jumped; an ordered queue's in place, so the tracks after it follow. A pick inside a pending
  * Play Next takes only its entry off the list, the rest stay pending. */
-#define VIEW_QUEUE_RET 0x53acf8 /* playerqueue_row_on_click: View Queue's row, past its checks */
+#define VIEW_QUEUE_RET 0x53e818 /* playerqueue_row_on_click: View Queue's row, past its checks */
 int ringnav_start_queue(int at) {
     unsigned x = (unsigned)at;
     follow_queue();
@@ -977,7 +977,7 @@ int ringnav_mode(int mode) {
     int initconfig = __builtin_return_address(0) == (void *)INITCONFIG_MODE_RET;
     if (initconfig) {
         /* A new hciplayer has no filter: peq_chain attaches again. With the EQ on,
-         * player_initconfig's own set_equalizer_value (0x51e068, before this call) has put it in
+         * player_initconfig's own set_equalizer_value (0x521b28, before this call) has put it in
          * already. */
         if (!g_equalizer_flag) peq_chained = 0;
     }
@@ -1158,10 +1158,10 @@ static int change_music(int next) {
     *skip = was;
     return result;
 }
-/* on_wm_timer_dialog's skip past a file it can't play (jalr player_next_music, 0x4f4dd4, which
+/* on_wm_timer_dialog's skip past a file it can't play (jalr player_next_music, 0x4f555c, which
  * tail-branches here with ra restored) is the only Next nobody pressed; its Folder Skip load stamps
  * nothing either. */
-#define UNPLAYABLE_NEXT_RET 0x4f4ddc
+#define UNPLAYABLE_NEXT_RET 0x4f5564
 int ringnav_change(int next) {
     press_natural = __builtin_return_address(0) == (void *)UNPLAYABLE_NEXT_RET;
     int result = change_music(next);
@@ -1204,10 +1204,10 @@ void playback_np(void) {
     if (mclGetPlayStatus() == 3) player_play_pause();
 }
 /* Picks of the playing file reach player_start from each of these; none reads its result. */
-#define PAGE_PICK_RET 0x53e514      /* playing_page_init, which opens Now Playing itself */
-#define ALBUM_PLAY_RET 0x4a97c0     /* the album page's play (0x4a96c0), which stays on its page */
-#define ALBUMINFO_PLAY_RET 0x4ac008 /* a song list's Play All (localmusic_songs_play_all) */
-/* The same row of the same list: nothing starts. SyncLink's (0x5264c4, 0x5266b4), off the UI
+#define PAGE_PICK_RET 0x542034      /* playing_page_init, which opens Now Playing itself */
+#define ALBUM_PLAY_RET 0x4a9930     /* the album page's play (0x4a9830), which stays on its page */
+#define ALBUMINFO_PLAY_RET 0x4ac178 /* a song list's Play All (localmusic_songs_play_all) */
+/* The same row of the same list: nothing starts. SyncLink's (0x529f84, 0x52a174), off the UI
  * thread, stays silent, the track playing on. From another list stock loads it, and the poll goes
  * back to the place. Not a press: an app's .play (press_natural), Shuffle Albums' load, DLNA and
  * online. An album's Play All then opens Now Playing, as a song's row does. */
@@ -1337,7 +1337,7 @@ static void reverse_rows(void *queue, unsigned from, unsigned to) {
 }
 /* Play Next or Add: the tracks land at pos+1 (next) or the end, and every queue index moves with
  * them. The stock side (deque, shuffle pool, last pick, previous index, gapless preload) is kept
- * whether or not advanced play is on; the preload closes as mclSetPlayMode @0x5bd98c does, flag -1,
+ * whether or not advanced play is on; the preload closes as mclSetPlayMode @0x5c14c0 does, flag -1,
  * then advanced play's own state follows. Returns the index the first track lands at. */
 unsigned playback_queue_insert(void *queue, void *add, int next) {
     unsigned size = deque_size(queue), n = deque_size(add), pos = (unsigned)M(MCL_POS);
@@ -1784,7 +1784,7 @@ int playback_resumed(void *r) {
     return pending && s.resume_elapsed && (unsigned)M(MCL_POS) == s.resume_pos &&
            fnv(FNV_SEED, P(r, REC_PATH)) == s.resume_key;
 }
-/* Stock Shuffle's next, drawn ahead so Crossfade can ask about the file. Stock's pick (0x5ba7d0)
+/* Stock Shuffle's next, drawn ahead so Crossfade can ask about the file. Stock's pick (0x5be2d0)
  * takes the current index out of the pool and sets the position to a random one left there, which
  * stays until it is current: so ringnav_shuffle overrides the position with this draw, a uniform
  * one of the same set. Neither touches the pool. The two records say the queue under it hasn't

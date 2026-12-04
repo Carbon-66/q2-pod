@@ -13,14 +13,14 @@ from build import BT_INIT, BT_PARAMS
 assert struct.unpack_from('<I',demo,fileoff(demo,BT_INIT[0]))[0]==jal(payload_syms['headset_bt_init'])
 assert struct.unpack_from('<I',demo,fileoff(demo,BT_PARAMS[0]))[0]==0
 # The old radio-power hook is gone: startup owns registration, and stock retains its toggle path.
-assert struct.unpack_from('<I',demo,fileoff(demo,0x4fa3dc))[0]==0x0320f809
+assert struct.unpack_from('<I',demo,fileoff(demo,0x4fdddc))[0]==0x0320f809
 
 for result in (0,-7):
     bt_init=BtInitMachine(); bt_init.result=result; thread=bt_init.alloc(4)
     assert bt_init.call(address=payload_syms['headset_bt_init'],args=(thread,0,0,0),gap=0)==result
     assert bt_init.calls[0][0]=='initBluetoothParam'
     assert [c[:3] for c in bt_init.calls[1:]]==[
-        ('btctl_set_prompt_callback',0x4f9d20,0),
+        ('btctl_set_prompt_callback',0x4fd720,0),
         ('btctl_device_status_callback',payload_syms['headset_bt_status'],0),
         ('btctl_set_a2dp_callback',syms['btrecvA2dpFunc'],0x01020304),
         ('btctl_create_daemon_thread',thread,0)]

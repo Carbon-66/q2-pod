@@ -45,7 +45,7 @@ CASES = [
          keys=[1, *range(2, 201), 0]),
 ]
 
-# stock's album order, 0x5063f0: disc, then track (test/patch.py runs it)
+# stock's album order, 0x509ea0: disc, then track (test/patch.py runs it)
 ALBUM_ORDER = [
     dict(cmp='5063f0', n=17, count=100, trace=0xeb0cf672, depth_limit=0, order=0x8090a765,
          keys=[3, 1, 8, 5, 12, 11, 2, 7, 14, 16, 0, 6, 9, 10, 13, 15, 4],

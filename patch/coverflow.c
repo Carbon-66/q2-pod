@@ -58,7 +58,7 @@ static int library_scan(int (*stock)(void *, void *), void *a, void *b, int drop
     return result;
 }
 int coverflow_scan_all(void *a, void *b) { return library_scan(library_update, a, b, 1); }
-/* toolsGetFileCreateTime (0x5d0954) dates a song (time_create, Recently Added's order) by stat's
+/* toolsGetFileCreateTime (0x5d4904) dates a song (time_create, Recently Added's order) by stat's
  * st_ctime, on FAT32 the directory entry's creation time, but by st_atime on exFAT cards, where
  * stat has no creation time; every read moves that, so a full update dated the whole library to
  * its own day (#170, #188). statx reports the creation stamp exFAT keeps (stock's kernel has the

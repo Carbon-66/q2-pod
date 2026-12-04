@@ -71,502 +71,502 @@
       "value": "pitch",
       "purpose": "row creation, reset or artwork offset divisor",
       "sites": [
-        ["0x4a8d2c", "0x2402004e"],
-        ["0x4b0b60", "0x2410004e"],
-        ["0x4afa78", "0x2402004e"],
-        ["0x4b55cc", "0x2402004e"],
-        ["0x4b5618", "0x2402004e"],
-        ["0x4b3a80", "0x2402004e"]
+        ["0x4a8e9c", "0x2402004e"],
+        ["0x4b0cd0", "0x2410004e"],
+        ["0x4afbe8", "0x2402004e"],
+        ["0x4b573c", "0x2402004e"],
+        ["0x4b5788", "0x2402004e"],
+        ["0x4b3bf0", "0x2402004e"]
       ]
     },
     {
       "value": "art_pitch",
       "purpose": "row creation, reset or artwork offset divisor",
       "sites": [
-        ["0x4a45c8", "0x2402004e"],
-        ["0x4a45cc", "0x2406004e"],
-        ["0x4a5e74", "0x2410004e"],
-        ["0x4a69c4", "0x2402004e"],
-        ["0x532000", "0x2405004e"],
-        ["0x532308", "0x2403004e"],
-        ["0x533288", "0x2410004e"],
-        ["0x533c54", "0x2402004e"]
+        ["0x4a4738", "0x2402004e"],
+        ["0x4a473c", "0x2406004e"],
+        ["0x4a5fe4", "0x2410004e"],
+        ["0x4a6b34", "0x2402004e"],
+        ["0x535b00", "0x2405004e"],
+        ["0x535e08", "0x2403004e"],
+        ["0x536d88", "0x2410004e"],
+        ["0x537754", "0x2402004e"]
       ]
     },
     {
       "value": "pitch",
       "purpose": "local class artwork offset divisor (stock disagrees with its 78px rows)",
       "sites": [
-        ["0x4b2a48", "0x24100078"]
+        ["0x4b2bb8", "0x24100078"]
       ]
     },
     {
       "value": "body",
       "purpose": "row background, hit target and full-height children",
       "sites": [
-        ["0x4a7f54", "0x24020046"],
-        ["0x4afa94", "0x24130046"],
-        ["0x4afc9c", "0x24020046"],
-        ["0x4b4f04", "0x24130046"],
-        ["0x4b50dc", "0x24170046"],
-        ["0x4b5638", "0x24120046"],
-        ["0x4b3ab8", "0x24110046"]
+        ["0x4a80c4", "0x24020046"],
+        ["0x4afc04", "0x24130046"],
+        ["0x4afe0c", "0x24020046"],
+        ["0x4b5074", "0x24130046"],
+        ["0x4b524c", "0x24170046"],
+        ["0x4b57a8", "0x24120046"],
+        ["0x4b3c28", "0x24110046"]
       ]
     },
     {
       "value": "art_body",
       "purpose": "row background, hit target and full-height children",
       "sites": [
-        ["0x4a69e0", "0x24150046"],
-        ["0x532d18", "0x24060046"],
-        ["0x533c8c", "0x24110046"]
+        ["0x4a6b50", "0x24150046"],
+        ["0x536818", "0x24060046"],
+        ["0x53778c", "0x24110046"]
       ]
     },
     {
       "value": "body",
       "purpose": "text/icon container inside row; stock child layout stretches to parent",
       "sites": [
-        ["0x4a8098", "0x24020078"],
-        ["0x4a81f4", "0x24020078"],
-        ["0x4aff40", "0x24020078"]
+        ["0x4a8208", "0x24020078"],
+        ["0x4a8364", "0x24020078"],
+        ["0x4b00b0", "0x24020078"]
       ]
     },
     {
       "value": "art_body",
       "purpose": "text/icon container inside row; stock child layout stretches to parent",
       "sites": [
-        ["0x4a6b8c", "0x24020078"]
+        ["0x4a6cfc", "0x24020078"]
       ]
     },
     {
       "value": "art",
       "purpose": "stock 52px artwork drawn 1:1 in the inset row widget",
       "sites": [
-        ["0x4a6aac", "0x24070032"]
+        ["0x4a6c1c", "0x24070032"]
       ]
     },
     {
       "value": "text_art",
       "purpose": "text pages' stock 50px artwork (Songs, an artist's songs, Artists): 52 drawn 1:1, 0 hides it",
       "sites": [
-        ["0x4ac6fc", "0x24070032"],
-        ["0x4afca4", "0x24070032"],
-        ["0x4b3b64", "0x24070032"]
+        ["0x4ac86c", "0x24070032"],
+        ["0x4afe14", "0x24070032"],
+        ["0x4b3cd4", "0x24070032"]
       ]
     },
     {
       "value": "art_inset",
       "purpose": "artwork and playing overlay at the 8px top/left inset",
       "sites": [
-        ["0x4a6b20", "0x24060009"],
-        ["0x533d64", "0x24060009"],
-        ["0x533dd4", "0x24060009"]
+        ["0x4a6c90", "0x24060009"],
+        ["0x537864", "0x24060009"],
+        ["0x5378d4", "0x24060009"]
       ]
     },
     {
       "value": "lib_body",
       "purpose": "the Library's row height (its constructor; settings.c list_row_core reads it live)",
       "sites": [
-        ["0x535540", "0x24140046"]
+        ["0x539060", "0x24140046"]
       ]
     },
     {
       "value": "lib_inset",
       "purpose": "the Library's row icon x (its constructor; settings.c list_row_core reads it live)",
       "sites": [
-        ["0x535678", "0x2405000a"]
+        ["0x539198", "0x2405000a"]
       ]
     },
     {
       "value": "text_art_inset",
       "purpose": "text pages' playing overlay at the 8px top inset",
       "sites": [
-        ["0x4ac774", "0x24060009"],
-        ["0x4afd14", "0x24060009"]
+        ["0x4ac8e4", "0x24060009"],
+        ["0x4afe84", "0x24060009"]
       ]
     },
     {
       "value": 0,
       "purpose": "folder artwork on the row layout's 8px left margin",
       "sites": [
-        ["0x533d6c", "0x24050004"]
+        ["0x53786c", "0x24050004"]
       ]
     },
     {
       "value": "title24_y",
       "purpose": "24px title position in the 68px body, font unchanged",
       "sites": [
-        ["0x4a8228", "0x2406000e"]
+        ["0x4a8398", "0x2406000e"]
       ]
     },
     {
       "value": "art_title24_y",
       "purpose": "24px title position in the 68px body, font unchanged",
       "sites": [
-        ["0x4a6bd8", "0x2406000e"]
+        ["0x4a6d48", "0x2406000e"]
       ]
     },
     {
       "value": "title_y",
       "purpose": "title position in the 68px body, font unchanged",
       "sites": [
-        ["0x4affcc", "0x2406000b"],
-        ["0x4b526c", "0x2406000b"]
+        ["0x4b013c", "0x2406000b"],
+        ["0x4b53dc", "0x2406000b"]
       ]
     },
     {
       "value": "meta_y",
       "purpose": "16px metadata position in the 68px body, font unchanged",
       "sites": [
-        ["0x4a82c4", "0x24060028"],
-        ["0x4b002c", "0x24060028"]
+        ["0x4a8434", "0x24060028"],
+        ["0x4b019c", "0x24060028"]
       ]
     },
     {
       "value": "art_meta_y",
       "purpose": "16px metadata position in the 68px body, font unchanged",
       "sites": [
-        ["0x4a6c3c", "0x24060028"]
+        ["0x4a6dac", "0x24060028"]
       ]
     },
     {
       "value": "count_y",
       "purpose": "playlist count position in the 68px body",
       "sites": [
-        ["0x4b52d0", "0x24060029"]
+        ["0x4b5440", "0x24060029"]
       ]
     },
     {
       "value": "song_pitch",
       "purpose": "Songs: row creation and the page's row divisor, its own so a set can make them taller than the text rows",
       "sites": [
-        ["0x4abbc4", "0x2410004e"],
-        ["0x4ac618", "0x2402004e"]
+        ["0x4abd34", "0x2410004e"],
+        ["0x4ac788", "0x2402004e"]
       ]
     },
     {
       "value": "song_body",
       "purpose": "Songs: row background and its text container",
       "sites": [
-        ["0x4ac644", "0x24120046"],
-        ["0x4ac7e0", "0x24020078"]
+        ["0x4ac7b4", "0x24120046"],
+        ["0x4ac950", "0x24020078"]
       ]
     },
     {
       "value": "song_title24_y",
       "purpose": "Songs: 24px title position in the body, font unchanged",
       "sites": [
-        ["0x4ac82c", "0x2406000e"]
+        ["0x4ac99c", "0x2406000e"]
       ]
     },
     {
       "value": "song_meta_y",
       "purpose": "Songs: 16px metadata position in the body, font unchanged",
       "sites": [
-        ["0x4ac87c", "0x24060028"]
+        ["0x4ac9ec", "0x24060028"]
       ]
     },
     {
       "value": "scroll",
       "purpose": "all songs recreated scrollbar spans the relocated list",
       "sites": [
-        ["0x4aaab8", "0x240200be"]
+        ["0x4aac28", "0x240200be"]
       ]
     },
     {
       "value": "np_bar_w",
       "purpose": "Now Playing A-B markers span the iPod progress bar (x = start + t * width / length)",
       "sites": [
-        ["0x53ba88", "0x24020122"]
+        ["0x53f5a8", "0x24020122"]
       ]
     },
     {
       "value": "np_bar_x",
       "purpose": "Now Playing A-B markers start at the iPod progress bar's left end",
       "sites": [
-        ["0x53baa0", "0x24420032"]
+        ["0x53f5c0", "0x24420032"]
       ]
     },
     {
       "value": "stock_row",
       "purpose": "stock's own table rows (Go to, Queue, special folders): creation, Go to's scroll divisor, special folders' row height",
       "sites": [
-        ["0x538a18", "0x2410004e"],
-        ["0x538d5c", "0x2402004e"],
-        ["0x53b0fc", "0x2402004e"],
-        ["0x53f75c", "0x2405004e"],
-        ["0x5402a0", "0x2402004e"]
+        ["0x53c538", "0x2410004e"],
+        ["0x53c87c", "0x2402004e"],
+        ["0x53ec1c", "0x2402004e"],
+        ["0x54325c", "0x2405004e"],
+        ["0x543da0", "0x2402004e"]
       ]
     },
     {
       "value": "stock_body",
       "purpose": "stock's own table rows: the button and its full-height children",
       "sites": [
-        ["0x538d94", "0x24030046"],
-        ["0x538e0c", "0x24030046"],
-        ["0x53b128", "0x241e0046"],
-        ["0x5402d8", "0x24110046"]
+        ["0x53c8b4", "0x24030046"],
+        ["0x53c92c", "0x24030046"],
+        ["0x53ec48", "0x241e0046"],
+        ["0x543dd8", "0x24110046"]
       ]
     },
     {
       "value": "stock_title_y",
       "purpose": "Go to's title y in its row",
       "sites": [
-        ["0x538ec0", "0x2406000b"]
+        ["0x53c9e0", "0x2406000b"]
       ]
     },
     {
       "value": "stock_title_h",
       "purpose": "Go to's title box, which holds the row's font",
       "sites": [
-        ["0x538eb4", "0x24020014"]
+        ["0x53c9d4", "0x24020014"]
       ]
     },
     {
       "value": "search_row",
       "purpose": "Search's rows: creation (Genres' rows take the list's default height)",
       "sites": [
-        ["0x49d470", "0x2402004e"],
-        ["0x49e7b0", "0x2402004e"],
-        ["0x49f320", "0x2402004e"]
+        ["0x49d5f0", "0x2402004e"],
+        ["0x49e930", "0x2402004e"],
+        ["0x49f4a0", "0x2402004e"]
       ]
     },
     {
       "value": "search_body",
       "purpose": "Search's rows: the button and its full-height children",
       "sites": [
-        ["0x49d4a8", "0x24020046"],
-        ["0x49e7e8", "0x24020046"],
-        ["0x49f35c", "0x24020046"],
-        ["0x49f6fc", "0x24020046"],
-        ["0x49cdd8", "0x24020046"],
-        ["0x49cec4", "0x24020046"],
-        ["0x49d62c", "0x24020046"],
-        ["0x49e970", "0x24020046"],
-        ["0x49f164", "0x24020046"]
+        ["0x49d628", "0x24020046"],
+        ["0x49e968", "0x24020046"],
+        ["0x49f4dc", "0x24020046"],
+        ["0x49f87c", "0x24020046"],
+        ["0x49cf58", "0x24020046"],
+        ["0x49d044", "0x24020046"],
+        ["0x49d7ac", "0x24020046"],
+        ["0x49eaf0", "0x24020046"],
+        ["0x49f2e4", "0x24020046"]
       ]
     },
     {
       "value": "search_art",
       "purpose": "Search's rows: the artwork's width; 0 makes two lines of text, as Songs'",
       "sites": [
-        ["0x49cde0", "0x24070032"]
+        ["0x49cf60", "0x24070032"]
       ]
     },
     {
       "value": "search_title_y",
       "purpose": "Search's Songs rows: the title's y",
       "sites": [
-        ["0x49d67c", "0x2406000b"]
+        ["0x49d7fc", "0x2406000b"]
       ]
     },
     {
       "value": "search_title24_y",
       "purpose": "Search's Albums rows: the title's y",
       "sites": [
-        ["0x49e9c0", "0x2406000e"]
+        ["0x49eb40", "0x2406000e"]
       ]
     },
     {
       "value": "search_title_h",
       "purpose": "Search's rows: the title's box, which holds the row's font",
       "sites": [
-        ["0x49d670", "0x24020018"],
-        ["0x49e9b4", "0x24020018"]
+        ["0x49d7f0", "0x24020018"],
+        ["0x49eb34", "0x24020018"]
       ]
     },
     {
       "value": "search_meta_y",
       "purpose": "Search's rows: the second line's y",
       "sites": [
-        ["0x49d724", "0x24060029"],
-        ["0x49ea28", "0x24060029"]
+        ["0x49d8a4", "0x24060029"],
+        ["0x49eba8", "0x24060029"]
       ]
     },
     {
       "value": "search_meta_h",
       "purpose": "Search's rows: the second line's box, which holds the row's font",
       "sites": [
-        ["0x49d718", "0x24020010"],
-        ["0x49ea1c", "0x24020010"]
+        ["0x49d898", "0x24020010"],
+        ["0x49eb9c", "0x24020010"]
       ]
     },
     {
       "value": 225,
       "purpose": "toolbar switch pages: the title spans to the switch",
       "sites": [
-        ["0x4b7a44", "0x2407006e"],
-        ["0x4d1300", "0x2407006e"],
-        ["0x4d04b8", "0x2407006e"]
+        ["0x4b7bb4", "0x2407006e"],
+        ["0x4d19a0", "0x2407006e"],
+        ["0x4d0b58", "0x2407006e"]
       ]
     },
     {
       "value": 305,
       "purpose": "toolbar switch pages: the switch takes the right-hand slot",
       "sites": [
-        ["0x4b7b28", "0x240500bd"],
-        ["0x4d13dc", "0x240500bd"],
-        ["0x4d0594", "0x240500bd"]
+        ["0x4b7c98", "0x240500bd"],
+        ["0x4d1a7c", "0x240500bd"],
+        ["0x4d0c34", "0x240500bd"]
       ]
     },
     {
       "value": 0,
       "purpose": "toolbar switch pages: no Home or Now Playing button (the keys go there)",
       "sites": [
-        ["0x4b7bb0", "0x24070032"],
-        ["0x4b7c1c", "0x24070032"],
-        ["0x4d1468", "0x24070032"],
-        ["0x4d14d4", "0x24070032"],
-        ["0x4d061c", "0x24070032"],
-        ["0x4d0688", "0x24070032"]
+        ["0x4b7d20", "0x24070032"],
+        ["0x4b7d8c", "0x24070032"],
+        ["0x4d1b08", "0x24070032"],
+        ["0x4d1b74", "0x24070032"],
+        ["0x4d0cbc", "0x24070032"],
+        ["0x4d0d28", "0x24070032"]
       ]
     },
     {
       "value": 0,
-      "purpose": "the Library's and Streaming's stock rows take the list's default_item_height, as ours do (V1.32 passed 0, V1.36 passes 78)",
+      "purpose": "the Library's and Streaming's stock rows take the list's default_item_height, as ours do (V1.32 passed 0, V1.39 passes 78)",
       "sites": [
-        ["0x53550c", "0x2402004e"],
-        ["0x5412a4", "0x2402004e"]
+        ["0x53902c", "0x2402004e"],
+        ["0x544da4", "0x2402004e"]
       ]
     }
   ],
   "row_layout_calls": {
     "purpose": "fit ordinary row titles and their containers on every native relayout",
     "sites": [
-      ["0x533cfc", "0x0320f809"],
-      ["0x4ac6c0", "0x0320f809"],
-      ["0x4b3b28", "0x0320f809"],
-      ["0x4a6a70", "0x0320f809"],
-      ["0x4a802c", "0x0320f809"],
-      ["0x4afb5c", "0x0320f809"],
-      ["0x4b4fdc", "0x0320f809"]
+      ["0x5377fc", "0x0320f809"],
+      ["0x4ac830", "0x0320f809"],
+      ["0x4b3c98", "0x0320f809"],
+      ["0x4a6be0", "0x0320f809"],
+      ["0x4a819c", "0x0320f809"],
+      ["0x4afccc", "0x0320f809"],
+      ["0x4b514c", "0x0320f809"]
     ]
   },
   "stock_row_layout_calls": {
     "purpose": "stock's own table rows fit their title on a relayout under a set that re-pitches them",
     "sites": [
-      ["0x538e04", "0x0320f809"],
-      ["0x540348", "0x0320f809"],
-      ["0x49d554", "0x0320f809"],
-      ["0x49e894", "0x0320f809"],
-      ["0x49f404", "0x0320f809"],
-      ["0x49f7a8", "0x0320f809"]
+      ["0x53c924", "0x0320f809"],
+      ["0x543e48", "0x0320f809"],
+      ["0x49d6d4", "0x0320f809"],
+      ["0x49ea14", "0x0320f809"],
+      ["0x49f584", "0x0320f809"],
+      ["0x49f928", "0x0320f809"]
     ]
   },
   "stock_row_style_calls": {
     "purpose": "Queue's rows: the playing row's mark, and its colour under a set that re-pitches them",
     "sites": [
-      ["0x53aeac", "0x0320f809"]
+      ["0x53e9cc", "0x0320f809"]
     ]
   },
   "stock_row_text_calls": {
     "purpose": "stock's own table rows: the title's face follows its text, bound with no relayout",
     "sites": [
-      ["0x538510", "0x0320f809"],
-      ["0x53ae48", "0x0320f809"],
-      ["0x53fd48", "0x0320f809"]
+      ["0x53c030", "0x0320f809"],
+      ["0x53e968", "0x0320f809"],
+      ["0x543848", "0x0320f809"]
     ]
   },
   "stock_row_title_calls": {
     "purpose": "Queue's rows: a record with no title is named by its file, not \"(null)\"",
     "sites": [
-      ["0x53af70", "0x0320f809"]
+      ["0x53ea90", "0x0320f809"]
     ]
   },
   "navbar_resize_calls": {
     "purpose": "a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing",
     "sites": [
-      ["0x49798c", "0x8f99acc8"],
-      ["0x4a4514", "0x8f99acc8"],
-      ["0x4a850c", "0x8f99acc8"],
-      ["0x4a85a4", "0x8f99acc8"],
-      ["0x4a9ee8", "0x8f99acc8"],
-      ["0x4aa9d8", "0x8f99acc8"],
-      ["0x4aaa08", "0x8f99acc8"],
-      ["0x4af93c", "0x8f99acc8"],
-      ["0x4af964", "0x8f99ac64"],
-      ["0x4b1ce4", "0x8f99acc8"],
-      ["0x4b54b0", "0x8f99acc8"],
-      ["0x4b850c", "0x8f99acc8"],
-      ["0x4bacb4", "0x8f99acc8"],
-      ["0x4bc2bc", "0x8f99acc8"],
-      ["0x4bcdbc", "0x8f99acc8"],
-      ["0x4bd61c", "0x8f99acc8"],
-      ["0x4be0d8", "0x8f99acc8"],
-      ["0x4bf3d8", "0x8f99acc8"],
-      ["0x4bfc44", "0x8f99acc8"],
-      ["0x4c0170", "0x8f99acc8"],
-      ["0x4c1780", "0x8f99acc8"],
-      ["0x4c1eb0", "0x8f99acc8"],
-      ["0x4c3f94", "0x8f99acc8"],
-      ["0x4c5cb0", "0x8f99acc8"],
-      ["0x4c6220", "0x8f99acc8"],
-      ["0x4c7508", "0x8f99acc8"],
-      ["0x4c8ca0", "0x8f99acc8"],
-      ["0x4c9008", "0x8f99acc8"],
-      ["0x4c9ebc", "0x8f99acc8"],
-      ["0x4ca9b8", "0x8f99acc8"],
-      ["0x4cbbac", "0x8f99acc8"],
-      ["0x4cd8e4", "0x8f99acc8"],
-      ["0x4ce2a4", "0x8f99acc8"],
-      ["0x4ceee8", "0x8f99acc8"],
-      ["0x4d1b60", "0x8f99acc8"],
-      ["0x4d31cc", "0x8f99acc8"],
-      ["0x4d3600", "0x8f99acc8"],
+      ["0x497b0c", "0x8f99acc8"],
+      ["0x4a4684", "0x8f99acc8"],
+      ["0x4a867c", "0x8f99acc8"],
+      ["0x4a8714", "0x8f99acc8"],
+      ["0x4aa058", "0x8f99acc8"],
+      ["0x4aab48", "0x8f99acc8"],
+      ["0x4aab78", "0x8f99acc8"],
+      ["0x4afaac", "0x8f99acc8"],
+      ["0x4afad4", "0x8f99ac64"],
+      ["0x4b1e54", "0x8f99acc8"],
+      ["0x4b5620", "0x8f99acc8"],
+      ["0x4b867c", "0x8f99acc8"],
+      ["0x4bae24", "0x8f99acc8"],
+      ["0x4bc42c", "0x8f99acc8"],
+      ["0x4bcf2c", "0x8f99acc8"],
+      ["0x4bd78c", "0x8f99acc8"],
+      ["0x4be248", "0x8f99acc8"],
+      ["0x4bf548", "0x8f99acc8"],
+      ["0x4bfdb4", "0x8f99acc8"],
+      ["0x4c02e0", "0x8f99acc8"],
+      ["0x4c18f0", "0x8f99acc8"],
+      ["0x4c2020", "0x8f99acc8"],
+      ["0x4c4104", "0x8f99acc8"],
+      ["0x4c5e20", "0x8f99acc8"],
+      ["0x4c6390", "0x8f99acc8"],
+      ["0x4c7608", "0x8f99acc8"],
+      ["0x4c8da0", "0x8f99acc8"],
+      ["0x4c9108", "0x8f99acc8"],
+      ["0x4c9fbc", "0x8f99acc8"],
+      ["0x4caab8", "0x8f99acc8"],
+      ["0x4cbcac", "0x8f99acc8"],
+      ["0x4cd9e4", "0x8f99acc8"],
+      ["0x4ce3a4", "0x8f99acc8"],
+      ["0x4cf588", "0x8f99acc8"],
+      ["0x4d2200", "0x8f99acc8"],
+      ["0x4d386c", "0x8f99acc8"],
+      ["0x4d3c98", "0x8f99acc8"],
       ["0x4d4390", "0x8f99acc8"],
-      ["0x4d5364", "0x8f99acc8"],
       ["0x4d59f4", "0x8f99acc8"],
-      ["0x4d7550", "0x8f99acc8"],
-      ["0x4e0d28", "0x8f99acc8"],
-      ["0x4e0d70", "0x8f99acc8"],
-      ["0x4e39cc", "0x8f99acc8"],
-      ["0x4e69ac", "0x8f99acc8"],
-      ["0x4e7a30", "0x8f99acc8"],
-      ["0x4ebaf0", "0x8f99acc8"],
-      ["0x4ed408", "0x8f99acc8"],
-      ["0x4edcc8", "0x8f99acc8"],
-      ["0x4ee594", "0x8f99acc8"],
-      ["0x4f00fc", "0x8f99acc8"],
-      ["0x531f60", "0x8f99acc8"],
-      ["0x535480", "0x8f99acc8"],
-      ["0x537b08", "0x8f99acc8"],
-      ["0x53a01c", "0x8f99acc8"],
-      ["0x53b308", "0x8f99acc8"],
-      ["0x541218", "0x8f99acc8"],
-      ["0x5422e4", "0x8f99acc8"]
+      ["0x4d6084", "0x8f99acc8"],
+      ["0x4d7be0", "0x8f99acc8"],
+      ["0x4e13b8", "0x8f99acc8"],
+      ["0x4e1400", "0x8f99acc8"],
+      ["0x4e405c", "0x8f99acc8"],
+      ["0x4e703c", "0x8f99acc8"],
+      ["0x4e80c0", "0x8f99acc8"],
+      ["0x4ec180", "0x8f99acc8"],
+      ["0x4eda98", "0x8f99acc8"],
+      ["0x4ee358", "0x8f99acc8"],
+      ["0x4eec24", "0x8f99acc8"],
+      ["0x4f078c", "0x8f99acc8"],
+      ["0x535a60", "0x8f99acc8"],
+      ["0x538fa0", "0x8f99acc8"],
+      ["0x53b628", "0x8f99acc8"],
+      ["0x53db3c", "0x8f99acc8"],
+      ["0x53ee28", "0x8f99acc8"],
+      ["0x544d18", "0x8f99acc8"],
+      ["0x545de4", "0x8f99acc8"]
     ]
   },
   "private_prologues": {
-    "bitmap_create_ex": "3f001c3cac7b9c2721e09903",
-    "bitmap_destroy": "3f001c3cfc7f9c2721e09903",
-    "bitmap_lock_buffer_for_read": "3f001c3c70759c2721e09903",
-    "bitmap_lock_buffer_for_write": "3f001c3cf8749c2721e09903",
-    "bitmap_unlock_buffer": "3f001c3c80749c2721e09903",
-    "bitmap_get_line_length": "3f001c3cb47a9c2721e09903",
-    "canvas_draw_image": "3f001c3c1c239c2721e09903",
-    "slide_menu_set_spacer": "43001c3c70289c2721e09903",
-    "widget_to_local": "3d001c3cbccb9c2721e09903",
-    "stock_search": "50001c3c0c5a9c2721e09903",
-    "mcl_open_preload": "48001c3ce8fa9c2721e09903",
-    "mcl_shuffle_pick": "48001c3c10039c2721e09903"
+    "bitmap_create_ex": "40001c3c3c929c2721e09903",
+    "bitmap_destroy": "40001c3c8c969c2721e09903",
+    "bitmap_lock_buffer_for_read": "40001c3c008c9c2721e09903",
+    "bitmap_lock_buffer_for_write": "40001c3c888b9c2721e09903",
+    "bitmap_unlock_buffer": "40001c3c108b9c2721e09903",
+    "bitmap_get_line_length": "40001c3c44919c2721e09903",
+    "canvas_draw_image": "3f001c3cac399c2721e09903",
+    "slide_menu_set_spacer": "43001c3c003f9c2721e09903",
+    "widget_to_local": "3d001c3c4ce29c2721e09903",
+    "stock_search": "50001c3c2c759c2721e09903",
+    "mcl_open_preload": "48001c3c28169c2721e09903",
+    "mcl_shuffle_pick": "48001c3c501e9c2721e09903"
   },
   "event_abi_words": {
-    "0x658cc8": "0400828c",
-    "0x534d84": "12010524",
-    "0x534d98": "15010524",
-    "0x534dd0": "14010524",
-    "0x534dec": "02010524",
-    "0x534e08": "00010524",
-    "0x534e40": "ff000524",
-    "0x6766e0": "00010224",
-    "0x676b68": "02010224",
-    "0x676df8": "04010224",
-    "0x5de094": "07010224",
-    "0x6759cc": "0c000524",
-    "0x65388c": "180011ae",
-    "0x653898": "1c0002ae",
-    "0x6716a8": "1000428e",
-    "0x4f2b28": "1f008228"
+    "0x65cc78": "0400828c",
+    "0x538884": "12010524",
+    "0x538898": "15010524",
+    "0x5388d0": "14010524",
+    "0x5388ec": "02010524",
+    "0x538908": "00010524",
+    "0x538940": "ff000524",
+    "0x67a690": "00010224",
+    "0x67ab18": "02010224",
+    "0x67ada8": "04010224",
+    "0x5e2044": "07010224",
+    "0x67997c": "0c000524",
+    "0x65783c": "180011ae",
+    "0x657848": "1c0002ae",
+    "0x675658": "1000428e",
+    "0x4f31b8": "1f008228"
   },
   "settings_icons": {
     "bt_adjvol.png": "e10a70cf0d916f3512a1eb334e78b00b4524299b838a559fb3454f3d77253118",

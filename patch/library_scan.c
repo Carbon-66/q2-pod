@@ -39,7 +39,7 @@ static int full_scan __attribute__((section(".scratch"))); /* the row's, taken b
 
 /* Both halves must match for a row: a file's rows (a CUE image's tracks) share the high one, its
  * path's with ASCII case aside, as the card's. The row's name is left out: it is the path's last
- * part, or a CUE track's title (stock 0x5d3e84), whose edit keeps the row and its place in the
+ * part, or a CUE track's title (stock 0x5d7e34), whose edit keeps the row and its place in the
  * album. */
 static unsigned long long song_key(const char *path, int start, int end) {
     unsigned long long h = fnv64(FNV64_SEED, path);
@@ -327,7 +327,7 @@ static int scan_purge(void) {
     return ok;
 }
 
-/* scanAllMusicFile's body (0x5072f8) with the songs the library holds asked for first. A full scan
+/* scanAllMusicFile's body (0x50ada8) with the songs the library holds asked for first. A full scan
  * drops the table as stock's does, and asks for none: no index is there for the lookups. */
 int library_update(void *path, void *drop) {
     int full = __atomic_exchange_n(&full_scan, 0, __ATOMIC_ACQ_REL);
@@ -376,11 +376,11 @@ int library_update(void *path, void *drop) {
     return 1;
 }
 
-/* navigator_to_with_context returns once the dialog has closed (it ends in dialog_modal, 0x4f53e4),
+/* navigator_to_with_context returns once the dialog has closed (it ends in dialog_modal, 0x4f5c54),
  * and the dialog closes only after its scan thread has ended. So the flag is the thread's, if it
  * got that far, and is then cleared for a scan Back stopped first or that never opened. */
 static int full_click(void *ctx, event_t *event) {
-    int scan[4] = { 0 }; /* as Scan music now (stock 0x542328) */
+    int scan[4] = { 0 }; /* as Scan music now (stock 0x545e28) */
     __atomic_store_n(&full_scan, 1, __ATOMIC_RELEASE);
     navigator_to_with_context("dialog/updatemusic_dialog", scan);
     __atomic_store_n(&full_scan, 0, __ATOMIC_RELEASE);

@@ -34,7 +34,7 @@ Shanling's figures, as retailers and the launch press list them ([Audiophonics](
 
 ## Inside, as the device reports it
 
-Read off a Q2 running stock V1.36's kernel (`/proc`, `/sys`, the device tree) and from the stock rootfs; [internals.md](internals.md) has the detail behind the firmware lines.
+Read off a Q2 running stock V1.39's kernel (`/proc`, `/sys`, the device tree) and from the stock rootfs; [internals.md](internals.md) has the detail behind the firmware lines.
 
 | Part              | Chip, driver                                                                                                                        | Bus                            |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |

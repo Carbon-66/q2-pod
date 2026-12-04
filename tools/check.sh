@@ -17,7 +17,7 @@ PY="$PY" tools/tidy.sh
 tools/format.sh --check
 
 [ "${1:-}" = --full ] || exit 0
-zip=${2:-Q2 Firmware V1.36.zip}
+zip=${2:-Q2 Firmware V1.39.zip}
 out=dist/dev-$("$PY" -c 'import sys; sys.path.insert(0, "tools"); import build; print(build.source_sha256()[:12])')
 # The build of these sources (build.source_sha256, the hash test/patch.py checks the build against), whatever
 # the commit, if one is there already: an edit not yet committed builds anew, and a commit, rebase or amend

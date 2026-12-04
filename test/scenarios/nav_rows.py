@@ -48,8 +48,8 @@ m=Machine(); root=asset_node(m,decode((B/'ui/localmusic/album_page.bin').read_by
 for button in [w for w,n in m.nodes.items() if n['type']=='button' and n['children']]:
     check_album_tile(m,button)
 
-for address in (0x533bc4, 0x4ac588, 0x4b39f4, 0x4a6910):
-    for grid in ((0, 1) if address == 0x4a6910 else (0,)):
+for address in (0x5376c4, 0x4ac6f8, 0x4b3b64, 0x4a6a80):
+    for grid in ((0, 1) if address == 0x4a6a80 else (0,)):
         m = Machine(); w = m.page('artistinfo_page' if grid else 'folder_page', 'table_client')
         m.mock('table_row_create', 'button_create', 'image_create', 'view_create',
                'hscroll_label_create', 'gif_image_create', 'widget_use_style',
@@ -84,7 +84,7 @@ for address in (0x533bc4, 0x4ac588, 0x4b39f4, 0x4a6910):
             if into:  # the payload's chevron column is stock's, after layout
                 button=m.nodes[rows[0]]['children'][0]
                 assert m.get(into[0]+O['W_X'])==m.get(button+O['W_W'])-O['CHEVRON_W'] and m.get(into[0]+O['W_W'])==50
-            if address==0x533bc4:
+            if address==0x5376c4:
                 # Execute the real folder text/style rebind after layout: its stock 140/190px
                 # reset must no longer undo the computed width while a row pool is recycled.
                 button=m.nodes[rows[0]]['children'][0]
@@ -96,7 +96,7 @@ for address in (0x533bc4, 0x4ac588, 0x4b39f4, 0x4a6910):
                                      (0,'100% true %s %n.mp3'), (1,'plain.mp3'), (0,'x'*600)):
                     m.byte(syms['g_navbar_status'],navbar)
                     m.word(m.row_record+8,m.string(label))
-                    assert m.call(address=0x532c30,args=(button,7,0,0))==0
+                    assert m.call(address=0x536730,args=(button,7,0,0))==0
                     assert m.nodes[title]['text']==label.encode()[:511].decode()
                     assert m.get(title+O['W_W'])==width
         else:
@@ -105,7 +105,7 @@ passed()
 
 # Classic's Artists/Composers/Genres rows are one 32 px line: the leading artwork and playing gif
 # and the second line hide, and the title sits centred in the row.
-for address in (0x4b39f4,):
+for address in (0x4b3b64,):
     m=Machine(); classic_light_boot(m); w=m.page('folder_page','table_client')
     m.mock('table_row_create','button_create','image_create','view_create','hscroll_label_create','gif_image_create',
            'widget_use_style','widget_set_name','widget_set_children_layout','image_set_draw_type','image_base_set_image',
@@ -148,7 +148,7 @@ for rowart in ('1','0'):
     m.mock('table_row_create','button_create','image_create','view_create','hscroll_label_create','gif_image_create',
            'widget_use_style','widget_set_name','widget_set_children_layout','image_set_draw_type','image_base_set_image',
            'set_hscroll_label_attribute','widget_set_visible')
-    assert m.call(address=0x4ac588,args=(w,w,4,0))==0
+    assert m.call(address=0x4ac6f8,args=(w,w,4,0))==0
     rows=m.nodes[w]['children']; button=m.nodes[rows[0]]['children'][0]
     assert {m.get(r+O['W_H']) for r in rows}=={52} and m.get(button+O['W_H'])==52
     byname=lambda name: next(n for n in m.nodes[button]['children']+[g for c in m.nodes[button]['children'] for g in m.nodes[c]['children']]+[g for c in m.nodes[button]['children'] for t in m.nodes[c]['children'] for g in m.nodes[t]['children']] if m.nodes[n]['name']==name)
@@ -175,7 +175,7 @@ m=Machine(); m.config.update(THEME='1'); w=m.page('allmusic_page','table_client'
 m.mock('table_row_create','button_create','image_create','view_create','hscroll_label_create','gif_image_create',
        'widget_use_style','widget_set_name','widget_set_children_layout','image_set_draw_type','image_base_set_image',
        'set_hscroll_label_attribute','widget_set_visible')
-assert m.call(address=0x4ac588,args=(w,w,1,0))==0
+assert m.call(address=0x4ac6f8,args=(w,w,1,0))==0
 button=m.nodes[m.nodes[w]['children'][0]]['children'][0]; assert m.get(button+O['W_H'])==68
 native_row_layout(m,button); assert [m.nodes[c]['visible'] for c in m.nodes[button]['children']][1]; passed()
 
@@ -203,7 +203,7 @@ assert not [k for n in m.nodes.values() for k in n if str(k).startswith('style:'
 # The three non-pooled constructors: album tracks, artist tracks and playlists.
 # These use distinct title/container names and must receive the same native layout behavior;
 # only a drill window (playlist_page) reserves the chevron's space.
-for address,page in ((0x4a7f44,'artistinfo_page'),(0x4af8ac,'artistinfo_page'),(0x4b4ee8,'artistinfo_page'),(0x4b4ee8,'playlist_page')):
+for address,page in ((0x4a80b4,'artistinfo_page'),(0x4afa1c,'artistinfo_page'),(0x4b5058,'artistinfo_page'),(0x4b5058,'playlist_page')):
     for reopen in range(2):
         m=Machine(); w=m.page(page,'scroll_view')
         m.word(w+O['W_PARENT'],m.top); m.word(m.top+O['W_PARENT'],m.wm)
@@ -219,12 +219,12 @@ for address,page in ((0x4a7f44,'artistinfo_page'),(0x4af8ac,'artistinfo_page'),(
                'deque_size','tk_snprintf','batch_get_selectitem','file_is_playing','getFormatString',
                'getMusicByPlayList','get_albumcover_listsize','mclGetPlayStatus','list_get_img_pic',
                'strcmp@GLIBC_2.0','toolsTrimLeft','toolsTrimRight')
-        m.handlers[0x4ad020]='row_toolbar'
+        m.handlers[0x4ad190]='row_toolbar'
         assert m.call(address=address,args=(w,0,0,0))==0
         buttons=[n for n,v in m.nodes.items() if v['type']=='button']
         assert len(buttons)==1
         check_title_bounds(m,buttons[0],drill=page=='playlist_page')
-        if address==0x4b4ee8:
+        if address==0x4b5058:
             button=buttons[0]
             more=next(c for c in m.nodes[button]['children'] if m.nodes[c]['name'].startswith('img_more'))
             native_row_layout(m,button)

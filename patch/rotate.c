@@ -5,7 +5,7 @@
 extern int stock_rotate_trampoline(void *fb, void *img, const int *r, int o);
 
 /* rotate_bgra8888_image(fb, img, r, o), which every flush of this 32-bit screen goes through (its
- * one caller, soft_rotate_image, sends it only BGRA8888 pairs). Stock's worker (0x6e0f30) copies a
+ * one caller, soft_rotate_image, sends it only BGRA8888 pairs). Stock's worker (0x6e4ee0) copies a
  * pixel at a time by a 4-byte memcpy call, about 45 instructions a pixel, down the framebuffer's
  * columns. For the Q2's turn, 270, the same pixels go to the same places a word at a time, along
  * the framebuffer's rows: image pixel (x, y) is framebuffer pixel (image height - 1 - y, x). Any
@@ -13,7 +13,7 @@ extern int stock_rotate_trampoline(void *fb, void *img, const int *r, int o);
 /* ponytail: rows where stock goes down the columns, which leaves stock's page while page and canvas
  * are two buffers, as a flush's are. Like stock, it checks no bounds. A lock that fails goes to
  * stock's body too, both bitmaps unlocked first, which stock skips: its graphic buffer's unlock
- * (0x69da60) does nothing. */
+ * (0x6a1a10) does nothing. */
 int ringnav_rotate(void *fb, void *img, const int *r, int o) {
     if (o != 270 || r[2] <= 0 || r[3] <= 0) return stock_rotate_trampoline(fb, img, r, o);
     unsigned fl = bitmap_get_physical_line_length(fb), il = bitmap_get_physical_line_length(img);

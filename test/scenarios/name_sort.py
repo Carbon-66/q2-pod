@@ -1,5 +1,5 @@
-"""The library's name order (patch/name_sort.c): name_less, which the two hooked comparators (0x5cc870, the default
-order, and 0x5cd188, the Japanese one) call for every pair their CJK rule leaves to stock, against stock's own bodies
+"""The library's name order (patch/name_sort.c): name_less, which the two hooked comparators (0x5d0808, the default
+order, and 0x5d1120, the Japanese one) call for every pair their CJK rule leaves to stock, against stock's own bodies
 through their trampolines, on the same records, each pair both ways round in both orders: test/fw/test_name_sort.py's
 cases (stock's recorded answers checked too where name_less answers), numbers past 2^31 - 1, which the Q2's atoi
 saturates, and a few thousand generated names of every kind, half of the pairs alike but for one change. Which pairs
@@ -93,7 +93,7 @@ for a, b in (('Track 9999999999', 'Track 2147483647'), ('Track 2147483648', 'Tra
 passed()
 # generated names: words, numbers, punctuation, blanks, every script's first bytes, bytes of any value and names past
 # 960 bytes; half of the pairs a name and a variation of it
-rnd = random.Random(0x5cc870)
+rnd = random.Random(0x5d0808)
 WORDS = ['The', 'the', 'A', 'a', 'An', 'Love', 'Track', 'TRACK', 'Disc', 'Vol.', 'No.', 'Them', 'Anthrax', 'ab', 'AB', 'x', 'X']
 NUMS = ['0', '1', '2', '9', '10', '007', '0010', '99', '2147483647', '2147483648', '9999999999', '00000000001', '123456789012']
 MB = [s.encode() for s in ('\u00c9', '\u00e9', '\u0410', '\u03c9', '\u0e01', '\u3042', '\u30a2', '\u3001', '\u3000', '\u4e2d', '\u7231',

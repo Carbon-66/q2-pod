@@ -80,7 +80,7 @@ class Node:
         return C.c_ubyte.from_address(self.addr + offset)
 
     def clickable(self, ctx=0):
-        """An EVT_CLICK on its emitter (V1.36: emitter @0x60, its first item, type @8, next @0x20)."""
+        """An EVT_CLICK on its emitter (V1.39: emitter @0x60, its first item, type @8, next @0x20)."""
         item = C.create_string_buffer(0x28)
         struct.pack_into('<Q', item, 0, ctx)
         struct.pack_into('<i', item, O['EMIT_TYPE'], EVT_CLICK)
@@ -1348,7 +1348,7 @@ def test_a_line_too_long_scrolls_in_its_label_never_a_wider_box(fw, st):
 
 
 def test_v134s_wrapping_label_gets_the_box_its_wrapped_lines_need(fw, st):
-    """V1.36's plain toast is one word-wrapping label: AWTK sizes it, the box follows its height."""
+    """V1.39's plain toast is one word-wrapping label: AWTK sizes it, the box follows its height."""
     ui = classic(fw, st)
     win = ui.window('msginfo_dialog', kind='dialog')
     label = ui.add('label', win, (10, 100, 355, 120))
@@ -3017,7 +3017,7 @@ def test_the_follow_owed_from_the_dark_scrolls_at_once(fw, st):
     assert fw.calls('scroll_view_scroll_to') and st('lyric_glide').value == 0
 
 
-NP_UPDATE = 0x53cf08  # Now Playing's update, whose lyric follow is ringnav_lyric_follow (LYRIC_FOLLOW)
+NP_UPDATE = 0x540a28  # Now Playing's update, whose lyric follow is ringnav_lyric_follow (LYRIC_FOLLOW)
 
 
 @pytest.mark.parametrize('wake', ['tick', 'frame'])
@@ -3047,7 +3047,7 @@ def test_the_update_owed_from_the_dark_follows_at_once_whichever_runs_it_first(f
         assert not libc.mprotect(NP_UPDATE & ~0xfff, 0x2000, 3)
 
 
-LYRIC_ROWS = 0x53b67c  # stock's rebuild of scroll_lrc's rows, which ringnav_lyric_rows calls
+LYRIC_ROWS = 0x53f19c  # stock's rebuild of scroll_lrc's rows, which ringnav_lyric_rows calls
 
 
 def rows_rebuilt(fw, win, result=0):

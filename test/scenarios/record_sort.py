@@ -1,6 +1,6 @@
 """The library list sorts' moves (patch/record_sort.c, tools/build.py RECORD_SORTS): stock's three library-query calls of
 libcstl's algo_sort_if go to ringnav_record_sort, libcstl 2.2.0's sort with each row moved by its 88 bytes. Here the MIPS
-build runs it over rows in emulated memory with stock's own album order (0x5063f0: disc, then track) on
+build runs it over rows in emulated memory with stock's own album order (0x509ea0: disc, then track) on
 test/fw/record_sort_cases.py's ALBUM_ORDER lists, which stock's algo_sort_if sorted on the Q2's libcstl: the same number
 of questions, the same order, every row's bytes its own, one list down to the depth limit's heap sort. A list of another
 element type, part of a deque or no comparator goes to stock's algo_sort_if as it came, word for word, before a row
@@ -12,14 +12,14 @@ from record_sort_cases import ALBUM_ORDER
 from build import RECORD_SORTS
 
 SORT = payload_syms['ringnav_record_sort']
-ALBUM_LESS = 0x5063f0  # getMusicByAlbum's comparator: two loads each, one store of the answer, no call
+ALBUM_LESS = 0x509ea0  # getMusicByAlbum's comparator: two loads each, one store of the answer, no call
 # toolsQueryDbTable's, toolsQueryDbTableAndSort's and toolsQueryContentDbTable's calls, named here, not read back
-NAME_SORTS = (0x5dae90, 0x5db0c8, 0x5db494)
+NAME_SORTS = (0x5dee40, 0x5df078, 0x5df444)
 # stock's other algo_sort_if calls (toolsLoadDirectory, getAllOftenRecord, getMusicByAlbum and its kin): stock's jalr
 OTHER_SORTS = (0x5d5560, 0x509de4, 0x50a494, 0x50a6e8, 0x50a9b4, 0x50ac80, 0x50af4c)
 assert tuple(RECORD_SORTS) == NAME_SORTS, RECORD_SORTS
 for at in NAME_SORTS:  # the algo_sort_if import's load, then the payload's call where stock's jalr was
-    assert struct.unpack_from('<II', demo, fileoff(demo, at - 4)) == (0x8f99fa34, jal(SORT)), hex(at)
+    assert struct.unpack_from('<II', demo, fileoff(demo, at - 4)) == (0x8f99fa58, jal(SORT)), hex(at)
 for at in OTHER_SORTS:
     assert struct.unpack_from('<I', demo, fileoff(demo, at))[0] == 0x0320f809, hex(at)  # jalr t9
 assert any(c['depth_limit'] for c in ALBUM_ORDER)

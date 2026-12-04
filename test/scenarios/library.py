@@ -40,7 +40,7 @@ for boot,want in ((lambda k:classic_light_boot(k,'1'),''),(lambda k:classic_ligh
     m.mock('list_get_img_pic'); m.word(m.row_record+8,m.string('Song')); m.word(m.row_record+12,m.string('/mnt/mmc/x.flac')); m.word(m.row_record+0x48,1)
     for artist,text in (('Mac Quayle','Mac Quayle'),('',want),('Unknown','Unknown'),('',want)):
         m.word(m.row_record+0x18,m.string(artist))
-        rc=m.call(address=0x4ab208,args=(button,0,0,0)); assert rc==0,(rc,artist,[c[:2] for c in m.calls][-6:])
+        rc=m.call(address=0x4ab378,args=(button,0,0,0)); assert rc==0,(rc,artist,[c[:2] for c in m.calls][-6:])
         assert m.nodes[meta].get('text')==text,(artist,m.nodes[meta].get('text'),want)
     assert m.formats==(['Unknown Artist']*2 if want else []),m.formats
 passed()
@@ -59,7 +59,7 @@ def ordered(names,cmp):
     rs={sort_rec(n):n for n in names}
     return [rs[r] for r in sorted(rs,key=cmp_to_key(lambda x,y: -1 if less(x,y) else 1 if less(y,x) else 0))]
 names=['Daft Punk','The Cure','Coldplay','Them Crooked Vultures','A Tribe Called Quest','Anthrax','The','an Orchestra','Toto']
-for cmp in (0x5cd188,0x5cc870):
+for cmp in (0x5d1120,0x5d0808):
     assert ordered(names,cmp)==['Anthrax','Coldplay','The Cure','Daft Punk','an Orchestra','The','Them Crooked Vultures','Toto','A Tribe Called Quest'],ordered(names,cmp)
     passed()
     cjk=['안녕하세요','你好','𠮷野','さくら','世界','가나다','アイドル','あいしてる','月亮','사랑해','你好呀','你好A']
@@ -78,16 +78,16 @@ assert [key(t) for t in ('  The Cure','THE CURE','The ','The  Cure','A','An ','A
 # the restored queue paused (mode 3) through player_start as playing_page_init would, and opens no
 # page; a 0xff class starts nothing, as the page's init. Car mode (mode 2) opens Now Playing as stock.
 boot=payload_syms['ringnav_boot']
-assert struct.unpack_from('<I',demo,fileoff(demo,0x534cf8))[0]==jal(boot)
+assert struct.unpack_from('<I',demo,fileoff(demo,0x5387f8))[0]==jal(boot)
 for car,cls,want in ((0,1,[(0x5550,4,1,3)]),(0,0xff,[]),(1,0xf003,[])):
     m=Machine(); m.word(syms['g_memory_info'],cls); m.byte(syms['g_carmode'],car)
-    m.u.reg_write(UC_MIPS_REG_GP,0xa3aae0); m.u.reg_write(UC_MIPS_REG_SP,0x7000f000)
+    m.u.reg_write(UC_MIPS_REG_GP,0xa40120); m.u.reg_write(UC_MIPS_REG_SP,0x7000f000)
     m.u.reg_write(UC_MIPS_REG_S0,0x5550); m.u.reg_write(UC_MIPS_REG_S1,4)
-    # Require Output on: stock's test ahead of the resume (0x534c44) skipped it, whatever was connected; it
-    # falls through to Memory Playback's own test now (0x534c54), and the context's build runs as with it off.
-    m.byte(syms['g_block_withoutphone_flag'],1); m.u.emu_start(0x534c44,0x534c58,count=10)
-    assert 0x534c50<=m.u.reg_read(UC_MIPS_REG_PC)<0x534c5c  # not 0x534d40, past the resume
-    m.u.emu_start(0x534cc4,0x534d00,count=1000)
+    # Require Output on: stock's test ahead of the resume (0x538744) skipped it, whatever was connected; it
+    # falls through to Memory Playback's own test now (0x538754), and the context's build runs as with it off.
+    m.byte(syms['g_block_withoutphone_flag'],1); m.u.emu_start(0x538744,0x538758,count=10)
+    assert 0x538750<=m.u.reg_read(UC_MIPS_REG_PC)<0x53875c  # not 0x538840, past the resume
+    m.u.emu_start(0x5387c4,0x538800,count=1000)
     nav=[c for c in m.calls if c[0]=='navigator_to_with_context']
     assert m.started==want
     if car:
@@ -191,18 +191,18 @@ assert m.call(address=HOOKS['load_localclass_list'][0],args=(0xf001,0,0,0),gap=0
 assert m.names(m.get(syms['p_deque_showlist']))==['T1','T2'] and m.get(syms['tools_pdeq_directory'])==staging and not m.items(staging)
 assert ('getAllMusic',2,1) in m.calls and ('title',0xf001,['T1','T2']) in m.calls
 assert not [c for c in m.calls if c[0] in ('stock_localclass','deque_assign','deque_init_copy')]; passed()
-# Songs' cover tasks: stock's albumcoverinfo_init at the page's open (0x4acda8) and both branches of
-# its return (0x4ab788 reloads, 0x4ab830 keeps the list) malloc'd each row's name and path for a task
-# that the cover list's copy (0x5c639c) duplicates, and never freed them. With malloc and free
-# counted, and the list's elements copied and destroyed (0x5c5c48) as libcstl does, what stays
+# Songs' cover tasks: stock's albumcoverinfo_init at the page's open (0x4acf18) and both branches of
+# its return (0x4ab8f8 reloads, 0x4ab9a0 keeps the list) malloc'd each row's name and path for a task
+# that the cover list's copy (0x5c9edc) duplicates, and never freed them. With malloc and free
+# counted, and the list's elements copied and destroyed (0x5c9788) as libcstl does, what stays
 # allocated after each is what the list holds.
 
 m=SongCoversMachine(); rows=[m.song(f'Row {i}') for i in range(3)]
 for i in (0,2): m.word(rows[i]+O['REC_ALBUM'],m.string(f'Album {i}'))
 m.word(rows[1]+O['REC_ALBUM'],0)  # no name: no copy
 m.word(syms['p_deque_showlist'],m.deque(rows))
-for start,end in ((0x4acda4,0x4acdb0),(0x4ab780,0x4ab790),(0x4ab828,0x4ab838)):
-    m.u.reg_write(UC_MIPS_REG_SP,0x7000f000); m.u.reg_write(UC_MIPS_REG_GP,0xa3aae0)
+for start,end in ((0x4acf14,0x4acf20),(0x4ab8f0,0x4ab900),(0x4ab998,0x4ab9a8)):
+    m.u.reg_write(UC_MIPS_REG_SP,0x7000f000); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
     m.u.reg_write(UC_MIPS_REG_T9,syms['albumcoverinfo_init'])
     m.u.emu_start(start,end,count=m.budget); assert m.u.reg_read(UC_MIPS_REG_PC)==end
     covers=m.items(m.get(syms['pdeq_albumcoverlist']))

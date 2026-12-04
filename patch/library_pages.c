@@ -66,14 +66,14 @@ void art_twins(void *list) {
     for (unsigned i = 0; i < deque_size(list); ++i)
         if (art_key(buf, list, i) == buf) I(deque_at(list, i), REC_TWIN) = -1;
 }
-/* The Albums row renderer's snprintf(buf, 0x100, "%s", album) (0x4a52bc), a2 the row. */
+/* The Albums row renderer's snprintf(buf, 0x100, "%s", album) (0x4a542c), a2 the row. */
 int ringnav_art_name(char *buf, unsigned size, unsigned row, const char *album) {
     char key[256];
     void *list = P(p_deque_showlist, 0);
     return snprintf(buf, size, "%s", row < deque_size(list) ? art_key(key, list, row) : album);
 }
 /* albumcoverinfo_init's and foldercoverinfo_init's _deque_push_back of each row's cover task
- * (0x4f79c4, 0x4f7b6c): the list's copy (0x5c639c) duplicates the task's name and path, which stock
+ * (0x4f8264, 0x4f840c): the list's copy (0x5c9edc) duplicates the task's name and path, which stock
  * malloc'd for it and never freed. */
 void ringnav_cover_push(void *covers, void *task) {
     _deque_push_back(covers, task);
@@ -119,7 +119,7 @@ static int covers_hold(void *list, const char *(*key)(char *, void *, unsigned))
     return same;
 }
 /* The Albums page's albumcoverinfo_init calls: at its init, and each time it comes back on top
- * (0x4a5b88), when an album's songs, Now Playing or a menu leave its cover list as it was. The
+ * (0x4a5cf8), when an album's songs, Now Playing or a menu leave its cover list as it was. The
  * same list, with library_gen as it was then (Refresh Cover Flow, which empties .sldp, and a scan
  * step it), keeps its ready flags, so the rows show the covers made at once rather than the
  * placeholder until the worker marks each again; the cover tasks that follow skip rows marked.
@@ -335,7 +335,7 @@ static const char *artist_key(char *buf, void *list, unsigned i) {
                ? st.art_keys[i]
                : 0;
 }
-/* The artist page's albums renderer's snprintf of the name (0x4adb4c), a2 the row. */
+/* The artist page's albums renderer's snprintf of the name (0x4adcbc), a2 the row. */
 int ringnav_artist_art_name(char *buf, unsigned size, unsigned row, const char *album) {
     const char *k = artist_key(0, P(p_deque_showlist, 0), row);
     return snprintf(buf, size, "%s", k ? k : album);
@@ -344,7 +344,7 @@ int ringnav_artist_art_name(char *buf, unsigned size, unsigned row, const char *
 int ringnav_artist_covers(void *list) {
     return st.art_keys ? rename_covers(list, artist_key) : albumcoverinfo_init(list);
 }
-/* The album page's big cover, snprintf of classinfo +0xd (0x4a910c): its Albums row's cover task
+/* The album page's big cover, snprintf of classinfo +0xd (0x4a927c): its Albums row's cover task
  * name, as the thread hashed it, when that is this album's key. */
 int ringnav_art_header(char *buf, unsigned size, const char *fmt, const char *album) {
     void *covers = P(pdeq_albumcoverlist, 0);
@@ -704,7 +704,7 @@ int ringnav_folder_back(void *yoffset, void *index) {
     return result;
 }
 
-/* folder_page's row click (stock's, 0x532414): a row that enters a folder pushes its list in. */
+/* folder_page's row click (stock's, 0x535f14): a row that enters a folder pushes its list in. */
 int ringnav_folder_click(void *ctx, event_t *event) {
     int layer = g_folder_layer, result = stock_folder_click_trampoline(ctx, event);
     if (g_folder_layer > layer) folder_push(1);

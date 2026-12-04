@@ -1155,7 +1155,7 @@ def test_the_headsets_level_is_read_at_its_pace(fw, lit, failed, limit, gap):
 
 @pytest.mark.parametrize('limit, want', [(100, reads_as(100)), (60, 60)])
 def test_the_headsets_own_keys_move_the_q2s_volume_to_the_limit(fw, stock_bytes, limit, want):
-    level = stock_bytes(0xa4cbb5, 1)  # stock responseSetVolume's level
+    level = stock_bytes(0xa527f5, 1)  # stock responseSetVolume's level
     vol = VolPoll(fw, limit=limit, volume=40)
     vol.headset.level = 100
     vol.poll()
@@ -1165,7 +1165,7 @@ def test_the_headsets_own_keys_move_the_q2s_volume_to_the_limit(fw, stock_bytes,
 
 
 def test_the_volume_dialogs_slider_follows_the_headset(fw, stock_bytes):
-    stock_bytes(0xa4cbb5, 1)
+    stock_bytes(0xa527f5, 1)
     vol = VolPoll(fw, volume=40)
     name = C.create_string_buffer(b'volume_dialog')
     fw.mock('window_manager_get_top_window', lambda *_: 0x5100)
@@ -1364,7 +1364,7 @@ def test_a_game_in_front_keeps_the_loop_paced_and_one_behind_now_playing_doesnt(
     assert fw.fn('ui_loop__np_animating', C.c_int)() == (not native)
 
 
-NP_UPDATE = 0x53cf08  # Now Playing's update: (window, force); the title, artist, heart and lyric rows only forced or flagged
+NP_UPDATE = 0x540a28  # Now Playing's update: (window, force); the title, artist, heart and lyric rows only forced or flagged
 
 
 class NowPlayingFront:

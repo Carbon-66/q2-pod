@@ -12,7 +12,7 @@ A = (UC_MIPS_REG_A0, UC_MIPS_REG_A1, UC_MIPS_REG_A2, UC_MIPS_REG_A3)
 PAGE = 4096
 TP_SLOT = 0x7000
 STUB_RET = 0x7ffe0000
-AUTH = 0x430114  # the player's licence check
+AUTH = 0x430884  # the player's licence check
 
 
 def dynsyms(path):

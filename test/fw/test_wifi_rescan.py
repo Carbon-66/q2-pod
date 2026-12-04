@@ -10,7 +10,7 @@ from host import tools_build
 
 WPA_HOOK = tools_build.WPA_HOOK
 
-# usr/bin/wifi_connect.sh as V1.36 ships it, before the hook
+# usr/bin/wifi_connect.sh as V1.39 ships it, before the hook
 STOCK = '''#!/bin/sh
 #
 #

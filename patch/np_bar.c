@@ -205,7 +205,7 @@ void bar_title(widget_t *bar, widget_t *top) {
 
 /* No knob in any state on a plain slider (tools/ipod.py plain_slider): Now Playing's, Quick
  * Settings' brightness and the settings slider pages'. The asset's style name has no theme entry,
- * and stock then reads what the inline style leaves out from its default slider style (0x6b48cc),
+ * and stock then reads what the inline style leaves out from its default slider style (0x6b887c),
  * whose icon is the knob: rounded_n, rounded_o focused or over, rounded_p pressed. With one, stock
  * draws it, sizes the dragger to it and fills and seeks short of the ends by half of it. An icon
  * that's no string reads as none (value_str). An empty one in the asset would too, as on stock's
@@ -218,7 +218,7 @@ void slider_knobless(widget_t *slider) {
         widget_set_prop_int(slider, knob[i], 0);
 }
 
-/* Scrub (docs/internals.md#scrub-ipod) follows stock's own key seek (0x53e000): the page's 250 ms
+/* Scrub (docs/internals.md#scrub-ipod) follows stock's own key seek (0x541b20): the page's 250 ms
  * timer stops, the slider and label_playtime preview the target, player_seek_time commits it once
  * on exit in track seconds (it adds a CUE track's start), and the timer restarts. */
 /* The accent's light tone (Minimal's own accent: MINIMAL_FILL) fills the progress bar in every

@@ -141,7 +141,7 @@ static int library_query(int content, const char *db, const char *sql, void *row
     char *expanded = sql && strstr(sql, LIBRARY_SCOPE_TOKEN) ? library_scope_query(sql) : 0;
     const char *query = expanded ? expanded : sql;
     /* Split Artists and Genres: tag_split.c. Widened, the row callback's own test of the tag
-     * (strcmp with the page's name at 0x507138, which its arg is) is left out, as with no arg. */
+     * (strcmp with the page's name at 0x50abe8, which its arg is) is left out, as with no arg. */
     char *split = query ? tag_split_sql(query) : 0;
     if (split) query = split;
     int result = content == 2 ? stock_sorted_query_trampoline(db, query, row, (int)arg)
@@ -394,7 +394,7 @@ void drop_input(void) {
  **************************************************************************************************/
 
 /* Home and Coverflow step their slide_menu with one retargeted animator (home_step): stock
- * scroll_to (0x606290) starts a new animator per call and orphans the running one, so fast
+ * scroll_to (0x60a240) starts a new animator per call and orphans the running one, so fast
  * ticks leave several fighting over the offset and committing the index twice. */
 static int carousel_page(widget_t *top) {
     const char *name = top ? widget_get_prop_str(top, "name", "") : "";
@@ -741,7 +741,7 @@ static void select(menu_t *m, int id) {
 }
 
 /* The list whose rows g_menu holds for the rest of its own paint, else 0: set by its painters
- * alone, between its background hook and its border hook, one widget_paint (0x6727fc) with nothing
+ * alone, between its background hook and its border hook, one widget_paint (0x6767ac) with nothing
  * but paint code in between. Any other load, the list's next background, its border's end and the
  * next frame clear it; compared, never dereferenced. Input, taps and timers use load_rows. */
 static widget_t *painted_rows __attribute__((section(".scratch")));
@@ -1704,12 +1704,12 @@ static void draw_letter(canvas_t *canvas, const unsigned *c, unsigned n, rect_t 
 }
 
 /* A page whose list is in an order of its own, where a row's first letter says nothing of how far
- * a spin has got: an album's songs (disc and track, comparator 0x5063f0), Up Next (play order),
+ * a spin has got: an album's songs (disc and track, comparator 0x509ea0), Up Next (play order),
  * Chapters (the file's), Edit Playlist's songs as added (ple_listing; its Add Songs picker is A to
  * Z). In Library's song list the class decides (internals.md, fast-scroll letter): Recent, Frequent
  * and Recently Added (0xf007-0xf009), Songs under Time added (getAllMusic 3 and 4) and a playlist's
  * songs (0xff13) under its Sort's Time added (g_playlistsort_flag not 0, getMusicByPlayList
- * 0x50b6c8) are in their own order. */
+ * 0x50f178) are in their own order. */
 static int own_order(const char *page) {
     if (!tk_strcmp(page, "allmusic_page")) {
         int cls = I(g_class_type, 0), sort = I(g_sort_flag, 0);
@@ -1940,7 +1940,7 @@ static void paint_caps(widget_t *w, canvas_t *canvas) {
  * selection settles, through stock's scroller with every label's holds and pace
  * (ringnav_hscroll_start); every other row keeps its ellipsis. Only a title stock would scroll on
  * focus alone (only_focus; no row is focused): stock's timer stops such a label on its first tick
- * unless it is focused (0x5fb7ac), so only_focus is off while this one runs. It loops, so each pass
+ * unless it is focused (0x5ff75c), so only_focus is off while this one runs. It loops, so each pass
  * ends on its lull (ringnav_hscroll_lull), which counts it and stops it after the last, or once the
  * row isn't the selected one on a lit, usable screen: a dark screen or a covered page costs at most
  * the rest of one pass. A row is its widget and its id, as a table's pool can hold the selection in
@@ -1994,7 +1994,7 @@ static int marq_moved(const void *info) {
         return 0;
     }
     widget_t *label = row_scroller(row, 2);
-    /* stock's two margins (2 px each by default, 0x5fb23c) count towards its ellipsis */
+    /* stock's two margins (2 px each by default, 0x5ff1ec) count towards its ellipsis */
     int over = label ? I(label, HSCROLL_TEXT_W) + 4 - I(label, W_W) : 0;
     if (over <= 0 || !B(label, HSCROLL_ONLY_FOCUS)) return 0; /* until it moves */
     B(label, HSCROLL_LOOP) = 1;
@@ -2021,7 +2021,7 @@ int ringnav_hscroll_start(widget_t *w) {
     if (!speed || speed > HSCROLL_PACE) I(w, HSCROLL_SPEED) = HSCROLL_PACE;
     return stock_hscroll_start_trampoline(w);
 }
-/* Stock's Albums rows since V1.36 (ALBUM_LABELS in tools/build.py): the list row's artist line and
+/* Stock's Albums rows since V1.39 (ALBUM_LABELS in tools/build.py): the list row's artist line and
  * a grid cell's title take stock's attributes here, then the focus flag V1.34 gave them, which
  * stock now sets in Menu Mode alone. No row's parent has the focus under ringnav, so they stay
  * still. */
@@ -3037,7 +3037,7 @@ static const char *ui_redirect(const char *name, char *buf) {
 /* The value of group (G_PITCH, G_BODY, ...) in the set theme_boot wrote (st.geom). */
 int geom(int group) { return boot_values[st.geom][group]; }
 
-/* An A-B marker's x for point t (stock 0x53b9d8, from its three calls in the markers' placement:
+/* An A-B marker's x for point t (stock 0x53f4f8, from its three calls in the markers' placement:
  * AB_X_CALLS in tools/build.py), on the boot set's bar (the np_bar_x and np_bar_w immediates):
  * Classic's bar fitted to the track (ipod_times) takes it along, at the same share of it. 0, no
  * point to mark, stays. */
@@ -3376,8 +3376,8 @@ static int pressed_pill(widget_t *w, canvas_t *canvas) {
 }
 
 /* Songs' action bar, and an album page's, as a plain row (a set's action_row, its view
- * tools/ipod.py sizes). Stock rebuilds its children on each refresh (0x4a9e78, an album page's
- * 0x4a8494): the label first, then Play All's image and maybe Sort's, each bound as it is made.
+ * tools/ipod.py sizes). Stock rebuilds its children on each refresh (0x4a9fe8, an album page's
+ * 0x4a8604): the label first, then Play All's image and maybe Sort's, each bound as it is made.
  * They stay as hit areas: the label at the list's text x in the row's face and size, Play All's
  * image over the row's left without its icon, Sort's three bars (tools/art.py) over the right.
  * Their first child's height says they are done. */
@@ -4181,7 +4181,7 @@ int compact_now_playing(void) {
         }
         /* A prompt (Shut Down? and ours) is usable, but Now Playing opened under its modal loop
          * and the prompt came back over it: a second Shut Down? (#303). The hold cancels it, as
-         * the prompt's own Return does (dialog_quit 4, 0x499bdc). */
+         * the prompt's own Return does (dialog_quit 4, 0x499d5c). */
         if (!tk_strcmp(name, "confirminfo_dialog")) {
             dialog_quit(top, 4);
             return 0;
@@ -4273,7 +4273,7 @@ widget_t *np_more(void) {
 }
 
 /* An album, artist/composer/genre or folder row: the query stock would run for it, as
- * batch_add_file (0x4ff344) expands each class. Artist 0xf004/0xff01 rows name the artist at +0x18,
+ * batch_add_file (0x502d44) expands each class. Artist 0xf004/0xff01 rows name the artist at +0x18,
  * composer 0xf005/0xff02 at +0x20, genre 0xf006/0xff03 at +0x1c; classinfo +0xa.. flags Unknown. */
 const unsigned char qm_by[] = { REC_ARTIST, 0x20, 0x1c };
 int class_query(unsigned cls, void *r) {
@@ -4624,7 +4624,7 @@ int ringnav(void *ctx, event_t *event) {
     widget_t *front = window_manager_get_top_window(window_manager());
     if (usable() && field_key(front, key)) return STOP;      /* before stock's track skip */
     if (usable() && store_tabs_key(front, key)) return STOP; /* the App Store's and Era's tabs */
-    /* The restart toast's msginfo_dialog stops Previous and Next itself (0x49b7c8), for its 2 s of
+    /* The restart toast's msginfo_dialog stops Previous and Next itself (0x49b948), for its 2 s of
      * the 3 s: the same key goes on. ponytail: the toast stays up its time; another key is still
      * stopped. */
     if ((key == KEY_BACK_BTN || key == KEY_FWD_BTN) && restart_armed(key == KEY_FWD_BTN) && front &&
@@ -4649,9 +4649,9 @@ int ringnav(void *ctx, event_t *event) {
             return STOP;
         }
         /* The library scan's dialog, once its scan has ended: stock's Return and Cancel only stop
-         * a scan (0x4a2574) and do nothing until its timer (0x4a2bac) has counted SCAN_DONE to 3
+         * a scan (0x4a26f4) and do nothing until its timer (0x4a2d2c) has counted SCAN_DONE to 3
          * and slept 2 s (1 s until V1.34), ~2.4 s, then close it itself; so a press there seemed
-         * lost. The dialog's init clears SCAN_DONE (0x4a2de4). dialog_quit is safe twice, so the
+         * lost. The dialog's init clears SCAN_DONE (0x4a2f64). dialog_quit is safe twice, so the
          * timer's own close after ours does nothing. */
         if (top && *(volatile int *)SCAN_DONE &&
             !tk_strcmp(widget_get_prop_str(top, "name", ""), "updatemusic_dialog")) {
@@ -4753,7 +4753,7 @@ int ringnav(void *ctx, event_t *event) {
     /* Match the stock power-key release exclusions, including release after long press. */
     if (key == KEY_CENTER &&
         (g_power_longkey || g_ingore_bootkey_flag || *(volatile unsigned char *)BOOT_KEY_GUARD)) {
-        /* V1.36's confirm takes every Centre release itself (0x499b9c), so the one that ends the
+        /* V1.39's confirm takes every Centre release itself (0x499d1c), so the one that ends the
          * hold that opened Shut Down? never reaches on_wm_keyup_fun, which cleared these: cleared
          * here, or each later Centre in the prompt is dropped as that release (#303). */
         widget_t *held = window_manager_get_top_window(window_manager());

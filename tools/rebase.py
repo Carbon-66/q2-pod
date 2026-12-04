@@ -703,8 +703,8 @@ class Stock:
             files = ((m.name, t.extractfile(m)) for m in t.getmembers())
             self.blobs = {name: f.read() for name, f in files if f}
         self.version = self.blobs['firmware_v20.info'].decode().splitlines()[1]
-        # ponytail: a real stock ZIP named otherwise (a 'V1.36b' version, a '(final)' folder) is refused until these patterns are widened
-        check(re.fullmatch(r'V[0-9]+(?:\.[0-9]+)+', self.version), f'{zip_path}: version {self.version!r} is no stock version (as V1.36 is)')
+        # ponytail: a real stock ZIP named otherwise (a 'V1.39b' version, a '(final)' folder) is refused until these patterns are widened
+        check(re.fullmatch(r'V[0-9]+(?:\.[0-9]+)+', self.version), f'{zip_path}: version {self.version!r} is no stock version (as V1.39 is)')
         check(re.fullmatch(r'[A-Za-z0-9 ._-]+/update\.tar', self.member), f'{zip_path}: folder {self.member!r} is no update.tar in a plainly named folder')
         self.dir = pathlib.Path(tempfile.mkdtemp(prefix=self.sha[:12] + '-', dir=work))
         self.squashfs = self.dir/'rootfs.squashfs'

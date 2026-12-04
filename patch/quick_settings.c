@@ -61,7 +61,7 @@ static int quick_long(const void *unused) {
     }
     navigator_to(page == 1   ? "systemset/wifi_page"
                  : page == 2 ? "systemset/bluetooth_page"
-                             : "playset/equalizer_page"); /* as Playback's EQ row (0x4bd114) */
+                             : "playset/equalizer_page"); /* as Playback's EQ row (0x4bd284) */
     return 0;
 }
 static void quick_press(widget_t *icon) {
@@ -265,7 +265,7 @@ void quick_page(widget_t *win, canvas_t *canvas) {
 static void quick_scrub_flat(widget_t *w, canvas_t *canvas);
 void quick_scrub(widget_t *w, canvas_t *canvas) {
     static const stops_t track = { 2, { 0, 100 }, { 0x0a0a0a, 0x3a3c40 } };
-    static const stops_t blue = { 3, { 0, 50, 100 }, { 0x8cc4f8, 0x2f85df, 0x165fc0 } };
+    static const stops_t blue = { 3, { 0, 50, 100 }, { 0x8d12a8, 0x2f85df, 0x165fc0 } };
     if (!own_pages() || !quick_slider(w) || !P(canvas, CANVAS_LCD)) return;
     if (flat_pages()) {
         quick_scrub_flat(w, canvas);
@@ -493,8 +493,8 @@ const char *quick_wheel_toggle(widget_t *top) {
  * swipe queued behind a track start, goes to the page under it: the dialog stays on top off screen
  * with that page sent to the background, Now Playing's timer stopped (#189). With no touch down
  * and no slide running, the next UI pass hands it the release through ringnav_dispatch: stock's
- * handler (0x4a1e6c, bound at dialog_statusbar_dialog_init) ignores the event's place and at states
- * 1 and 2 with timer_idex -1 always adds its slide timer (0x4a1f4c), which always ends, so one pass
+ * handler (0x4a1fec, bound at dialog_statusbar_dialog_init) ignores the event's place and at states
+ * 1 and 2 with timer_idex -1 always adds its slide timer (0x4a20cc), which always ends, so one pass
  * does it. */
 static int quick_stuck(widget_t *top) {
     return usable() && top &&

@@ -82,8 +82,8 @@ extern void stock_name_cmp_pinyin_trampoline(void *, void *, unsigned *),
 #define NEAR 960
 #define DIGIT(c) ((unsigned)(c) - '0' < 10)
 
-/* Where a name sorts by its first byte, in stock's Chinese order (0x5cc870) and its Japanese one
- * (0x5cd188): the byte's range, then that range's place, lowest first. Two names of one place go
+/* Where a name sorts by its first byte, in stock's Chinese order (0x5d0808) and its Japanese one
+ * (0x5d1120): the byte's range, then that range's place, lowest first. Two names of one place go
  * by strcasecmp, but for BY_STOCK, which reads them through its pinyin or kana tables (the Chinese
  * order sorts letters and Chinese characters as one place), and AS_IS, which the Japanese order
  * leaves as they are: two names that start with a digit. Stock's Chinese order puts a letter and

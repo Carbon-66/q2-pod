@@ -171,10 +171,10 @@ inside={y*8+x for y in (1,2) for x in (2,3,4)}-{1*8+3}
 assert pixels(m,fb,32)==[warmed(c) if i in inside else c for i,c in enumerate(before)]
 once=pixels(m,fb,32); assert tint_frame(m)==[m.lcd] and pixels(m,fb,32)==once  # nothing warmed twice
 m.word(fb+4*(2*8+2),0xff808080); assert tint_frame(m)==[m.lcd] and m.get(fb+4*(2*8+2))==warmed(0xff808080); passed()  # drawn again
-# Stock's own image pixel (0x6c8520 from an RGBA image, 0x6c5140 a BGRA one: dst, src, alpha, premultiplied) drawn
+# Stock's own image pixel (0x6cc4d0 from an RGBA image, 0x6c90f0 a BGRA one: dst, src, alpha, premultiplied) drawn
 # over a warmed row, a source pixel of each alpha: every one stock touches comes out warmed, once. It copies a
 # source above 0xf8 alpha and all, so the mark is below that: at 0xfe the icons' rims (alpha 0xfe) stayed bright.
-for pixel in (0x6c8520,0x6c5140):
+for pixel in (0x6cc4d0,0x6c90f0):
     m,fb,end=tint_machine({'NIGHTSHIFT':'1'},w=256,h=1)
     for off,v in ((0xf8,0),(0xfc,0),(0x100,256),(0x104,1)): m.word(m.lcd+off,v)
     m.call(address=payload_syms['night_paint'],args=(m.canvas,0,0,0),gap=0); tint_frame(m); under=pixels(m,fb,256)

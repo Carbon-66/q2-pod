@@ -1,12 +1,12 @@
 /* Wi-Fi network names. wpa_supplicant's SCAN_RESULTS and STATUS escape a name with printf escapes:
  * a doubled backslash for a backslash, \" for a double quote, \e \n \r \t, and \xHH for other
- * bytes (a UTF-8 apostrophe is \xe2\x80\x99). Stock's decoder (0x5c16bc) reads only \xHH, so a name
+ * bytes (a UTF-8 apostrophe is \xe2\x80\x99). Stock's decoder (0x5c51fc) reads only \xHH, so a name
  * with a backslash or a double quote kept its escapes, and the name sent to the supplicant was not
- * the network's: wifi_name_scan takes both its calls, networkGetWifiResult's (0x5c376c, a scan row)
- * and networkGetConnectName's (0x5c2bac, the network joined, which stock compares with the rows).
+ * the network's: wifi_name_scan takes both its calls, networkGetWifiResult's (0x5c72ac, a scan row)
+ * and networkGetConnectName's (0x5c66ec, the network joined, which stock compares with the rows).
  * networkGetSsidList reads a saved name and password from the config, where the supplicant writes
  * them raw between their quotes, and stock stops at the first quote: wifi_name_close takes those
- * calls (0x5c4f20, 0x5c5094) and gives the last one on the line. A name without an escape or a
+ * calls (0x5c8a60, 0x5c8bd4) and gives the last one on the line. A name without an escape or a
  * quote comes out as stock's decoder gave it. */
 #include <stddef.h>
 #include "peq.h" /* hex(), a hex digit's value */
@@ -17,7 +17,7 @@
 
 /* Decodes src into dst as printf_decode would. A decoded NUL, CR or LF ends the name, as does the
  * end of the line. A scan result's line ends in a newline, and stock's decoder copies it after the
- * name: its caller then drops the name's last byte (0x5c3794), so a name from such a line ends in
+ * name: its caller then drops the name's last byte (0x5c72d4), so a name from such a line ends in
  * one here too. The joined name (STATUS's) has none. ponytail: a name over 127 bytes is cut there,
  * and a NUL or line break inside a name is cut too (a SSID can hold one; no screen shows it). */
 void wifi_name_scan(const char *src, char *dst) {

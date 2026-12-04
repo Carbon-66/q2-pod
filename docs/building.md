@@ -17,14 +17,14 @@
 - The original stock ZIP. Its SHA-256 is:
 
 ```text
-4e298cab6c12d86cfc55565645f7e3ae11d3fb44677a93ca13991e7184ecec4e
+e70d0d16e2bfc843f563287d3554c0f746eba31f4a74751b1353b80447ff656d
 ```
 
 ## Build
 
 ```sh
-python3 tools/build.py 'Q2 Firmware V1.36.zip' --out /tmp/q2-build                 # release build
-python3 tools/build.py 'Q2 Firmware V1.36.zip' --out /tmp/q2-dev --dev             # test build
+python3 tools/build.py 'Q2 Firmware V1.39.zip' --out /tmp/q2-build                 # release build
+python3 tools/build.py 'Q2 Firmware V1.39.zip' --out /tmp/q2-dev --dev             # test build
 ```
 
 Rebuilt firmware uses `assets/boot-logo.jpg` as the boot splash. Pass another 320x375 JPEG with `--logo` to use your own; see [boot.md](boot.md#custom-boot-logo).
@@ -35,11 +35,11 @@ Q2 Pod's own Last.fm API pair, which Link Last.fm and the uploads use on a card 
 
 ### FLAC fast paths
 
-On by default: all three (sync, LPC and output, `flac_words` in `tools/peq.py`). `--stock-flac` builds the stock decoder paths instead. Each is checked against the pinned V1.36 player.
+On by default: all three (sync, LPC and output, `flac_words` in `tools/peq.py`). `--stock-flac` builds the stock decoder paths instead. Each is checked against the pinned V1.39 player.
 
 ### Versioning
 
-The updater refuses only a firmware whose version literal is identical to the installed one (`update_firmware`, `0x502bd0`; the online check `check_otginfo`, `0x5030f8`). So each build carries a 5-character tag, `VERSION` (`x.y.z`, single digits) and `BETA` (a pre-release's beta number, 0 for the release) packed as `V<xyz><beta>`; a release build stops unless both are single digits. For example, 1.8.0 beta 2 is `V1802` and 1.8.0 is `V1800`, so each beta and then the release installs over the one before. Releases up to 1.8.0 BETA were packed as `V<xyz>I` (1.0.0 was `V100I`). The mod installs over stock and over any other build, and stock V1.36 installs back over it.
+The updater refuses only a firmware whose version literal is identical to the installed one (`update_firmware`, `0x5065f4`; the online check `check_otginfo`, `0x506b1c`). So each build carries a 5-character tag, `VERSION` (`x.y.z`, single digits) and `BETA` (a pre-release's beta number, 0 for the release) packed as `V<xyz><beta>`; a release build stops unless both are single digits. For example, 1.8.0 beta 2 is `V1802` and 1.8.0 is `V1800`, so each beta and then the release installs over the one before. Releases up to 1.8.0 BETA were packed as `V<xyz>I` (1.0.0 was `V100I`). The mod installs over stock and over any other build, and stock V1.39 installs back over it.
 
 About's **Version** row reads the same literal, so it shows the stock firmware's version (`STOCK_VERSION`, from the stock `firmware_v20.info`). A **CFW. Version** row below it shows `<version>`, plus ` beta N` in a beta, or ` dev N` in `--dev` builds. Release tags use the plain version (`1.0.0`); releases up to 1.0 were `V`-prefixed. Each release carries `update.tar`.
 
@@ -61,7 +61,7 @@ python3 test/mp3.py                        # native Xing seek bounds, CRC and tr
 python3 test/mp3_gapless.py                # gapless parser/PCM and generated LAME/FFmpeg comparisons (cc, lame, ffmpeg, pkg-config, libavcodec/libavutil/libmad development files)
 python3 test/mp3_gapless_player.py BUILD   # the built gapless hooks, then stock's demuxer and libmad under Unicorn on generated files (lame, unsquashfs, readelf)
 python3 test/build.py                      # the boot logo's size, dev tags, and the boot scripts (S90play's dual boot and crash log, S11logo's splash) under the host sh; no ZIP or emulator
-python3 test/build.py 'Q2 Firmware V1.36.zip'   # packaging checks (custom logo, quoted paths)
+python3 test/build.py 'Q2 Firmware V1.39.zip'   # packaging checks (custom logo, quoted paths)
 python3 test/build.py --build BUILD         # a finished build's payloads and packaging
 python3 test/remote.py                     # q2remote's host shell, auth, shots and --prof
 bash test/wifi_transfer_cgi.sh             # Wi-Fi transfer's file manager (assets/web/q2cgi) under the host's busybox ash (the Q2's is 1.31.1): no ZIP or build; on a tmpfs at /mnt/mmc (one already there, or its own as root); --fat for a FAT32 image and its short-name cases (root). GitHub runs it on every pull request

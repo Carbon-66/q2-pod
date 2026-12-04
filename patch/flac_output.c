@@ -46,7 +46,7 @@ typedef int s32;
         }                                                                                          \
     }
 
-OUTPUT(flac_output_s16i, u16, 0, 0x5b83a0u)
-OUTPUT(flac_output_s32i, u32, 0, 0x5b9238u)
-OUTPUT(flac_output_s16p, u16, 1, 0x5b90c0u)
-OUTPUT(flac_output_s32p, u32, 1, 0x5bad5cu)
+OUTPUT(flac_output_s16i, u16, 0, 0x5b91d0u)
+OUTPUT(flac_output_s32i, u32, 0, 0x5ba068u)
+OUTPUT(flac_output_s16p, u16, 1, 0x5b9ef0u)
+OUTPUT(flac_output_s32p, u32, 1, 0x5bbb8cu)

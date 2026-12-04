@@ -63,9 +63,9 @@ for page in ('mystery_page','saverscreen_page','apps_page','localmusic_page','ap
 windows(m,*SAFE); m.files[LIB]=bytearray(f'700\nimport {EXP}/Mix.m3u\n'.encode()); m.poll(); assert m.files[DONE]==b'700 ok\n',m.files[DONE]; passed()
 
 # About: FW. Version shows the stock firmware's version again, not the updater tag in demo's
-# literal, and a CFW. Version row follows it. Stock's own row builder (0x4c0de4) builds Model and FW.
+# literal, and a CFW. Version row follows it. Stock's own row builder (0x4c0f54) builds Model and FW.
 # Version, so the added row is checked against the real stock widgets, geometry and styles. A page of another
-# count of rows (V1.32's seven) is left as stock built it. Stock's thanks, V1.36's eighth child, is dropped.
+# count of rows (V1.32's seven) is left as stock built it. Stock's thanks, V1.39's eighth child, is dropped.
 m=ShuffleMachine(); m.handlers[int(manifest['patch_symbols']['stock_about_trampoline'],16)]='stock_about'
 m.mock('strcpy@GLIBC_2.0','widget_set_tr_text')
 def tree(w):
@@ -75,11 +75,11 @@ def tree(w):
 view=m.node('scroll_view','scroll_view_about'); m.top=m.node('window','about_page',[view])
 for i in range(8):  # stock's seven rows and its thanks, the eighth child
     row=m.node('list_item'); m.nodes[view]['children'].append(row)
-    if i<2: assert m.call(address=0x4c0de4,args=(row,i,0,0),gap=0)==0
+    if i<2: assert m.call(address=0x4c0f54,args=(row,i,0,0),gap=0)==0
 rows=list(m.nodes[view]['children'])
 assert m.call(address=HOOKS['systemset_about_page_init'][0],args=(m.top,5,0,0),gap=0)==0 and m.calls[0][:3]==('stock_about',m.top,5)
 kids=m.nodes[view]['children']; assert kids[:2]==rows[:2] and kids[3:]==rows[2:7]
-fw=m.nodes[m.nodes[rows[1]]['children'][0]]['children'][1]; assert m.nodes[fw]['text']=='V1.36'
+fw=m.nodes[m.nodes[rows[1]]['children'][0]]['children'][1]; assert m.nodes[fw]['text']=='V1.39'
 item=kids[2]; button=m.nodes[item]['children'][0]; title,value=m.nodes[button]['children']
 # Stock's row, title and value widgets alike.
 want=tree(m.nodes[rows[1]]['children'][0])
@@ -93,17 +93,17 @@ am.mock('strcpy@GLIBC_2.0','widget_set_tr_text')
 aview=am.node('scroll_view','scroll_view_about'); am.top=am.node('window','about_page',[aview])
 for i in range(8):
     arow=am.node('list_item'); am.nodes[aview]['children'].append(arow)
-    if i<2: assert am.call(address=0x4c0de4,args=(arow,i,0,0),gap=0)==0
+    if i<2: assert am.call(address=0x4c0f54,args=(arow,i,0,0),gap=0)==0
 assert am.call(address=HOOKS['systemset_about_page_init'][0],args=(am.top,5,0,0),gap=0)==0
 abutton=am.nodes[am.nodes[aview]['children'][2]]['children'][0]
 assert [am.nodes[l].get('style:normal:font_name') for l in am.nodes[abutton]['children']]==['classic-light','default']; passed()
 
 # Network Update (netupdate.c): System Update's second row, built by stock's own row builder
-# (0x4c8660), is renamed "2" so stock's click (atoi of the name: 0 TF card, 1 Shanling) skips it, and
+# (0x4c8760), is renamed "2" so stock's click (atoi of the name: 0 TF card, 1 Shanling) skips it, and
 # fetches the latest GitHub release over verified TLS to the card's update.tar.part, carrying on from a
 # part already there. Only a part of the size and SHA-256 that GitHub's record of the release names
 # (stock's own SHA-256, run here on the MIPS build) is renamed update.tar; then stock's TF card
-# update (0x4c7eb4) runs. A failure keeps the old update.tar.
+# update (0x4c7fb4) runs. A failure keeps the old update.tar.
 
 def record(tar,size=None):
     """GitHub's record of a release whose update.tar is tar: its size and digest, after another asset's."""
@@ -112,11 +112,11 @@ def record(tar,size=None):
     return json.dumps({'tag_name':'9.9.9','name':'9.9.9','assets':assets,'body':'notes'}).encode()
 m=UpdateMachine(); resume=int(manifest['patch_symbols']['stock_fwupdate_trampoline'],16); m.handlers[resume]='stock_fwupdate'
 m.u.hook_add(UC_HOOK_CODE,m.hook,begin=resume,end=resume)  # fast(): payload addresses hook one by one
-m.handlers[0x4c7eb4]='fwupdate_tf'; m.mock('strcpy@GLIBC_2.0','widget_set_tr_text')
+m.handlers[0x4c7fb4]='fwupdate_tf'; m.mock('strcpy@GLIBC_2.0','widget_set_tr_text')
 view=m.node('scroll_view','scroll_view_fwupdate'); m.top=m.node('window','fwupdate_page',[view])
 for i in range(2):
     row=m.node('list_item'); m.nodes[view]['children'].append(row)
-    assert m.call(address=0x4c8660,args=(row,i,0,0),gap=0)==0
+    assert m.call(address=0x4c8760,args=(row,i,0,0),gap=0)==0
 tf,online=(m.nodes[r]['children'][0] for r in m.nodes[view]['children'])
 assert m.call(address=HOOKS['systemset_fwupdate_page_init'][0],args=(m.top,5,0,0),gap=0,count=5_000_000)==0
 assert m.calls[0][:3]==('stock_fwupdate',m.top,5) and m.nodes[tf]['name']=='0' and m.nodes[online]['name']=='2'

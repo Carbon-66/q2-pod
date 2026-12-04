@@ -35,16 +35,16 @@ for n,gap in ((40,141),(16,100)):
     m,w,rs,es=letter_machine(False,n)
     for _ in range(6): m.call(gap=gap)
     m.paint(w,gap=0); assert not m.letters and not m.timers; passed()
-# Stock's own scroll tick (0x5fb744), executed from the image, not mocked: it stops an unfocused
+# Stock's own scroll tick (0x5ff6f4), executed from the image, not mocked: it stops an unfocused
 # only_focus label at once and steps any other, which is why marq_moved clears only_focus.
 for only_focus,want,stepped in ((1,7,False),(0,None,True)):
     m=Machine(); t=m.node('hscroll_label'); m.byte(t+O['HSCROLL_ONLY_FOCUS'],only_focus)
-    m.handlers[0x5fad3c]='hscroll_label_cast'; m.handlers[0x5fb330]='hscroll_label_step'
+    m.handlers[0x5fecec]='hscroll_label_cast'; m.handlers[0x5ff2e0]='hscroll_label_step'
     info=m.alloc(0x58); m.word(info+0x20,t)
-    ret=m.call(address=0x5fb744,args=(info,0,0,0),gap=0); names=[c[0] for c in m.calls]
+    ret=m.call(address=0x5ff6f4,args=(info,0,0,0),gap=0); names=[c[0] for c in m.calls]
     assert ('hscroll_label_step' in names)==stepped and ('hscroll_label_stop' in names)==(not stepped) and want in (None,ret),(names,ret); passed()
 # Every scrolling label's holds and pace (ringnav_hscroll_start, ringnav_hscroll_lull) through stock's
-# own hscroll_label code, run from the image: start, its delay, tick (0x5fb744), step, lull and stop.
+# own hscroll_label code, run from the image: start, its delay, tick (0x5ff6f4), step, lull and stop.
 # A label shows its offset while it runs; stopped, stock paints its start with the ellipsis ('rest').
 
 def shown(m,t,over=104):
@@ -93,7 +93,7 @@ for yoyo in (0,1):
     m.advance(100); m.call(address=syms['hscroll_label_start'],args=(t,),gap=0)
     runs=timeline(m,t,hold+scroll+hold+100); runs[0][1]+=100; pass_ok(runs)
     assert runs[3:]==[['rest',200]] and not m.timers and m.get(t+0x90)==0,runs; passed()
-# Stock's label attributes (set_hscroll_label_attribute, run from the image): its speed, lull and ellipsis. Since V1.36 it
+# Stock's label attributes (set_hscroll_label_attribute, run from the image): its speed, lull and ellipsis. Since V1.39 it
 # also gives the label a loop_interval_distance of its width, with which a pass has no end to hold: HSCROLL_GAP drops that
 # call, stock makes it. In Menu Mode alone it sets only_parent_focus, and WHEEL_MODE keeps stock out of Menu Mode.
 from build import ALBUM_LABELS, FOCUS_RESTORE
@@ -113,15 +113,15 @@ passed()
 
 for at,name in zip(ALBUM_LABELS,('scrlabel2_name','scrlabel1_name1','scrlabel1_name2','scrlabel1_name3')):
     assert struct.unpack_from('<I',demo,fileoff(demo,at))[0]==jal(payload_syms['ringnav_album_label']) and name in named_near(at),(hex(at),named_near(at))
-assert 'scrlabel2_name' not in named_near(0x4a6bfc)  # the list row's title's call
+assert 'scrlabel2_name' not in named_near(0x4a6d6c)  # the list row's title's call
 passed()
-# Stock's focus doesn't come back to a reloaded page's row (FOCUS_RESTORE): with a focused widget in $v0, V1.36's album page and
+# Stock's focus doesn't come back to a reloaded page's row (FOCUS_RESTORE): with a focused widget in $v0, V1.39's album page and
 # Playlists go on to read its name; patched, both go on as with none, their row index -1.
 
 for patched in (True,False):
     m=Machine(patched)
-    assert falls(m,FOCUS_RESTORE[1][0],(0x4b5954,0x4b5ad0))==((0x4b5954,-1) if patched else (0x4b5ad0,7)),patched
-    assert falls(m,FOCUS_RESTORE[0][0],(0x4a8eec,0x4a8f18))[0]==(0x4a8f18 if patched else 0x4a8eec),patched
+    assert falls(m,FOCUS_RESTORE[1][0],(0x4b5ac4,0x4b5c40))==((0x4b5ac4,-1) if patched else (0x4b5c40,7)),patched
+    assert falls(m,FOCUS_RESTORE[0][0],(0x4a905c,0x4a9088))[0]==(0x4a9088 if patched else 0x4a905c),patched
 passed()
 # The selected row's long title scrolls as soon as the selection settles, MARQUEE_PASSES of those
 # passes, then rests on its start; it stops as the selection moves or the screen darkens; a title

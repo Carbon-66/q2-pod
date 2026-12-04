@@ -146,7 +146,7 @@ void bt_volume_poll(void) {
     if (v > limit) v = limit;
     btvol.last = cur;
     g_volume = (unsigned char)v;
-    *(volatile signed char *)0xa4cbb5u = (signed char)v; /* stock responseSetVolume's level */
+    *(volatile signed char *)0xa527f5u = (signed char)v; /* stock responseSetVolume's level */
     device_set_volume(v, 1);
     write_int_config(v, "PLAYSET", "VOLUME");
     widget_t *top = vol_top();

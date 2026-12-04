@@ -104,7 +104,7 @@ int ringnav_cancelchoice(void *ctx, event_t *event) {
     return stock_cancelchoice_trampoline(ctx, event);
 }
 
-/* Scan (stock's unnamed 0x540658) scans the listed folder's ticks; this is its body over every
+/* Scan (stock's unnamed 0x544158) scans the listed folder's ticks; this is its body over every
  * pick. With none it is stock's, for its "Folder not specified". A folder ticked along with one
  * inside it is scanned twice, which the scan's existing-song check (ringnav_scan_refresh) makes
  * a second reading, not a second copy. */

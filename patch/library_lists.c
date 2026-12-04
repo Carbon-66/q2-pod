@@ -849,7 +849,7 @@ void album_view_toggle(void) {
 
 /* Library -> Albums as its last whole load made it (library_pages.c ringnav_localclass), with the
  * library_gen that load read. Stock's album page loads its list again each time it comes back on
- * top (0x4a5b88): after an album's songs, and after Now Playing, the hold menu or a toast closes
+ * top (0x4a5cf8): after an album's songs, and after Now Playing, the hold menu or a toast closes
  * over it, grouping the whole library twice and sorting it each time. With songtable unchanged and
  * no scan running, that load would make the same list, so the rows still on show serve again: a row
  * owns its strings, and nothing writes them after the load. Their size, and at an Albums load an
@@ -991,7 +991,7 @@ static int search_kept(widget_t *win) {
      * show: stock's builder sets it up for the search list (albumcoverinfo_init) and asks for the
      * first rows' covers, and a page opened over Search has since set it up for its own rows. As
      * the builder, for the rows on show: 78 px a row, stock's own division at its scroll end
-     * (search_scroll_on_scroll_end, 0x49e4ac). */
+     * (search_scroll_on_scroll_end, 0x49e62c). */
     if (sr.n && sr.type <= 0xff16) {
         int y = widget_get_prop_int(view, "yoffset", 0), first = y > 0 ? y / 78 : 0;
         albumcoverinfo_init(list);
@@ -1005,12 +1005,12 @@ static int search_kept(widget_t *win) {
     return sr.type == 0xff15 ? 1 : 2;
 }
 
-/* Search's hooks. A tab's query (stock's search_load_results, 0x49c924) is noted with what it was
- * asked and left. The dialog's foreground handler (search_dialog_on_foreground, 0x49f924) builds
+/* Search's hooks. A tab's query (stock's search_load_results, 0x49caa4) is noted with what it was
+ * asked and left. The dialog's foreground handler (search_dialog_on_foreground, 0x49faa4) builds
  * the tab on show again each time the dialog comes back on top; while that would list the same
  * records the rows stay (search_kept), and stock's two steps after a build run as they do: the
  * playing song's row marked, on the Songs tab alone as in stock, and the dialog's refresh timer,
- * which its background handler stops, started again. Stock's confirm (search_run_query, 0x49fc68,
+ * which its background handler stops, started again. Stock's confirm (search_run_query, 0x49fde8,
  * the keyboard's OK) closes the keyboard and then builds the tab and marks the playing row; the
  * close brings the dialog to the foreground first, so that handler built the same tab a moment
  * earlier. While the confirm runs the build and the mark are left to it; the timer is started

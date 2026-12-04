@@ -22,24 +22,24 @@ def check_drop(raw, queued, caller=None):
     locked = [False]
     signals, flushes = [], []
     def hook(u, address, size, _):
-        if address == 0x414640:  # stock DROP repoll
+        if address == 0x414620:  # stock DROP repoll
             u.emu_stop()
             return
-        if address == 0x4140b8:  # stock nonblocking io_pcm_flush
+        if address == 0x414098:  # stock nonblocking io_pcm_flush
             assert u.reg_read(UC_MIPS_REG_A0) == pcm
             batch = min(fifo[0], 32768)
             fifo[0] -= batch
             flushes.append((batch, locked[0]))
             u.reg_write(UC_MIPS_REG_V0, batch // 2)
-        elif address == 0x40b738:  # stock send_signal
+        elif address == 0x40b718:  # stock send_signal
             assert u.reg_read(UC_MIPS_REG_A0) == transport + 0x50
             assert not locked[0]
             signals.append(u.reg_read(UC_MIPS_REG_A1))
             u.reg_write(UC_MIPS_REG_V0, 0)
-        elif address in (0x430690, 0x4303a0):  # PCM fd mutex
+        elif address in (0x430670, 0x430380):  # PCM fd mutex
             assert u.reg_read(UC_MIPS_REG_A0) == pcm + 0xc
-            assert locked[0] == (address == 0x4303a0)
-            locked[0] = address == 0x430690
+            assert locked[0] == (address == 0x430380)
+            locked[0] = address == 0x430670
             u.reg_write(UC_MIPS_REG_V0, 0)
         else:
             return
@@ -79,7 +79,7 @@ def check_drop(raw, queued, caller=None):
             word(u, stack+0x48, 224)  # caller's remaining samples, saved s6
             u.reg_write(UC_MIPS_REG_S6, buffer+128)
             u.reg_write(UC_MIPS_REG_S5, 224)
-    u.emu_start(BT_DROP_HANDLER, 0x41463c, count=1000)
+    u.emu_start(BT_DROP_HANDLER, 0x41461c, count=1000)
     rewound = True
     if caller:
         rewound = u.reg_read(UC_MIPS_REG_S6) == buffer
@@ -88,7 +88,7 @@ def check_drop(raw, queued, caller=None):
             rewound &= read(u, ffb)==buffer and read(u, ffb+8)==1024 and read(u, ffb+12)==2
         else:
             rewound &= read(u, stack+0x4c)==0 and read(u, stack+0x48)==256 and u.reg_read(UC_MIPS_REG_S5)==256
-    # Stock repolls at 0x414640; stop before the imported cancellation function.
+    # Stock repolls at 0x414620; stop before the imported cancellation function.
     return empty_at_ack and fifo[0] == 4096 and len(flushes) == flush_count and read(u, state + 0x1c) == 0 and read(u, state + 0x30) == 0xffffffff and rewound
 
 
@@ -100,22 +100,22 @@ def silence_machine(raw):
     log = {}
     def signed(v): return v - (1 << 32 if v >> 31 else 0)
     def hook(u, address, size, _):
-        if address == 0x4307a0:  # poll(fds, 2, timeout): a signal first, if scripted
+        if address == 0x430780:  # poll(fds, 2, timeout): a signal first, if scripted
             log['timeout'] = signed(u.reg_read(UC_MIPS_REG_A2))
             log.setdefault('timeouts', []).append(log['timeout'])
             signal = log.pop('signal', None)
             u.mem_write(u.reg_read(UC_MIPS_REG_A0) + 6, struct.pack('<H', signal is not None))
             u.reg_write(UC_MIPS_REG_V0, 1 if signal is not None else log['poll'])
             if signal is not None: log['next'] = signal
-        elif address == 0x40b7c4:  # the transport's signal read
+        elif address == 0x40b7a4:  # the transport's signal read
             word(u, u.reg_read(UC_MIPS_REG_A1), log.pop('next'))
-        elif address == 0x41414c:  # io_pcm_read
+        elif address == 0x41412c:  # io_pcm_read
             u.reg_write(UC_MIPS_REG_V0, log['got'])
-        elif address == 0x42ff70:  # pthread_cond_signal: Drain's waiter woken
+        elif address == 0x42ff50:  # pthread_cond_signal: Drain's waiter woken
             log['drained'] = True
-        elif address == 0x42ff00:  # clock_gettime: asrsync_init
+        elif address == 0x42fee0:  # clock_gettime: asrsync_init
             log['asrs'] = True
-        elif address not in (0x430ac0, 0x40c7a0):  # setcancelstate, pcm active
+        elif address not in (0x430aa0, 0x40c780):  # setcancelstate, pcm active
             return
         u.reg_write(UC_MIPS_REG_PC, u.reg_read(UC_MIPS_REG_RA))
     u.hook_add(UC_HOOK_CODE, hook)
@@ -129,7 +129,7 @@ def silence_machine(raw):
         for register, value in ((UC_MIPS_REG_SP, 0x100e000), (UC_MIPS_REG_A0, io), (UC_MIPS_REG_A1, pcm),
                                 (UC_MIPS_REG_A2, buffer), (UC_MIPS_REG_A3, samples), (UC_MIPS_REG_RA, stop)):
             u.reg_write(register, value)
-        u.emu_start(0x4145d0, stop, count=20000)
+        u.emu_start(0x4145b0, stop, count=20000)
         log['timeout_after'] = signed(read(u, io + 0x30))
         log['zeroed'] = bytes(u.mem_read(buffer, 2048)).index(b'\xff')
         return signed(u.reg_read(UC_MIPS_REG_V0))
@@ -169,9 +169,9 @@ def check(directory):
     stock, patched = extract('stock.squashfs'), extract('rootfs.squashfs')
     # Execute stock argument construction independently of the reset patch's
     # metadata: it must identify the actual caller's PCM tail, not nearby memory.
-    layouts = ((0x406474, 0x220, 0x294), (0x4150a8, 0x118, 0x14c),
-               (0x417438, 0x280, 0x318), (0x4180e0, 0x220, 0x254),
-               (0x418c50, 0x220, 0x280), (0x41a6d8, 0x2a0, None))
+    layouts = ((0x406454, 0x220, 0x294), (0x4150a8, 0x118, 0x14c),
+               (0x417418, 0x280, 0x318), (0x4180c0, 0x220, 0x254),
+               (0x418c30, 0x220, 0x280), (0x41a6b8, 0x2a0, None))
     for (caller, offset), (start, io, ffb) in zip(BT_PCM_CALLERS, layouts):
         u = machine(stock, 0x1000000)
         stack, buffer = 0x1008000, 0x1001000
@@ -187,8 +187,8 @@ def check(directory):
             for register, value in ((UC_MIPS_REG_S1,buffer), (UC_MIPS_REG_S7,128), (UC_MIPS_REG_S6,224)):
                 u.reg_write(register,value)
             want = 224
-        u.emu_start(start, 0x4145d0, count=100)
-        assert u.reg_read(UC_MIPS_REG_PC)==0x4145d0, hex(caller)
+        u.emu_start(start, 0x4145b0, count=100)
+        assert u.reg_read(UC_MIPS_REG_PC)==0x4145b0, hex(caller)
         assert u.reg_read(UC_MIPS_REG_A0)==stack+io and u.reg_read(UC_MIPS_REG_A2)==buffer+128
         assert u.reg_read(UC_MIPS_REG_A3)==want
     for queued in (0, 4096, 65536):

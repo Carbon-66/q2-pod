@@ -3547,7 +3547,7 @@ def test_a_game_taking_the_sound_over_bluetooth_is_told_the_device_and_its_volum
 
 
 def test_a_game_gives_now_playing_the_screen_the_way_stock_s_own_button_opens_it(fw):
-    """playback_np opens Now Playing with the context stock's own button gives it (on_backplay_click, 0x4f1e84). The
+    """playback_np opens Now Playing with the context stock's own button gives it (on_backplay_click, 0x4f2514). The
     game's switch and playback_np's, seen through the same stand-in, are the same page with the same context."""
     g, current = game_with_view(fw)
     assert g.start() == 1

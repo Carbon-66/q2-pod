@@ -7,7 +7,7 @@
  * widgets draw. */
 #include "navigation.h"
 
-/* Stock's bidi_t, as canvas_draw_text_bidi_in_rect keeps it on its stack (0x64cc00: the frame from
+/* Stock's bidi_t, as canvas_draw_text_bidi_in_rect keeps it on its stack (0x650bb0: the frame from
  * sp + 0x18 to sp + 0x234): the visual string's pointer and length first, then the requested and
  * resolved directions, the two position tables, wchar_t vis_str_static[128] (where a shorter
  * string's visual copy lives, else bidi_log2vis allocates it and bidi_deinit frees it) and two

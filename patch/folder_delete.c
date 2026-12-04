@@ -2,7 +2,7 @@
  * delete"). */
 #include "navigation.h"
 
-/* remove_file (0x4ffff0) removes a file with remove() but a folder with rm -rf "<path>" for
+/* remove_file (0x5039f0) removes a file with remove() but a folder with rm -rf "<path>" for
  * system(), where the shell still expands $ and backticks: a folder named $NOT removed its parent,
  * and a name could run commands as root. That snprintf (FOLDER_RM_CALL) jumps here: the path goes
  * inside single quotes, each ' as '\''. A path that does not fit n removes nothing. */

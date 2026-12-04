@@ -8,7 +8,7 @@ as one running total:
   * the firmware's calloc/realloc/strdup/free (peak_shim.c, linked in with ld --wrap: only fw.so's calls), as the
     bytes asked for;
   * each stSongInfo row a libcstl deque holds (stock's deques are Python lists here): REC_SIZE and its strings, as
-    the device's copy (0x5c65ac) duplicates them, from its push to its clear, destroy or pop.
+    the device's copy (0x5ca0ec) duplicates them, from its push to its clear, destroy or pop.
 It is a peak: an allocation freed before the most is held, or made after, does not move it. Not counted, and the
 Q2's: malloc's own overhead and libcstl's blocks, 32-bit sizes (a struct of pointers is wider here), stock's
 widgets and rows built after the hook returns, sqlite, Cover Flow's worker and its covers (no thread runs here)."""
