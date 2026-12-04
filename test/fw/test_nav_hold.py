@@ -1485,6 +1485,33 @@ def test_go_to_artist_opens_artistinfo_with_the_class_and_record(fw, ui, qm, rec
     assert seen == [(0xf004, r)] and ui.handlers(ui.top(), EVT_WINDOW_CLOSE) == [ui.fn('qm_restore')]
 
 
+def artist_named(fw, ui):
+    """The artists Go to Artist opens pages for, read off each page's record as it opens."""
+    seen = []
+    ui.routes['localmusic/artistinfo_page'] = lambda ctx: seen.append(field(C.c_void_p.from_address(ctx + 8).value, REC_ARTIST)) or ui.window('artistinfo_page')
+    return seen
+
+
+@pytest.mark.parametrize('artist_type, album_artist, named', [(1, 'The Beatles', 'The Beatles'), (1, '', 'Paul McCartney'),
+                                                             (0, 'The Beatles', 'Paul McCartney')])
+def test_go_to_artist_names_the_artist_as_artists_groups_them(fw, ui, recs, artist_type, album_artist, named):
+    seen = artist_named(fw, ui)
+    fw.var('fw_ctx_artist_type', C.c_int).value = artist_type
+    r = recs(artist='Paul McCartney', album_artist=album_artist, path='/mnt/mmc/p.flac')
+    fw.fn('queue_menu__qm_goto', None, C.c_void_p, C.c_int)(r, 0)
+    assert seen == [named] and field(r, REC_ARTIST) == 'Paul McCartney'  # a copy is named, the row stays
+
+
+def test_go_to_artist_takes_the_playing_files_album_artist_a_folder_row_lacks(fw, ui, recs):
+    seen = artist_named(fw, ui)
+    fw.var('fw_ctx_artist_type', C.c_int).value = 1
+    info = fw.var('fw_ctx_g_play_id3_info', C.c_char * 2716)
+    C.memmove(info, b'/mnt/mmc/p.flac\0', 16)
+    C.memmove(C.addressof(info) + O['ID3_ALBUM'] + O['MUSIC_INFO_ALBUM_ARTIST'], b'The Beatles\0', 12)
+    fw.fn('queue_menu__qm_goto', None, C.c_void_p, C.c_int)(recs(artist='Paul McCartney', path='/mnt/mmc/p.flac'), 0)
+    assert seen == ['The Beatles']
+
+
 def test_a_go_to_that_opened_nothing_keeps_no_restore(fw, ui, st, recs):
     under = ui.window('playing_page')
     fw.fn('queue_menu__qm_goto', None, C.c_void_p, C.c_int)(recs(album='A'), 1)
@@ -1648,6 +1675,14 @@ def test_go_to_is_left_out_where_its_page_is_open(hold, recs, ui):
     hold.hold()
     rows = hold.menu()
     assert 'Go to Album' not in rows and 'Go to Artist' not in rows
+
+
+@pytest.mark.parametrize('artist_type', [0, 1])
+def test_a_song_tagged_only_with_an_album_artist_goes_to_it_under_album_artist(hold, recs, fw, artist_type):
+    fw.var('fw_ctx_artist_type', C.c_int).value = artist_type
+    hold.now_playing([recs(path=f'/mnt/mmc/{i}.flac', album='Abbey Road', album_artist='The Beatles') for i in range(3)])
+    hold.hold()
+    assert ('Go to Artist' in hold.menu()) == bool(artist_type)
 
 
 def test_an_untagged_song_has_no_go_to(hold, recs):

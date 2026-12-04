@@ -301,6 +301,22 @@ void artist_page(unsigned cls, void *r) {
     navigator_to_with_context("localmusic/artistinfo_page", &context);
     qm_restore_on(page);
 }
+/* The row Go to Artist and Now Playing More's Artist info open the artist page with, which names
+ * the page: under Album Artist (artist_type 1) r named by its album artist, the playing file's as
+ * Now Playing reads it (a folder queue's rows have none), copied into row with r's strings, which
+ * the page's init copies; with no album artist, or under Artist, r itself. */
+static void *artist_row(void *r, unsigned *row) {
+    const char *aa = now_tag(r, REC_ALBUM_ARTIST);
+    if (I(artist_type, 0) != 1 || !aa || !*aa) return r;
+    memcpy(row, r, REC_SIZE);
+    P(row, REC_ARTIST) = (void *)aa;
+    return row;
+}
+/* Artist info's playing row (tools/build.py MORE_ARTIST_ROW), as Go to Artist's. */
+void *ringnav_more_artist(void *queue, unsigned i) {
+    static unsigned row[REC_SIZE / 4];
+    return artist_row(deque_at(queue, i), row);
+}
 
 /* Now Playing's More rows, for this record: Album info (0x53d2ec) fills the album query and opens
  * playerjumpinfo_page; Artist info opens artistinfo_page with {class, record}. A song played in
@@ -316,7 +332,8 @@ static void qm_goto(void *r, int album) {
         coverflow_goto_album(r))
         return;
     if (!album) {
-        artist_page(qm.qm_cls, r);
+        unsigned row[REC_SIZE / 4];
+        artist_page(qm.qm_cls, artist_row(r, row));
         return;
     }
     memcpy(qm.qm_classinfo, info, sizeof qm.qm_classinfo);
@@ -663,7 +680,8 @@ static int qm_open(const void *unused) {
     }
     unsigned cls = qm.qm_cls;
     int song = qm.qm_kind == QM_SONG || qm.qm_kind == QM_COVERFLOW || qm.qm_kind == QM_PLAYING;
-    const char *album = P(r, REC_ALBUM), *artist = P(r, REC_ARTIST);
+    unsigned copy[REC_SIZE / 4];
+    const char *album = P(r, REC_ALBUM), *artist = P(artist_row(r, copy), REC_ARTIST);
     /* a song by its title: the player's parse names a folder play's untagged record */
     char name[512];
     const char *tag = song ? now_tag(r, REC_TITLE) : (void *)0;

@@ -626,6 +626,9 @@ KEYLOCK_LIT = (0x4f2db8, 0x10400010, 0x10000010)
 # the check's own "artistinfo_page" is out of an immediate's reach of the $s1 the open after it needs. The tails'
 # addresses give the words their low halves, so a rebase carries them.
 MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x780ce3 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x780cc7 & 0xffff))
+# Its row is deque_at of the playing one (the class stored in the delay slot): jal ringnav_more_artist, which names it by
+# its album artist under Album Artist, as Go to Artist does (queue_menu.c artist_row).
+MORE_ARTIST_ROW = (0x53d550, 0x0320f809)
 # on_wm_idle_status, stock's idle callback (every UI pass), calls player_mainscheduling (jalr $t9), whose
 # mclAutoChange asks hciplayer for its status and waits for the answer: 40 to 125 round trips a second.
 # The call goes through ringnav_mainscheduling (ui_loop.c), which paces it (docs/internals.md#battery).
@@ -2472,6 +2475,8 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     patch_word(patched, *KEYLOCK_LIT, 'Buttons lock acts only with the screen off')
     for site in MORE_ARTIST_CLOSE:
         patch_word(patched, *site, "Artist info closes the artist and album pages it found")
+    check(word(raw_demo, MORE_ARTIST_ROW[0]-12) == lw['deque_at'], 'Artist info: expected deque_at of the playing row')
+    patch_word(patched, *MORE_ARTIST_ROW, jal(ps['ringnav_more_artist']), "Artist info's row follows Album Artist")
     patch_word(patched, *MAINSCHEDULING_CALL, jal(ps['ringnav_mainscheduling']), 'player scheduling paced')
     patch_word(patched, *LOCK_DARK_CALL, jal(ps['lockscreen_dark']), 'screen off: black under the next lock screen')
     patch_word(patched, *LOCK_CLOCK_FORMAT, jal(ps['lock_clock_format']), 'lock clock: 12-hour with 24-Hour off')

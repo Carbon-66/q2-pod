@@ -932,6 +932,15 @@ assert m.call(address=0x53d41c,args=(m.top,m.event,0,0),gap=0)==0
 assert m.closed==['playermore_page','artistinfo_page','albuminfo_page'] and m.backs==0
 assert m.opened==[('localmusic/artistinfo_page',0xf001,m.items(m.get(syms['mcl_pdeqplaylist']))[1])]
 assert m.u.mem_read(syms['g_songerinfo_flag'],1)==b'\1'; passed()
+# Under Album Artist its row is named by the album artist (build.py MORE_ARTIST_ROW), as Go to Artist's: a copy, the
+# queue's row left as it was.
+m=LookupMachine(['home_page','playing_page','playermore_page'],lookup=False)
+m.byte(syms['g_play_id3_info']+0x504,1); m.word(O['MCL_POS'],1); m.word(syms['artist_type'],1)
+row=m.items(m.get(syms['mcl_pdeqplaylist']))[1]; m.word(row+O['REC_ALBUM_ARTIST'],m.string('Band'))
+assert m.call(address=0x53d41c,args=(m.top,m.event,0,0),gap=0)==0
+page,cls,r=m.opened[-1]
+assert page=='localmusic/artistinfo_page' and cls==0xf001 and r!=row and m.text(m.get(r+O['REC_ARTIST']))=='Band'
+assert m.get(r+O['REC_PATH'])==m.get(row+O['REC_PATH']) and m.text(m.get(row+O['REC_ARTIST']))=='Artist'; passed()
 
 # Now Playing targets the queue even when the last browsed list has unrelated rows.
 for state in (3,2):  # paused and playing both expose the same actions
