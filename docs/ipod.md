@@ -427,7 +427,7 @@ under `CLOCK_MIN` fails the build.
 ## Hold Return
 
 The stock long-key function at 0x4f2e74 retains all instructions except the final
-Home call at 0x4f37fc (`HOLD_RETURN`). The hold fires after 700 ms, as Play/Pause's does
+Home call at 0x4f305c (`HOLD_RETURN`). The hold fires after 700 ms, as Play/Pause's does
 ([internals.md](internals.md#queue-menu), `HOLD_KEYS`); stock waited 1000 ms. Stock power, lock, test and key-lock gates and its release
 latch execute first. The payload cancels centre confirmation and spin state, checks
 the shared screen/navigation restrictions, and then, on Now Playing, goes back

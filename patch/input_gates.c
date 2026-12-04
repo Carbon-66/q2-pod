@@ -10,7 +10,7 @@
  * window manager (ringnav_input) within STALE_TOUCH_MS gets an abort, so a pressed row drops its
  * press and cannot click, then the release stock never got, at the touch's last place: only that
  * path clears the flag (input_device_status_on_input_event, 0x6b74c4). A finger resting that long
- * is lifted too; its real lift then finds the flag clear and does nothing (0x6b4210). ponytail:
+ * is lifted too; its real lift then finds the flag clear and does nothing (0x6b7390). ponytail:
  * STALE_TOUCH_MS is a guess, and that the flag is what window_manager_get_pointer_pressed reads
  * (vtable +0x44) and that widgets drop a press on the abort are AWTK's source, not traced in demo;
  * the time stamped here holds a wrong guess to one try per STALE_TOUCH_MS.

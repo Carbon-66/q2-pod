@@ -848,11 +848,11 @@ DARK_POLLS = ((0x5bf73c, 'ringnav_dark_usleep'), (0x4f8ba0, 'ringnav_dark_cover_
               (0x52171c, 'ringnav_dark_cover_usleep'))
 # Download Cover & Lyrics' accept (0x539a44) snprintfs cp -rf /tmp/oslyric_N "/mnt/mmc/.downpic/<name>" for
 # system(); that jalr snprintf becomes jal ringnav_lyric_save (onlinematch.c), which writes the lyrics beside
-# the song instead. The word before it, addiu $a2,$a2,0x67f0 (the format at 0x78b510), is pinned.
-LYRIC_SAVE_CALL, LYRIC_SAVE_FMT = 0x5372b8, (0x539fa4, 0x24c6b510)
+# the song instead. The word before it, addiu $a2,$a2,-0x4af0 (the format at 0x78b510), is pinned.
+LYRIC_SAVE_CALL, LYRIC_SAVE_FMT = 0x539fa8, (0x539fa4, 0x24c6b510)
 # The same function's other command, no lyrics chosen: rm -rf "/mnt/mmc/.downpic/<name>" for the same system().
 # Its jalr snprintf becomes jal ringnav_lyric_drop (onlinematch.c), which unlinks the copy itself. The call's delay
-# slot, addiu $a2,$a2,0x6814 (the format at 0x78b534), is pinned.
+# slot, addiu $a2,$a2,-0x4acc (the format at 0x78b534), is pinned.
 LYRIC_DROP_CALL, LYRIC_DROP_FMT = 0x53a02c, (0x53a030, 0x24c6b534)
 # player_parsecover_thd snprintfs cp -f "/mnt/mmc/.downpic/<file name>.jpg" '/tmp/externpic.jpg' for system() when
 # that pick exists. Its jalr snprintf becomes jal ringnav_cover_copy (onlinematch.c), which copies the file itself.
