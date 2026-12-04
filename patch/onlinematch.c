@@ -347,10 +347,10 @@ static const char *str(void *json, const char *name) {
     return v ? *(const char **)((char *)v + 16) : 0; /* cJSON valuestring, 0 unless a string */
 }
 
-/* Plain lyrics as they are saved: a '[' before a digit, and its ']', as '(' and ')'. Stock's .lrc
- * reader takes a '[' and a digit in any line for a time stamp, and it reads a saved file first, so
- * "Chorus [2x]" would show as a timed line. ponytail: a .lrc of the user's with one is read as
- * stock reads it, its stray lines and all. */
+/* Plain lyrics as they are saved: a '[' before a digit, and its ']' on that line, as '(' and ')'.
+ * Stock's .lrc reader takes a '[' and a digit in any line for a time stamp, and it reads a saved
+ * file first, so "Chorus [2x]" would show as a timed line. ponytail: a .lrc of the user's with one
+ * is read as stock reads it, its stray lines and all. */
 static void plain_put(void *f, const char *s) {
     char c[2] = { 0, 0 };
     int open = 0;
@@ -360,6 +360,8 @@ static void plain_put(void *f, const char *s) {
             open = 1, c[0] = '(';
         else if (*s == ']' && open)
             open = 0, c[0] = ')';
+        else if (*s == '\n')
+            open = 0;
         fputs(c, f);
     }
 }

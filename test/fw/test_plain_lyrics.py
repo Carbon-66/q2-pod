@@ -151,6 +151,12 @@ def test_a_bracket_before_a_nine_is_saved_round_and_one_before_dots_or_a_space_a
     assert search(fw) == LRC_PLAIN and file.text == BOM + b'Hey (9x)\n[...]\n[ Chorus ]\n'
 
 
+def test_a_bracket_left_open_ends_with_its_line(fw):
+    Net(fw, {LRCLIB: plain_reply({'plainLyrics': 'Hey [9x\n[Chorus]\n'})})
+    file = Written(fw)
+    assert search(fw) == LRC_PLAIN and file.text == BOM + b'Hey (9x\n[Chorus]\n'
+
+
 def test_instrumental_and_empty_results_find_nothing(fw):
     Net(fw, {LRCLIB: plain_reply({'instrumental': True, 'syncedLyrics': None, 'plainLyrics': None},
                                  {'plainLyrics': ''}, {'plainLyrics': ' \r\n\t\n'})})
