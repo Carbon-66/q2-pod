@@ -518,6 +518,9 @@ def default_config(config):
     return config if config.endswith(b'\n') else config + b'\n'
 # toolsSetRtcTime's command, with its padding; -u keeps the RTC in UTC. See docs/internals.md#clock.
 RTC_WRITE = (b'hwclock -w\0\0', b'hwclock -wu\0')
+# toolsGetRtcTime's boot read (platform_init, once select_timezone has exported TZ), with its padding: -u reads the
+# RTC as the UTC RTC_WRITE keeps there, not as local time, which put the clock off by the zone's offset every boot.
+RTC_READ = (b'hwclock -s\0\0', b'hwclock -su\0')
 # network_checkstatus's command once Wi-Fi connects (its digit at file offset 0x3852bd): stock turns
 # the radio's power save (LPS) off for the whole connection; 2 restores the driver's own default,
 # PS_MODE_MAX. See docs/internals.md#battery.
@@ -2550,6 +2553,8 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     check(patched.count(b'V1.39\0') == 1, 'Version literal is not unique')
     patched = patched.replace(b'V1.39\0', version.encode()+b'\0')
     patched = patched.replace(*RTC_WRITE)
+    check(patched.count(RTC_READ[0]) == 1, 'Unexpected RTC read command')
+    patched = patched.replace(*RTC_READ)
     check(patched.count(WIFI_LPS[0]) == 1, 'Unexpected Wi-Fi power save command')
     patched = patched.replace(*WIFI_LPS)
     check(patched.count(LOCK_CLOCK_12H[0]) == 1, 'Unexpected lock clock formats')
