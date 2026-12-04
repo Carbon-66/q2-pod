@@ -123,10 +123,6 @@
 
 The [user guide][guide] covers every control, EQ, Cover Flow and more tips.
 
-## Updating
-
-
-
 <details>
 <summary><h2>Apps</h2></summary>
 
