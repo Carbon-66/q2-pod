@@ -7,6 +7,7 @@ import struct
 import pytest
 
 from conftest import O, Config, Files, block
+import host
 from test_e2e_system import Screen
 
 langpack = importlib.import_module('tools.langpack')
@@ -920,3 +921,186 @@ def test_a_language_row_picks_its_table_and_the_next_page_ticks_it(fw, lang):
     assert lang.files['/mnt/data/q2-lang-fr.tsv'] == lang.files['/mnt/mmc/.langs/lang/fr.tsv']
     assert len(fw.calls('stock_reboot_trampoline')) == 1
     assert [name for name, icon in language_page(fw, screen) if icon == 'select'] == ['Français']
+
+
+MB = 1 << 20
+CJK_CARD = '/mnt/mmc/.langs/lang/cjk.ttf'
+CJK_COPY = '/mnt/data/q2-cjk.ttf'
+
+
+class Maps:
+    """The calls the CJK copy and font make to map a file: open gives a descriptor on a file of files (its size comes
+    from file_size, through fopen), and mmap its bytes as they are, each map kept as (path, prot, flags) in maps."""
+    def __init__(self, fw, files):
+        self.files, self.paths, self.maps, self.keep = files, {}, [], []
+        fw.mock('fw_open', self.open)
+        fw.mock('fw_mmap', self.map)
+
+    def open(self, path, *_):
+        name = C.string_at(path).decode()
+        if name not in self.files:
+            return -1
+        fd = 0x7000 + len(self.paths)
+        self.paths[fd] = name
+        return fd
+
+    def map(self, at, n, prot, flags, fd, *_):
+        name = self.paths[fd]
+        self.maps.append((name, prot, flags))
+        self.keep.append(C.create_string_buffer(bytes(self.files[name]), len(self.files[name])))
+        return C.addressof(self.keep[-1])
+
+
+def statfs_free(fw, free):
+    """statfs answers 4 KB blocks, with free bytes of them free."""
+    def statfs(path, out, *_):
+        C.c_uint.from_address(out + 4).value, C.c_uint.from_address(out + 28).value = 4096, free // 4096
+        return 0
+    fw.mock('fw_statfs', statfs)
+
+
+@pytest.fixture
+def cjk(fw, lang):
+    """The card's and flash's files, with maps, and room on /mnt/data."""
+    lang.maps = Maps(fw, lang.files)
+    statfs_free(fw, 64 * MB)
+    return lang
+
+
+def cjk_pack(lang, data):
+    lang.pack('langs', {})
+    lang.files[CJK_CARD] = data
+    lang.dirs['/mnt/mmc/.langs/lang'].append('cjk.ttf')
+
+
+def test_sync_copies_a_packs_cjk_font_whole_and_maps_it_read_only(fw, cjk):
+    Config(fw)  # English: the CJK font is for any language, as the pack's font is
+    font = sfnt() + b'c'
+    cjk_pack(cjk, font)
+    fw.fn('language_sync', None)()
+    assert cjk.files[CJK_COPY] == font and CJK_COPY + '.tmp' not in cjk.files
+    assert cjk.maps.maps == [(CJK_COPY + '.tmp', 1, 2)]  # checked through a PROT_READ, MAP_PRIVATE map of the .tmp, never the card's
+
+
+def test_a_cjk_copy_with_the_cards_size_and_directory_is_not_written_again(fw, cjk):
+    """The identity is the size and the sfnt header and table directory, not a byte compare of the whole file."""
+    Config(fw)
+    cjk_pack(cjk, sfnt() + b'1')
+    cjk.files[CJK_COPY] = sfnt() + b'2'  # the same size and directory: taken as the same font
+    fw.fn('language_sync', None)()
+    assert not fw.calls('fw_rename') and cjk.files[CJK_COPY] == sfnt() + b'2'
+
+
+def test_a_changed_cjk_font_replaces_the_copy_by_a_rename(fw, cjk):
+    Config(fw)
+    cjk_pack(cjk, sfnt() + b'22')
+    cjk.files[CJK_COPY] = sfnt()
+    fw.fn('language_sync', None)()
+    assert cjk.files[CJK_COPY] == sfnt() + b'22' and CJK_COPY + '.tmp' not in cjk.files
+    assert fw.calls('fw_rename')  # never written in place: the old copy's pages may be mapped
+
+
+def test_a_cjk_copy_the_flash_refuses_leaves_the_old_copy_and_no_tmp(fw, cjk):
+    Config(fw)
+    cjk_pack(cjk, sfnt() + b'22')
+    old = cjk.files[CJK_COPY] = sfnt() + b'1'
+    fw.mock('fw_fsync', lambda *_: -1)
+    fw.fn('language_sync', None)()
+    assert cjk.files[CJK_COPY] == old and CJK_COPY + '.tmp' not in cjk.files
+
+
+@pytest.mark.parametrize('bad', BAD_FONTS, ids=range(len(BAD_FONTS)))
+def test_a_cjk_font_sfnt_refuses_is_never_copied(fw, cjk, bad):
+    Config(fw)
+    cjk_pack(cjk, bad)
+    fw.fn('language_sync', None)()
+    assert CJK_COPY not in cjk.files and CJK_COPY + '.tmp' not in cjk.files
+
+
+def test_a_cjk_copy_that_would_leave_less_than_16_MB_on_data_is_skipped(fw, cjk):
+    """The copy's 1 MB, rounded up, and CJK_ROOM_MB's 16 MB free after it: 17 MB in all."""
+    Config(fw)
+    cjk_pack(cjk, sfnt())
+    statfs_free(fw, 17 * MB - 4096)
+    fw.fn('language_sync', None)()
+    assert CJK_COPY not in cjk.files
+    statfs_free(fw, 17 * MB)
+    fw.fn('language_sync', None)()
+    assert cjk.files[CJK_COPY] == sfnt()
+
+
+def test_an_app_without_a_cjk_font_leaves_the_copy_alone(fw, cjk):
+    Config(fw)
+    cjk.pack('langs', {})
+    cjk.files[CJK_COPY] = sfnt()
+    fw.fn('language_sync', None)()
+    assert cjk.files[CJK_COPY] == sfnt()
+
+
+def test_remove_takes_the_cjk_copy_and_its_tmp(fw, cjk):
+    removing = fw.fn('language_removing', None, C.c_char_p)
+    cjk.pack('langs', {})
+    cjk.files[CJK_COPY] = sfnt()
+    cjk.files[CJK_COPY + '.tmp'] = b'x'
+    removing(b'.langs')
+    assert CJK_COPY not in cjk.files and CJK_COPY + '.tmp' not in cjk.files
+
+
+def cjk_font_in_use(fw, lang, copy=True):
+    """script.c ringnav_font_glyph's CJK fallback: default's, bold's and classic-light's CJK characters from the pack's
+    font, once, read at the first; the other faces keep their own. Returns (got, made, the pack's font name list)."""
+    got, made = [], []
+    stock, bold, light, other = (font(got, n) for n in ('default', 'bold', 'classic-light', 'other'))
+    pack = font(got, 'cjk')
+    fw.mock('font_manager', lambda *_: 0x1234)
+    fw.mock('font_manager_get_font', lambda m, name, size, *_: C.addressof(stock))
+    fw.mock('font_stb_create', lambda name, b, *_: made.append(C.string_at(name)) or C.addressof(pack))
+    if copy:
+        lang.files[CJK_COPY] = sfnt()
+    Maps(fw, lang.files)
+    return got, made, (stock, bold, light, other)
+
+
+def test_a_cjk_character_default_lacks_is_drawn_from_the_packs_cjk_font(fw, lang):
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, bold, light, other) = cjk_font_in_use(fw, lang)
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    for f, c, size in ((stock, 0x4e2d, 20), (bold, 0x4e2d, 20), (light, 0x4e2d, 24), (stock, 65, 20),
+                       (other, 0x4e2d, 20), (stock, 0x416, 24)):
+        assert glyph(C.addressof(f), c, size, g) == 0
+    assert got == [('cjk', 0x4e2d, 20), ('cjk', 0x4e2d, 20), ('cjk', 0x4e2d, 24), ('default', 65, 20),
+                   ('other', 0x4e2d, 20), ('default', 0x416, 24)]  # bold and classic-light hop to default, then the pack
+    assert made == [b'q2-cjk']  # read at the first such character, once
+
+
+def test_without_the_packs_cjk_font_a_cjk_character_is_as_before(fw, lang):
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, bold, light, other) = cjk_font_in_use(fw, lang, copy=False)
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    assert glyph(C.addressof(bold), 0x4e2d, 20, g) == 0 and glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
+    assert got == [('default', 0x4e2d, 20), ('default', 0x4e2d, 20)] and made == []
+
+
+def test_a_sfnt_refused_cjk_font_is_never_drawn_from(fw, lang):
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, *_) = cjk_font_in_use(fw, lang, copy=False)
+    lang.files[CJK_COPY] = BAD_FONTS[2]
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    assert glyph(C.addressof(stock), 0x4e2d, 20, g) == 0
+    assert got == [('default', 0x4e2d, 20)] and made == []
+
+
+@pytest.mark.parametrize('c', [0x10ff, 0x1100, 0x11ff, 0x1200, 0x2e7f, 0x2e80, 0xfaff, 0xfb00, 0xffff, 0x10000,
+                               0x1ffff, 0x20000, 0x3ffff, 0x40000, 0x4e2d, 0x4e2e, 65, 0x416])
+def test_the_cjk_bitmap_is_read_at_each_code_point(fw, lang, c):
+    """The host's CJK_DROPPED drops every third character of the blocks (host.py HOST_DROPPED): each code point in
+    the bitmap's span, the blocks above it, and the ends either side, reads as its bit says."""
+    statfs_free(fw, 64 * MB)
+    got, made, (stock, *_) = cjk_font_in_use(fw, lang)
+    glyph = fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)
+    g = C.create_string_buffer(32)
+    assert glyph(C.addressof(stock), c, 20, g) == 0
+    assert got == [('cjk' if host.HOST_DROPPED(c) else 'default', c, 20)]

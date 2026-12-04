@@ -1293,3 +1293,84 @@ def test_lastfm_app_builds_in_the_pair_xored_with_its_pad_or_nothing(tmp_path, m
         pad, key, secret = (bytes(map(int, r.split(','))) for r in re.findall(r'\{([0-9,]+)\}', header.read_text()))
         assert bytes(a ^ b for a, b in zip(key, pad)) == b'ab' * 16 and bytes(a ^ b for a, b in zip(secret, pad)) == b'0f' * 16
         assert 'abab' not in header.read_text() and '0f0f' not in header.read_text()
+
+
+def strings_table(*pairs):
+    """A strings/*.bin as relabel reads it: a u16 0, a u16 pair count, a u32 offset to each key and value, then the strings."""
+    body, offsets = b'', []
+    for s in [t for pair in pairs for t in pair]:
+        offsets.append(4 + 8 * len(pairs) + len(body))  # past the header: 4 bytes and 8 a pair
+        body += s.encode() + b'\0'
+    return struct.pack('<HH', 0, len(pairs)) + struct.pack(f'<{len(offsets)}I', *offsets) + body
+
+
+def test_string_chars_reads_each_key_and_text_of_a_table():
+    assert build.string_chars(strings_table(('History_record', '历史记录'), ('a', 'é'))) == set('History_record历史记录aé')
+
+
+def test_cjk_codec_chars_are_the_codecs_characters_in_their_byte_ranges():
+    chars = build.cjk_codec_chars()
+    assert {'中', '日', '한', '「', '一'} <= {chr(c) for c in chars}  # GB2312, JIS X 0208, KS X 1001, Big5 level 1
+    assert not any(c < 0x80 for c in chars)
+
+
+@pytest.mark.parametrize('keep, kept', [('common', {'中', 'A'}), ('minimal', {'A'}), ('full', {'中', 'A'})])
+def test_cjk_keep_follows_cjk_keep(monkeypatch, keep, kept):
+    monkeypatch.setattr(build, 'CJK_KEEP', keep)
+    rare = '\U00020000'  # a block character no codec or string has: dropped unless full
+    keeps = build.cjk_keep({'A'})
+    assert keeps(ord('A')) and keeps(ord('é')) and keeps(0x2116) == 1 and (keeps(ord('中')) == ('中' in kept))
+    assert keeps(0x10000) and (keeps(ord(rare)) == (keep == 'full'))
+
+
+def test_cjk_drop_bits_are_lsb_first_over_the_blocks_only():
+    bits = build.cjk_drop_bits(lambda c: c in (0x1100, 0x1101, 0x1200, 0xfaff))
+    assert bits[0] == 0b11 and bits[(0xfaff - 0x1100) >> 3] == 1 << ((0xfaff - 0x1100) & 7)
+    assert sum(bin(b).count('1') for b in bits) == 3  # 0x1200 is no block: no bit
+    assert build.cjk_drop_macro(bits).startswith('#define CJK_DROPPED {0x3,')
+
+
+def cjk_test_font(chars):
+    """A TrueType font with a box for each of chars (its own cmap), names and metrics as FontBuilder writes them."""
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    names = ['.notdef'] + [f'g{c:x}' for c in chars]
+
+    def box():
+        pen = TTGlyphPen(None)
+        pen.moveTo((0, 0)), pen.lineTo((0, 500)), pen.lineTo((500, 500)), pen.closePath()
+        return pen.glyph()
+
+    fb = FontBuilder(1000, isTTF=True)
+    fb.setupGlyphOrder(names)
+    fb.setupCharacterMap({c: f'g{c:x}' for c in chars})
+    fb.setupGlyf({n: box() for n in names})
+    fb.setupHorizontalMetrics({n: (500, 0) for n in names})
+    fb.setupHorizontalHeader(ascent=800, descent=-200)
+    fb.setupNameTable({'familyName': 'Cut', 'styleName': 'Regular'})
+    fb.setupOS2()
+    fb.setupPost()
+    out = io.BytesIO()
+    fb.save(out)
+    return out.getvalue()
+
+
+def test_cut_font_keeps_the_chosen_characters_and_the_name_table():
+    from fontTools.ttLib import TTFont
+    font = cjk_test_font([0x41, 0x4e00, 0x4e02, 0x3042, 0x20000])
+    cut = build.cut_font(font, lambda c: c in (0x41, 0x4e00))
+    assert set(TTFont(io.BytesIO(cut)).getBestCmap()) == {0x41, 0x4e00}
+    assert build.font_names(cut) == build.font_names(font)
+
+
+def test_cjk_fonts_cuts_default_and_packs_every_block_character_with_the_drop_bitmap():
+    from fontTools.ttLib import TTFont
+
+    def cmap(data):
+        return set(TTFont(io.BytesIO(data)).getBestCmap())
+    font = cjk_test_font([0x41, 0x4e00, 0x4e02, 0x3042, 0x20000])
+    cut, pack, macro = build.cjk_fonts(font, {'A', '一'})  # stock's own characters: kept whatever the codecs say
+    assert cmap(cut) == {0x41, 0x4e00, 0x3042}  # あ is JIS X 0208's, so the common cut keeps it; 丂 and U+20000 go
+    assert cmap(pack) == {0x4e00, 0x4e02, 0x3042, 0x20000}  # cjk.ttf: every block character, the same glyphs
+    assert macro.startswith('#define CJK_DROPPED {') and macro.endswith('}')
+    assert build.font_names(cut) == build.font_names(pack) == build.font_names(font)

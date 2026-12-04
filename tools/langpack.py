@@ -15,7 +15,9 @@ as the Q2 reads them (patch/language.c).
 A translation is `key<TAB>English<TAB>text` lines under a first line `# ` and the language's own name. check
 names each line whose key and English en.tsv lacks (the English changed since: the Q2 shows English), whose
 text is empty or loses a %-conversion its English has (the Q2 skips it), and with a font each character it
-lacks; then how many of en.tsv's texts it leaves English. Exit 1 on a problem, 2 on a wrong command line."""
+lacks; then how many of en.tsv's texts it leaves English. The font's characters are default.ttf's and, when the
+table's folder holds one, the pack's own cjk.ttf (lang/cjk.ttf, which draws what default.ttf cut). Exit 1 on a
+problem, 2 on a wrong command line."""
 import pathlib
 import re
 import struct
@@ -158,6 +160,8 @@ def main(argv):
             if len(argv) == 4:
                 from fontTools.ttLib import TTFont
                 font = set(TTFont(argv[3], lazy=True).getBestCmap() or {})
+                cjk = pathlib.Path(argv[2]).with_name('cjk.ttf')
+                if cjk.is_file(): font |= set(TTFont(cjk, lazy=True).getBestCmap() or {})
             english, translation = (read_lines(pathlib.Path(p).read_text(encoding='utf-8')) for p in argv[1:3])
             problems, left = check(english, translation, font)
             print('\n'.join(problems + [f'{left} texts left English']))

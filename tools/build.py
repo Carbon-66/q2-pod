@@ -1311,6 +1311,103 @@ CLASSIC_LIGHT_NOTICE = ("Modified version of TeX Gyre Heros Bold 2.004: cut to p
 def classic_light_font():
     return subset_font(ROOT/'assets/fonts/texgyreheros-bold.otf', 'Q2 Pod Classic Light', 'CLASSIC_LIGHT_RANGES', CLASSIC_LIGHT_NOTICE)
 
+# The CJK characters the firmware's default.ttf keeps. CJK_KEEP is 'common' (the default), 'minimal' (stock's
+# string tables alone: 0.29 MB of font) or 'full' (no cut). 'common' keeps each character of CJK_BLOCKS that
+# GB2312, JIS X 0208, KS X 1001 or Big5 level 1 decodes, and each in stock's own string tables, so stock's
+# Chinese, Japanese and Korean screens and the first-start language list still draw. Every character outside
+# the blocks is kept. A language pack's cjk.ttf (BUILD/cjk.ttf) has every character of the blocks, whatever this is.
+CJK_KEEP = 'common'
+CJK_BLOCKS = ((0x1100, 0x11ff), (0x2e80, 0x2fdf), (0x3040, 0x30ff), (0x3100, 0x312f), (0x3130, 0x318f), (0x31a0, 0x31ff),
+              (0x3200, 0x33ff), (0x3400, 0x4dbf), (0x4e00, 0x9fff), (0xa960, 0xa97f), (0xac00, 0xd7ff), (0xf900, 0xfaff),
+              (0x20000, 0x3ffff))
+CJK_CODECS = (('gb2312', range(0xa1, 0xf8), range(0xa1, 0xff)), ('euc_jp', range(0xa1, 0xf5), range(0xa1, 0xff)),
+              ('euc_kr', range(0xa1, 0xfe), range(0xa1, 0xff)),
+              ('big5', range(0xa4, 0xc7), [*range(0x40, 0x7f), *range(0xa1, 0xff)]))
+# The bitmap of the blocks' characters the cut drops (script.c cjk_dropped): bit c - CJK_DROP[0], LSB first, over
+# U+1100-U+FAFF, the blocks below U+10000. Nothing at U+10000 and up is kept, so the rest is a range test there.
+CJK_DROP = (0x1100, 0xfb00)
+
+def in_cjk(c):
+    return any(a <= c <= b for a, b in CJK_BLOCKS)
+
+def cjk_codec_chars():
+    """Every character CJK_CODECS decodes from a two-byte sequence in the lead and trail ranges it names."""
+    chars = set()
+    for name, leads, trails in CJK_CODECS:
+        for lead in leads:
+            for trail in trails:
+                try: chars.add(ord(bytes([lead, trail]).decode(name)))
+                except UnicodeDecodeError: pass
+    return chars
+
+def string_chars(data):
+    """The characters of a strings/*.bin's keys and texts, in relabel's layout: a u16 0, a u16 pair count, then a u32
+    offset to each key and text, each a NUL-terminated UTF-8 string."""
+    count = struct.unpack_from('<H', data, 2)[0]
+    chars = set()
+    for at in struct.unpack_from(f'<{2 * count}I', data, 4):
+        chars.update(data[at:data.index(b'\0', at)].decode('utf-8'))
+    return chars
+
+def cjk_keep(strings):
+    """A predicate: whether the firmware's default.ttf keeps character c, for CJK_KEEP. strings is string_chars of
+    stock's string tables. Outside CJK_BLOCKS every character is kept."""
+    check(CJK_KEEP in ('common', 'minimal', 'full'), f'Unknown CJK_KEEP {CJK_KEEP}')
+    if CJK_KEEP == 'full': return lambda c: True
+    kept = set(strings) | (cjk_codec_chars() if CJK_KEEP == 'common' else set())
+    return lambda c: c in kept or not in_cjk(c)
+
+def cut_font(data, keep):
+    """data's TrueType font cut to the characters keep(c) is true for, by fontTools: the glyphs nothing else uses go,
+    every table stays, and the name table stays whole, as it holds Microsoft's notices."""
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    font = TTFont(io.BytesIO(data), recalcTimestamp=False)
+    options = subset.Options()
+    options.name_IDs, options.name_languages, options.name_legacy = ['*'], ['*'], True
+    options.passthrough_tables = True  # a table fontTools can't cut (FFTM) is kept as it is
+    sub = subset.Subsetter(options)
+    sub.populate(unicodes=[c for c in font.getBestCmap() if keep(c)])
+    sub.subset(font)
+    out = io.BytesIO()
+    font.save(out, reorderTables=False)
+    return out.getvalue()
+
+def font_names(data):
+    from fontTools.ttLib import TTFont
+    return [(r.nameID, r.platformID, r.platEncID, r.langID, r.toBytes()) for r in TTFont(io.BytesIO(data), lazy=True)['name'].names]
+
+def cjk_fonts(post, strings):
+    """post: stock's font after font_quotes and font_letters. Returns (default.ttf's cut, cjk.ttf, the CJK_DROPPED macro):
+    cjk.ttf is every character of the blocks in post, with the same glyphs, and the bitmap is the blocks' characters the
+    cut lacks, read back as the payload reads it and checked against the cut's cmap. Both keep post's name table."""
+    from fontTools.ttLib import TTFont
+    cmap = TTFont(io.BytesIO(post), lazy=True).getBestCmap()
+    cut = cut_font(post, cjk_keep(strings))
+    cut_cmap = TTFont(io.BytesIO(cut), lazy=True).getBestCmap()
+    check(all(c in cut_cmap for c in strings if c in cmap), 'A stock string character is cut from default.ttf')
+    check(not any(c >= 0x10000 and in_cjk(c) for c in cut_cmap), 'default.ttf keeps a CJK character above U+FFFF')
+    pack = cut_font(post, in_cjk)
+    pack_cmap = TTFont(io.BytesIO(pack), lazy=True).getBestCmap()
+    check(set(pack_cmap) == {c for c in cmap if in_cjk(c)}, 'cjk.ttf is not every character of the blocks')
+    check(font_names(cut) == font_names(post) == font_names(pack), 'A cut changed the name table')
+    base, end = CJK_DROP
+    bits = cjk_drop_bits(lambda c: c not in cut_cmap)
+    for c in range(base, end):
+        check((bits[(c - base) >> 3] >> ((c - base) & 7) & 1) == (in_cjk(c) and c not in cut_cmap), f'U+{c:04X}: CJK_DROPPED differs')
+    return cut, pack, cjk_drop_macro(bits)
+
+def cjk_drop_bits(absent):
+    """The CJK_DROP bitmap (LSB first) of the blocks' characters absent(c) is true for, and no other character's bit."""
+    base, end = CJK_DROP
+    bits = bytearray((end - base) // 8)
+    for c in range(base, end):
+        if in_cjk(c) and absent(c): bits[(c - base) >> 3] |= 1 << ((c - base) & 7)
+    return bytes(bits)
+
+def cjk_drop_macro(bits):
+    return '#define CJK_DROPPED {' + ','.join(f'0x{b:x}' for b in bits) + '}'
+
 def relabel(data):
     """A strings/*.bin value replaced: after a u16 0 and a u16 pair count, a u32 offset to each key and
     value, in file order; the offsets past each change move with it."""
@@ -2267,6 +2364,12 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     syms.update(PRIVATE_FUNCTIONS)
     bold, bold_ranges = bold_font()
     classic_light, classic_light_ranges = classic_light_font()
+    strings = set()  # stock's string tables' characters: the cut keeps every one (CJK_KEEP)
+    for line in run('unsquashfs', '-l', sq).splitlines():
+        found = re.search(r'/raw/strings/(.+\.bin)$', line)
+        if found: strings |= string_chars(cat('release/assets/default/raw/strings/' + found.group(1)))
+    cjk_default, cjk_pack, cjk_macro = cjk_fonts(font_letters(font_quotes(cat(FONT))), strings)
+    (out/'cjk.ttf').write_bytes(cjk_pack)
     for name in GLOBALS:
         check(re.search(rf'\b1\s+OBJECT\s+GLOBAL\s+DEFAULT\s+\d+\s+{name}$',
                         symbol_table, re.M), f'{name}: byte global size mismatch')
@@ -2276,7 +2379,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     from theme import builtins, emit, geometry_sets
     themes = builtins()
     (out/'stock.h').write_text(stock_header({name: f'0x{syms[name]:x}u' for name in CONTEXT_DATA},
-                                            [bold_ranges, classic_light_ranges, GLYPH_FALLBACK_MACRO], themes, dev, repo))
+                                            [bold_ranges, classic_light_ranges, GLYPH_FALLBACK_MACRO, cjk_macro], themes, dev, repo))
     set_pages, redirects = {}, {}
     ui = 'release/assets/default/raw/ui/'
     for i, g in enumerate(geometry_sets(themes)[1:], 1):
@@ -2698,7 +2801,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
         line = need(re.search(rb'^'+re.escape(path.encode())+rb' R .+\n', p, re.M), f'Missing stock inode {path}')
         removed.append(line.group().split()[:6])
         p = p[:line.start()]+p[line.end():]
-    for path, fix, name in ((TAG_C, lambda d: zero_pdr(patch_m4b_cover(d), TAG_C), 'libtag_c.so.2.0.1'), (TAGLIB, patch_id3_frames, 'libtag.so.2.0.1'), (FONT, lambda d: font_letters(font_quotes(d)), 'default.ttf'),
+    for path, fix, name in ((TAG_C, lambda d: zero_pdr(patch_m4b_cover(d), TAG_C), 'libtag_c.so.2.0.1'), (TAGLIB, patch_id3_frames, 'libtag.so.2.0.1'), (FONT, lambda d: cjk_default, 'default.ttf'),
                             *((p, lambda d, p=p: patch_web(p, d), p.rsplit('/', 1)[-1]) for p in WEB)):
         original = cat(path)
         data = fix(original)

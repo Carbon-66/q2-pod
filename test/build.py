@@ -612,9 +612,12 @@ def validate_assets(directory):
     # Curly quotes draw the straight glyphs, ♡ takes ♥'s box and advance, and the letters stock lacks are
     # added (font_letters); other tables keep their stock bytes (head: its checksum), but for the added
     # glyphs' counts in hhea and maxp, and post, which keeps no names.
-    from build import QUOTES, STOCK_LETTERS
+    from build import QUOTES, STOCK_LETTERS, font_quotes, font_letters, cut_font, cjk_keep, in_cjk, string_chars
     from fontTools.ttLib import TTFont
-    old, new = (TTFont(io.BytesIO(read(i, FONT))) for i in ('stock.squashfs', 'rootfs.squashfs'))
+    # new is the font before the CJK cut (the glyph ids are stock's, plus the added ones); the cut is checked below
+    stock_font = read('stock.squashfs', FONT)
+    post = font_letters(font_quotes(stock_font))
+    old, new = TTFont(io.BytesIO(stock_font)), TTFont(io.BytesIO(post))
     assert all(new.getGlyphID(new.getBestCmap()[c]) == old.getGlyphID(old.getBestCmap()[q]) for c, q in QUOTES.items())
     full, empty = (new.getBestCmap()[c] for c in (0x2665, 0x2661))
     g = new['glyf']
@@ -632,6 +635,14 @@ def validate_assets(directory):
     assert new['post'].formatType == 3 and all(new.getGlyphID(new.getBestCmap()[u]) == old.getGlyphID(name)
                                                for u, name in old.getBestCmap().items() if u not in QUOTES)
     assert all(new.getGlyphID(new.getBestCmap()[u]) >= old['maxp'].numGlyphs for u in letters)
+    # default.ttf is that font cut to the CJK characters cjk_keep keeps, and cjk.ttf the blocks' characters in full, both
+    # with the name table whole; the build's CJK_DROPPED bitmap is checked where build.py makes it
+    strings = set()
+    for line in run('unsquashfs', '-l', directory/'stock.squashfs').splitlines():
+        found = re.search(r'/raw/strings/(.+\.bin)$', line)
+        if found: strings |= string_chars(read('stock.squashfs', 'release/assets/default/raw/strings/' + found.group(1)))
+    assert read('rootfs.squashfs', FONT) == cut_font(post, cjk_keep(strings))
+    assert (directory/'cjk.ttf').read_bytes() == cut_font(post, in_cjk)
     # The crash watchdog only sleeps longer; check_mem_thd returns on entry, so it never drops caches.
     old, new = read('stock.squashfs', WATCHDOG), read('rootfs.squashfs', WATCHDOG)
     assert new == old.replace(*WATCHDOG_SLEEP) and new != old

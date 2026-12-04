@@ -39,8 +39,11 @@ with tempfile.TemporaryDirectory(prefix='q2-ui-preview-') as tmp:
                           'release/assets/default/raw/' + name]))
         return p
     font = asset(before, 'fonts/default.ttf')
-    # Builds can patch quote glyphs; provenance records the exact packaged font hash.
-    assert font.read_bytes() == asset(after, 'fonts/default.ttf').read_bytes(), 'Build fonts differ'
+    # Builds can patch quote glyphs; provenance records the exact packaged font hash. A build that cuts CJK (build.py
+    # CJK_KEEP) packages a subset of the other's font, so the sheets draw with before's, and after's glyphs must be
+    # among them.
+    from fontTools.ttLib import TTFont
+    assert set(TTFont(asset(after, 'fonts/default.ttf'), lazy=True).getBestCmap()) <= set(TTFont(font, lazy=True).getBestCmap()), 'After has glyphs Before lacks'
     def tinted(p, name, accent):
         dest=tmp/(str(accent)+'-'+p.name)
         if dest.exists(): return dest

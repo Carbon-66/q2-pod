@@ -171,6 +171,64 @@ static font_t *pack_font(void) {
     return gf.font;
 }
 
+/* The CJK characters default.ttf doesn't keep (build.py CJK_KEEP), as CJK_DROPPED's bitmap: bit c -
+ * 0x1100 for U+1100-U+FAFF, LSB first, 1 where the cut lacks the character. Nothing at U+10000 and
+ * up is kept, so the blocks there are one range. Constant time: every glyph drawn or measured asks.
+ */
+static const unsigned char cjk_dropped_bits[] = CJK_DROPPED;
+static int cjk_dropped(unsigned c) {
+    if (c >= 0x10000) return c >= 0x20000 && c <= 0x3ffff;
+    unsigned d = c - 0x1100; /* below U+1100 it wraps past the bitmap */
+    return d < sizeof cjk_dropped_bits * 8 && ((cjk_dropped_bits[d >> 3] >> (d & 7)) & 1);
+}
+
+/* A language pack's cjk.ttf, copied to /mnt/data/q2-cjk.ttf by language.c, for those characters. It
+ * is mapped read-only, so its pages are file-backed and cost no heap, and read at the first such
+ * character the default face lacks, as the pack font is. Mapped, it stays mapped for the run, as
+ * stb keeps the bytes it reads. */
+#define CJK_FONT PEQ_ROOT "/mnt/data/q2-cjk.ttf"
+#define CJK_FONT_BYTES (16 << 20) /* the pack's is about 9 MB: a file past this is no cjk.ttf */
+/* path mapped read-only (MAP_PRIVATE), its size in *n; 0 when it can't be opened or mapped, or is
+ * empty or past CJK_FONT_BYTES. The mapping outlives the descriptor, which is closed here. */
+static void *map_font(const char *path, unsigned *n) {
+    long size = file_size(path);
+    int fd = size > 0 && size <= CJK_FONT_BYTES ? open(path, 0) : -1; /* O_RDONLY */
+    void *p = 0;
+    if (fd >= 0 && (p = mmap(0, (unsigned)size, 1, 2, fd, 0)) != (void *)-1)
+        *n = (unsigned)size;
+    else
+        p = 0;
+    if (fd >= 0) close(fd);
+    return p;
+}
+
+/* 1 iff path maps and is a font sfnt_whole takes: language.c checks the copy before it takes the
+ * name. */
+int sfnt_file(const char *path) {
+    unsigned n = 0;
+    void *p = map_font(path, &n);
+    int ok = p && sfnt_whole(p, n);
+    if (p) munmap(p, n);
+    return ok;
+}
+
+static font_t *cjk_font(void) {
+    static struct {
+        int tried;
+        font_t *font;
+    } cjk;
+    if (!cjk.tried) {
+        unsigned n = 0;
+        void *p = map_font(CJK_FONT, &n);
+        cjk.tried = 1;
+        if (p && sfnt_whole(p, n))
+            cjk.font = font_stb_create("q2-cjk", p);
+        else if (p)
+            munmap(p, n);
+    }
+    return cjk.font;
+}
+
 /* Tamil and Devanagari lyrics (lyrics.c ly_shape): stb_truetype draws a code point a glyph and
  * reads no GSUB or GPOS, so a language pack's font carries each syllable shaped, one glyph at a
  * private-use code, and these give a syllable's code and how many characters it takes (*used, 1 at
@@ -341,8 +399,9 @@ unsigned devanagari_cluster(const unsigned *text, unsigned n, unsigned *used) {
 
 /* font_get_glyph, which the build jumps here from (a leaf: FONT_GLYPH_LEAF), the whole of it: the
  * font's get_glyph, the pack's font's for a character it is for, stock's default.ttf's for one a
- * subset face lacks, a combining mark placed over its letter (mark_place). Bad params (0x10) as
- * stock's for no font, no get_glyph or no glyph. */
+ * subset face lacks, the pack's cjk.ttf for a CJK character default.ttf lacks (cjk_dropped), a
+ * combining mark placed over its letter (mark_place). Bad params (0x10) as stock's for no font, no
+ * get_glyph or no glyph. */
 int ringnav_font_glyph(font_t *font, unsigned chr, unsigned size, void *glyph) {
     const font_t *asked = font;
     if (chr - DEVA_GLYPH < DEVA_GLYPH_COUNT ||
@@ -352,6 +411,10 @@ int ringnav_font_glyph(font_t *font, unsigned chr, unsigned size, void *glyph) {
     } else if (font && subset_lacks(font, chr)) {
         font_t *stock = font_manager_get_font(font_manager(), "default", size);
         if (stock) font = stock;
+    }
+    if (font && !strcmp((const char *)font, "default") && cjk_dropped(chr)) {
+        font_t *cjk = cjk_font(); /* no pack, no file: stock's blank, as before */
+        if (cjk) font = cjk;
     }
     int (*get)(font_t *, unsigned, unsigned, void *) = font ? P(font, FONT_GET_GLYPH) : (void *)0;
     int r = get && glyph ? get(font, chr, size, glyph) : 0x10;

@@ -16,6 +16,13 @@
 #define LANG_BYTES (1u << 20)              /* a table's most */
 #define LANG_FONT LANG_DATA "/q2-font.ttf" /* script.c's GLYPH_FONT, a pack's lang/font.ttf */
 #define LANG_FONT_BYTES (4u << 20)
+#define LANG_CJK LANG_DATA "/q2-cjk.ttf" /* script.c's CJK_FONT, a pack's lang/cjk.ttf */
+#define CJK_BUF (64u << 10)              /* the copy's piece: the file is never whole in RAM */
+#define CJK_HEAD                                                                                   \
+    (12 + 16 * 64) /* the sfnt header and up to 64 table records, the identity check's */
+#define CJK_ROOM_MB                                                                                \
+    16 /* free on /mnt/data after the copy: database.db and config.ini grow there (MIN_FREE_MB's   \
+          for the card's cache) */
 #define LANG_PICKS 48 /* the page's tables */
 
 extern const char *stock_locale_tr_trampoline(void *, const char *);
@@ -372,6 +379,58 @@ static void refresh(lang_find_t *f, const char *dst, unsigned max) {
     free(card);
 }
 
+/* path's size, or -1 when it can't be read, and its sfnt header and table directory (12 bytes, then
+ * 16 a table) into head, *n its length; a directory past 64 tables reads as -1. */
+static long cjk_head(const char *path, unsigned char *head, unsigned *n) {
+    long size = file_size(path);
+    void *f = size >= 12 ? fopen(path, "rb") : 0;
+    *n = 0;
+    if (f && fread(head, 1, 12, f) == 12) {
+        *n = 12 + 16 * (head[4] << 8 | head[5]);
+        if (*n > CJK_HEAD || fread(head + 12, 1, *n - 12, f) != *n - 12) *n = 0;
+    }
+    if (f) fclose(f);
+    return *n ? size : -1;
+}
+
+/* The first lang folder's lang/cjk.ttf (script.c's CJK_FONT, for the characters the default face
+ * lacks), copied to LANG_CJK. Nothing is written when the card has none (the copy is the Q2's),
+ * when the copy has the card's size and sfnt header and table directory (a directory holds each
+ * table's checksum), or when the copy would leave less than CJK_ROOM_MB free on /mnt/data.
+ * Otherwise the card's file is streamed in CJK_BUF pieces to a .tmp, synced, checked with
+ * sfnt_file, and renamed over the copy: never in place, as a mapped copy keeps its old pages. The
+ * card's file is read, never mapped, as a card can unmount under a map. ponytail: a directory past
+ * 64 tables is not copied. */
+static void cjk_sync(void) {
+    lang_find_t f = { "cjk.ttf", "" };
+    unsigned char card[CJK_HEAD], copy[CJK_HEAD];
+    unsigned na = 0, nb = 0;
+    char tmp[sizeof LANG_CJK + 4];
+    lang_apps(file_in, &f);
+    long size = *f.file ? cjk_head(f.file, card, &na) : -1;
+    if (size < 0) return;
+    if (cjk_head(LANG_CJK, copy, &nb) == size && na == nb && !memcmp(card, copy, na)) return;
+    if (!card_room(LANG_DATA, (unsigned)((size + (1 << 20) - 1) >> 20) + CJK_ROOM_MB, 0)) return;
+    tk_snprintf(tmp, sizeof tmp, "%s.tmp", LANG_CJK);
+    unlink(tmp);
+    void *in = fopen(f.file, "rb"), *out = in ? fopen(tmp, "wb") : 0;
+    char *buf = out ? calloc(1, CJK_BUF) : 0;
+    int ok = buf != 0;
+    for (unsigned long left = size; ok && left > 0;) {
+        unsigned k = left < CJK_BUF ? (unsigned)left : CJK_BUF;
+        ok = fread(buf, 1, k, in) == k && fwrite(buf, 1, k, out) == k;
+        left -= k;
+    }
+    if (out) {
+        if (fflush(out) || fsync(fileno(out))) ok = 0;
+        if (fclose(out)) ok = 0;
+    }
+    if (in) fclose(in);
+    free(buf);
+    if (ok && sfnt_file(tmp) && !rename(tmp, LANG_CJK)) return;
+    unlink(tmp);
+}
+
 /* The card mounted (system.c's logo thread) or an app installed (netupdate.c's worker): the table
  * in use and a pack's font, for right-to-left titles in any language (script.c), copied again when
  * the card's differ, so a pack's update shows from the next start. Its own scan: lg's picks are
@@ -380,6 +439,7 @@ void language_sync(void) {
     char code[256], copy[96];
     lang_find_t f = { "font.ttf", "" };
     refresh(&f, LANG_FONT, LANG_FONT_BYTES);
+    cjk_sync();
     if (!active(code, copy, sizeof copy)) return;
     tk_snprintf(f.name, sizeof f.name, "%s.tsv", code);
     refresh(&f, copy, LANG_BYTES);
@@ -394,6 +454,7 @@ void language_removing(const char *dir) {
     tk_snprintf(path, sizeof path, LANG_CARD "/%s/q2app", dir);
     if (!state_read(path, raw, sizeof raw) || number(raw, "lang") != 1) return;
     unlink(LANG_FONT);
+    unlink(LANG_CJK), unlink(LANG_CJK ".tmp");
     void *d = opendir(LANG_DATA);
     for (struct dirent *e; d && (e = readdir(d));) {
         unsigned k = strlen(e->d_name);

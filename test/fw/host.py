@@ -68,9 +68,16 @@ def platform_header():
     return '\n'.join(lines) + '\n'
 
 
+# No stock font here, so the CJK bitmap drops every third character of the blocks (each bit's place is checked
+# both ways, not only its byte's): HOST_DROPPED is the set the payload sees as dropped
+HOST_DROPPED_ABSENT = lambda c: c % 3 == 0
+HOST_DROPPED = lambda c: tools_build.in_cjk(c) and (c >= 0x10000 or HOST_DROPPED_ABSENT(c))  # the blocks above U+FFFF all
+
+
 def stock_header(themes):
     lines = [f'extern unsigned char fw_ctx_{name}[{size}];' for name, size in CONTEXT.items()]
-    ranges = [tools_build.bold_font()[1], tools_build.classic_light_font()[1], tools_build.GLYPH_FALLBACK_MACRO]
+    ranges = [tools_build.bold_font()[1], tools_build.classic_light_font()[1], tools_build.GLYPH_FALLBACK_MACRO,
+              tools_build.cjk_drop_macro(tools_build.cjk_drop_bits(HOST_DROPPED_ABSENT))]
     context = {name: f'fw_ctx_{name}' for name in tools_build.CONTEXT_DATA}
     return '\n'.join(lines) + '\n' + tools_build.stock_header(context, ranges, themes, repo='owner/repo')
 
