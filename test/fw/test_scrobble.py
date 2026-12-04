@@ -986,3 +986,12 @@ def test_the_sent_lines_cross_the_rewrite_s_pieces_whole(fw, pad):
     result, card, net = upload(fw, HEADER + line('First') + b'#' + b'c' * pad + b'\n' + lines + b'torn', LB_ONLY)
     assert result == (1, 1, 41)
     assert card.files[LOG] == HEADER + b'torn' and card.files[LOG + '.sent'] == line('First') + lines
+
+
+def test_sent_lines_that_end_one_byte_into_a_piece_are_moved_whole(fw):
+    """What was sent ends on a 4 KB piece of one byte, the last line's newline: it goes to .sent with the rest."""
+    lines = b''.join(line(f'A{i}', time=str(1700000000 + i)) for i in range(40))
+    pad = (1 - len(HEADER + line('First') + b'#\n' + lines)) % 4096  # 4096 * k + 1 bytes sent
+    result, card, net = upload(fw, HEADER + line('First') + b'#' + b'c' * pad + b'\n' + lines + b'torn', LB_ONLY)
+    assert result == (1, 1, 41)
+    assert card.files[LOG] == HEADER + b'torn' and card.files[LOG + '.sent'] == line('First') + lines
