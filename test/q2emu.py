@@ -1488,7 +1488,7 @@ class PlaylistMachine(PlayingPlaylistMachine):
         # Stock's private playlist add-mode global, loaded through its GOT.
         data=(B/'stock-demo').read_bytes()
         from build import fileoff, GP
-        self.mode=struct.unpack_from('<I',data,fileoff(data,GP-0x5810))[0]-0x482c
+        self.mode=struct.unpack_from('<I',data,fileoff(data,GP-0x5808))[0]+0xe44
         assert self.mode==O['PLAYLIST_ADD_MODE']
         self.word(self.mode,mode)
         # playlist_art.c (test/coverflow.py tests it): art ready for the playlists (cd_num) in self.art, each ask kept
