@@ -4973,8 +4973,8 @@ class PngMachine(Machine):
         super().__init__(patched); self.fail=fail; self.png=[]; self.live=set()
         for n in ('fopen@GLIBC_2.2','fread@GLIBC_2.0','rewind@GLIBC_2.0','_setjmp@GLIBC_2.0','fclose@GLIBC_2.2','printf@GLIBC_2.0',
                   *('png_%s@PNG12_0'%n for n in self.LIBPNG)): self.handlers[syms[n]]='png:'+n.split('@')[0]
-        self.word(GP-0x9f8,self.MALLOC); self.handlers[self.MALLOC]='png:malloc'  # malloc's GOT slot, and free's
-        self.handlers[self.get(GP-0x870)]='png:free'
+        self.word(GP-0x9d4,self.MALLOC); self.handlers[self.MALLOC]='png:malloc'  # malloc's GOT slot, and free's
+        self.handlers[self.get(GP-0x84c)]='png:free'
     def hook(self,u,address,size,unused):
         name=self.handlers.get(address,'')
         if not name.startswith('png:'): return super().hook(u,address,size,unused)
