@@ -584,7 +584,7 @@ STANDBY_WAKE = (0x505ed8, 0x0411ff1d, 0x24020001)
 # g_wheelmode. Q2 Pod's themes own the bar and every list's box, and its wheel is built on stock's Volume Mode (1): NAVHIDE's
 # sb stores $zero (the bar shown) and WHEELMODE's movz $v0, $zero, $v1 becomes li $v0, 1, whatever the keys hold. Neither
 # key is written, and stock's two rows are not offered (settings.c ringnav_display, ringnav_systemset).
-NAV_SHOWN = (0x504b5c, 0xa0620000, 0xa0600000)
+NAV_SHOWN = (0x50860c, 0xa0620000, 0xa0600000)  # the sb in the delay slot of config_init's 36th memset, as before
 WHEEL_MODE = (0x508650, 0x0003100a, 0x24020001)
 # config_init reads SYSSET LANGUAGE (0 when missing, Simplified Chinese) with atoi into g_language, which awtk_configinit
 # hands switch_language at boot. Q2 Pod is English only (its Language row hidden, only en_US.bin rebuilt), so the atoi

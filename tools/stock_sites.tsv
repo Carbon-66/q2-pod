@@ -205,7 +205,7 @@ demo	0x4d2200	0x4	systemset_standby_rows	the load of $25 for the only call to wi
 demo	0x4d386c	0x4	systemset_synclink_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_synclink"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d3bd0	0x4	systemset_sysset_item_on_click	`lw $2, GOT[a page]` (2nd of 2 such), after "switch_on"; patch/settings.c pod_click
 demo	0x4d3c98	0x4	systemset_sysset_row_build	the load of $25 for the only call to widget_move_resize, after "list_view_sysset"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
-demo	0x4d4390	0x4	systemset_system_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_system"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
+demo	0x4d4a20	0x4	systemset_system_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_system"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d59f4	0x4	systemset_wheelmode_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_wheelmode"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d6084	0x4	wifimenu_rows_build	the load of $25 for the only call to widget_move_resize, after "list_view_wifi"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d7be0	0x4	systemset_wifiset_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_wifiset"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
@@ -268,7 +268,7 @@ demo	0x5065f4	0x4	update_firmware	`addiu $5, $5, -0x1300, forming "V1.39"`, the 
 demo	0x506b1c	0x4	check_otginfo	`addiu $5, $5, -0x1300, forming "V1.39"`, the delay slot of the only call to strcmp, after "http://openwin.shanling.com:9000/IOtaServer/otaserver?para0=ShanlingQ2_pro&para1=ShanlingQ2_ota"; tools/build.py build
 demo	0x507c2c	0x4	config_init	the only call to config_playmode, after "PLAYMODE"; tools/build.py build
 demo	0x5082d0	0x4	config_init	24th of 47 calls to atoi, after "===first not set language==="; tools/build.py LANGUAGE_EN
-demo	0x504b5c	0x4	config_init	`sb $2, 0x0($3), forming g_navhide_flag`, the delay slot of 36th of 52 calls to memset, after "NAVHIDE"; tools/build.py NAV_SHOWN
+demo	0x50860c	0x4	config_init	`sb $2, 0x0($3), forming g_navhide_flag`, the delay slot of 36th of 52 calls to memset, after "NAVHIDE"; tools/build.py NAV_SHOWN
 demo	0x508650	0x4	config_init	`movz $2, $zero, $3` (16th of 26 such), before 37th of 52 calls to memset, after "WHEELMODE"; tools/build.py WHEEL_MODE
 demo	0x5087d0	0x4	config_init	4th of 5 calls to access, after "SCREENSAVERPATH"; tools/build.py build
 demo	0x508998	0x4	config_init	`sltiu $3, $2, 0x1b`, before the only call to select_timezone, after "TIMEZONE"; tools/build.py patch_timezones
