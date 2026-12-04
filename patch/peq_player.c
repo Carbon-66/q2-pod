@@ -1361,7 +1361,7 @@ int hci_pause_wait(unsigned us) {
 /* What the two loops read that a command sets: the play flag (first: hci_command wakes the stopped
  * loop on it), the next and stop flags; then the context's state. The context (MPCTX) is always the
  * static 0xafb278. */
-static const unsigned cmd_words[] = { PLAY_FLAG, 0xb122ac, 0xb122b0 };
+static const unsigned cmd_words[] = { PLAY_FLAG, (unsigned)&NEXT_FLAG, (unsigned)&STOP_FLAG };
 #define CMD_WORDS (sizeof cmd_words / sizeof *cmd_words)
 static void cmd_state(int *v) {
     for (unsigned i = 0; i < CMD_WORDS; ++i) v[i] = *(volatile int *)cmd_words[i];
@@ -1388,11 +1388,11 @@ void hci_command(void *buf) {
     if (before[0] != after[0]) hci_futex((volatile int *)PLAY_FLAG, 129, 1, 0);
 }
 
-/* A file no demuxer knows: the DSF, DFF and SACD ISO checks (0x47ca34, 0x47a69c, 0x478934) store
- * the global stop, code 2, on failure, and the probe loop (0x4864e4) stops on it, before lavf. On
+/* A bad DSD file: the DSF and DFF checks (0x47ca34, 0x47a69c), past their magic, and the SACD ISO
+ * check (0x478934) store the global stop, code 2, and the probe loop (0x4864e4) stops on it. On
  * the preload thread (0x42b930) that stops the song still playing, about 5 s before its end. There
  * the checks now store nothing; the loop still stops, as it reads the flag through $18, which
- * probe_stop points at a word of our own (its epilogue restores $18). Called by the forced path, a
+ * probe_stop or stop_base (below) points at a word of our own. Called by the forced path, a
  * check returns to more probing, which reaches the loop. Saving and restoring the flag around the
  * thread's open would lose a real stop landing in it, and the main thread and the FLAC check
  * (flac_sync.c) could read it between. docs/internals.md#a-bad-file-next.
@@ -1410,12 +1410,12 @@ void *probe_stop_c(unsigned ra) {
     if (hci_id(4222) != hci_id(4020)) /* gettid != getpid: not the main thread */
         return ra == PROBE_LOOP_RA ? (char *)&probe_stopped - STOP_LOW : 0;
     *(volatile int *)0xb122b4u = 2;
-    *(volatile int *)0xb122b0u = 1;
+    STOP_FLAG = 1;
     return 0;
 }
 /* clang-format off */
 __asm__(".set push\n.set noreorder\n"
-        ".globl probe_stop_iso\nprobe_stop_iso:\nlw $s1, 0x3c($sp)\nb probe_stop\naddiu $sp, $sp, 0x60\n"
+        ".globl probe_stop_iso\nprobe_stop_iso:\nlw $s1, 0x3c($sp)\naddiu $sp, $sp, 0x60\n"
         "probe_stop:\naddiu $sp, $sp, -24\nsw $ra, 20($sp)\nmove $a0, $ra\njal probe_stop_c\nnop\n"
         "lw $ra, 20($sp)\nbeqz $v0, 1f\naddiu $sp, $sp, 24\nmove $s2, $v0\n"
         "1:\njr $ra\nmove $v0, $zero\n.set pop\n");

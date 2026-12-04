@@ -1,7 +1,7 @@
 """Checked Q2 V1.39 PEQ hooks and target ABI imports; no vendor code is distributed."""
 import re
 import struct
-from build import ROOT, FLAGS, GP, FUNCTIONS, GLOBALS, PRIVATE_FUNCTIONS, append_payload, check, fileoff, run, sha, symbols, jal, j, zero_pdr
+from build import ROOT, FLAGS, FUNCTIONS, GLOBALS, PRIVATE_FUNCTIONS, append_payload, check, fileoff, need, run, sha, symbols, jal, j, zero_pdr
 from ipod import patch_word
 
 PLAYER_SHA = 'a5b6cfb9dfc0609ee8a8acc0dae5bf2af7f2435b999fb2df313b19cf0a01ecea'
@@ -42,9 +42,9 @@ AO_INIT_SLOT, AO_INIT = 0x890b1c, 0x4389b8
 # Its uninit slot (stock 0x4386bc), which becomes ao_uninit: it notes a file played to its end, so ao_init drains
 # that track's last audio before a reopen, and a skip stays mute-first (peq_player.c).
 AO_UNINIT_SLOT, AO_UNINIT = 0x890b20, 0x4386bc
-# reinit_audio_chain probes each FLAC and PCM stream for MQA again (V1.39) and runs every probed one through the MQA
+# reinit_audio_chain probes each FLAC and PCM stream for MQA and runs every probed one through the MQA
 # decoder, after the filters, whether it is MQA or not. Its decode mode 2 skips probe and decoder, and demo never sends a
-# mode: the branch on mode 2 is taken always, as V1.36 behaved (docs/internals.md#mqa-detection).
+# mode: the branch on mode 2 is taken always (docs/internals.md#mqa-detection).
 MQA_OFF = (0x42eb08, 0x10e500b8, 0x10000000 | 0x10e500b8 & 0xffff)  # beq $a3, $a1 (mode 2) -> b
 # Stock skips the equalizer above 48 kHz (address, stock word, patched word); see docs/internals.md.
 EQ_RATE_GATES = ((0x42cf20, 0x8c42b270, 0),            # mpctx: the three loads below fed only that gate, and faulted with
@@ -63,7 +63,7 @@ DAC_RELEASE = ((0x4391e0, 0x0c2b74c0, 'dac_ioctl'),   # end of init: jal ioctl
                (0x42b1c4, 0x0c10eddd, 'dac_unmute'),  # seek: jal 0x43b774, the unmute helper
                (0x43884c, 0x0c2b7104, 'dac_resume'),  # resume: jal snd_pcm_pause
                (0x43b47c, 0x0c2b7258, 'ao_write'))    # play: jal snd_pcm_writei; every write off Bluetooth looks for a dry PCM; an unpause writes these frames again
-# The DSF, DFF and ISO checks' failure exits store the global stop: on the preload thread they don't (peq_player.c,
+# The ISO check's failure exit stores the global stop: on the preload thread it doesn't (peq_player.c,
 # docs/internals.md#a-bad-file-next): (address, stock word, hook). The delay slot's lui stays, unused.
 PROBE_STOP = ((0x479100, 0xac6422b4, 'probe_stop_iso'),)  # sw $a0, 0x22b4($v1)
 # V1.39's DSF and DFF checks store mid-function, two stores each: `sw $v1, 0x22b4($v0)`, the second lui in its delay slot.
@@ -236,12 +236,12 @@ def flac_words(on, syms):
     return tuple(words)
 
 def compile_common(out, binary, player=False, flac_fast_paths=False):  # pragma: no mutate block
-    got = {}
-    for line in run('readelf', '-AW', binary).splitlines():
+    got, listing = {}, run('readelf', '-AW', binary)
+    for line in listing.splitlines():
         words = line.split()
         if len(words) >= 6 and 'UND' in words and re.fullmatch('[0-9a-f]{8}', words[0]):
             got[words[-1].split('@')[0]] = int(words[0], 16)
-    gp = 0xb17b90 if player else GP
+    gp = int(need(re.search(r'Canonical gp value: ([0-9a-f]+)', listing), 'No gp in readelf -A')[1], 16)
     header = ['struct dirent { unsigned ino, off; unsigned short reclen; unsigned char d_type; char d_name[256]; };']
     asm = ['.set noreorder', '.text']
     for name, (ret, args) in LIBC.items():
