@@ -357,7 +357,7 @@ static inline int arc_out(int r, int y) {
 #define HSCROLL_TEXT_W 0x94     /* its measured text width: hscroll_label_get_range */
 #define HSCROLL_TIMER 0xa4      /* its running timer's id; 0 stopped (stock paints the ellipsis) */
 /* Every pass's fastest pace, 0.05f px per ms: stock Now Playing's title and artist (0x540c08); its
- * set_hscroll_label_attribute sets the same since V1.39 (0.1 before), some pages 0.2. As float bits,
+ * set_hscroll_label_attribute sets the same since V1.36 (0.1 before), some pages 0.2. As float bits,
  * which order as their values for any positive float. */
 #define HSCROLL_PACE 0x3d4ccccd
 #define TIMER_CTX 0x20          /* timer_info_t.ctx: stock's hscroll lull reads its label there */

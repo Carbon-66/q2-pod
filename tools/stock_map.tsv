@@ -208,7 +208,7 @@ demo	0x4b4ec0	0xc8	localmusic_playlist_timer_start	Adds the 500 ms page timer on
 demo	0x4b4f88	0xd0	localmusic_playlist_bind_widget	widget_foreach visitor: binds a 0x10c click handler to the child named img_return, and applies a style to the child named scrlabel_title.
 demo	0x4b5058	0x55c	localmusic_playlist_row_build	Builds Playlists rows: cover, name, track count line and the More dots, one per deque item.
 demo	0x4b55b4	0x490	playlist_rebuild	Rebuilds the Playlists page's rows: import, export, then one per playlist; run by its init and its reload.
-demo	0x4b5a44	0x234	localmusic_playlist_page_reload	Page handler: resets select flags, loads the playlists again (always, since V1.39), rebuilds the rows and restores the scroll offset and, since V1.39, the focused row.
+demo	0x4b5a44	0x234	localmusic_playlist_page_reload	Page handler: resets select flags, loads the playlists again (always, since V1.36), rebuilds the rows and restores the scroll offset and, since V1.36, the focused row.
 demo	0x4b5c78	0x168	localmusic_playlist_delete_on_click	Delete button: confirms with a dialog, deletes the selected playlists and toasts success or failure.
 demo	0x4b5de0	0x1a8	localmusic_playlist_export_on_click	Export button: confirms, exports the playlists and toasts a result message.
 demo	0x4b5f88	0x194	localmusic_playlist_import_on_click	Import button: confirms, imports playlists, sets a reload flag and toasts a result message.
@@ -373,7 +373,7 @@ demo	0x540488	0x1d0	playing_page_fav_on_click	Click of img_fav on Now Playing: t
 demo	0x540a28	0x908	playing_page_update	Now Playing's periodic page update: labels, slider, times, heart, lyrics and info page.
 demo	0x541330	0x118	playing_page_on_timer	Now Playing's 250 ms timer callback: runs the page update and counts down the Enlarged Art countdown.
 demo	0x541510	0x6c	playing_page_resume_timer	Handler registered by playing_page_init: sets a state flag, refreshes the page, resets the 40-tick countdown and restarts the timer.
-demo	0x54157c	0x19c	playing_page_on_keyup_seek	Now Playing's key-up handler: Return calls on_return_onclick, keys 222/223 end a seek via slider_play and restart the timer, and since V1.39 Centre turns the screen off: at once on a second release within 350 ms (power_keyup_detect), else 350 ms later (power_keyup_pending_custom).
+demo	0x54157c	0x19c	playing_page_on_keyup_seek	Now Playing's key-up handler: Return calls on_return_onclick, keys 222/223 end a seek via slider_play and restart the timer, and since V1.36 Centre turns the screen off: at once on a second release within 350 ms (power_keyup_detect), else 350 ms later (power_keyup_pending_custom).
 demo	0x541718	0x2b0	playing_page_commit_seek	Applies a seek or an A-B repeat point: seeks the player, sets the repeat point and shows a toast for the result.
 demo	0x5419c8	0x38	playing_page_on_progress_release	Does nothing unless the seek state is 2, then calls the seek commit function.
 demo	0x541b20	0x1fc	playing_page_on_keydown_seek	Now Playing's key-down handler: keys 222/223 step the slider_play position by 5 s and update label_playtime.
@@ -417,7 +417,7 @@ demo	0x5c9788	0x88	albumcover_task_destroy	Destroy function of the 12-byte album
 demo	0x5c9edc	0x124	albumcover_task_copy	Copy function for a 12-byte album cover task: frees old name and path, duplicates the source's strings, copies flags.
 demo	0x5ca0ec	0x484	stsonginfo_copy	Copy function for an stSongInfo row: frees old string fields and duplicates the source's strings and numbers.
 demo	0x5cbdcc	0x10c	tools_fix_kana_combining_marks	Merges UTF-8 combining voiced/semi-voiced marks (E3 82 99/9A) into the preceding kana and removes the mark.
-demo	0x5ccb00	0x8c	tools_db_open	Opens stock's shared database connection on first use, and again once an error has closed it: sqlite3_open of its caller's path into the handle at 0xa50114, then (since V1.39) PRAGMA auto_vacuum=INCREMENTAL on it; every toolsInitDatabase, toolsQueryDbTable and other tools*Db* call runs it first.
+demo	0x5ccb00	0x8c	tools_db_open	Opens stock's shared database connection on first use, and again once an error has closed it: sqlite3_open of its caller's path into the handle at 0xa50114, then (since V1.36) PRAGMA auto_vacuum=INCREMENTAL on it; every toolsInitDatabase, toolsQueryDbTable and other tools*Db* call runs it first.
 demo	0x5ccf8c	0x3ac	png_load_file	Reads a PNG file with libpng into row pixels; rejects images over 1024 px and unsupported color types.
 demo	0x5d0808	0x918	library_name_cmp_pinyin	Name comparator for sorted library lists that converts names to pinyin; used when the flag at 0xa3bf4d is clear.
 demo	0x5d1120	0x884	library_name_cmp	Name comparator for sorted library lists used when the flag at 0xa3bf4d is set; trims both names before comparing.
@@ -425,13 +425,13 @@ demo	0x5d6efc	0x1264	tools_parse_cue_file	Parses a .cue sheet (FILE, TRACK, TITL
 demo	0x5d95c4	0x40	tools_directory_count	Reloads the directory list with toolsLoadDirectory, then returns the size of the directory deque.
 demo	0x5d9894	0x6c	tools_directory_walk	Recursively walks a directory deque, descending into subdirectories and building each path.
 demo	0x5da4d0	0xb7c	tools_scan_folder_list	Library scan folder walk: lists a folder, skips system dirs, handles .cue files, queues songs.
-demo	0x5de02c	0x818	tools_insert_song_to_db	Reads a song tags and inserts it into the song table inside a BEGIN/COMMIT transaction. Since V1.39, after each 100 songs' commit, a full /mnt/data (toolsGetFreeSpace) sets the scan's stop flag to 2.
+demo	0x5de02c	0x818	tools_insert_song_to_db	Reads a song tags and inserts it into the song table inside a BEGIN/COMMIT transaction. Since V1.36, after each 100 songs' commit, a full /mnt/data (toolsGetFreeSpace) sets the scan's stop flag to 2.
 demo	0x5e0b5c	0x278	table_client_load_rows	Sets each virtual table row index, shows and moves it, and calls the page on_load_data callback.
 demo	0x5e1b0c	0x580	table_view_on_event	table_view event handler: switch over pointer and key events, ensures children on window open.
 demo	0x5ff0f8	0x9c	hscroll_label_inner_width	Text area width of a scrolling label: the cached width if set, else its width less margin_left and margin_right.
-demo	0x5ff194	0xe4	hscroll_label_text_edge_x	Returns the label's scroll offset plus its left or right text edge, using the margin_left and margin_right styles. Since V1.39 a label that doesn't yoyo adds its loop_interval_distance, when it has one, to the range it scrolls.
+demo	0x5ff194	0xe4	hscroll_label_text_edge_x	Returns the label's scroll offset plus its left or right text edge, using the margin_left and margin_right styles. Since V1.36 a label that doesn't yoyo adds its loop_interval_distance, when it has one, to the range it scrolls.
 demo	0x5ff608	0x70	hscroll_label_on_delay_timer	Delay timer callback: clears the label's waiting flag, starts scrolling and removes the timer.
-demo	0x5ff6f4	0x224	hscroll_label_on_timer_tick	Scroll timer tick: stops an unfocused only_focus label, steps the scroll, restarts after the lull. Since V1.39 a pass's end steps once more for a label with a loop_interval_distance and a delay.
+demo	0x5ff6f4	0x224	hscroll_label_on_timer_tick	Scroll timer tick: stops an unfocused only_focus label, steps the scroll, restarts after the lull. Since V1.36 a pass's end steps once more for a label with a loop_interval_distance and a delay.
 demo	0x5ff918	0x74	hscroll_label_defaults	Resets a scrolling label timing and scroll state fields to their defaults (lull 3000, delay 5000).
 demo	0x5ffcb8	0x52c	hscroll_label_on_paint_self	Paint of an hscroll label: clips and draws the text at the scroll offset.
 demo	0x600cf4	0xb8c	children_layouter_list_view_layout	Lays out a list_view rows in its scroll view, sizing each row and setting virtual size and scroll bar.

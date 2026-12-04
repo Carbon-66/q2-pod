@@ -2021,7 +2021,7 @@ int ringnav_hscroll_start(widget_t *w) {
     if (!speed || speed > HSCROLL_PACE) I(w, HSCROLL_SPEED) = HSCROLL_PACE;
     return stock_hscroll_start_trampoline(w);
 }
-/* Stock's Albums rows since V1.39 (ALBUM_LABELS in tools/build.py): the list row's artist line and
+/* Stock's Albums rows since V1.36 (ALBUM_LABELS in tools/build.py): the list row's artist line and
  * a grid cell's title take stock's attributes here, then the focus flag V1.34 gave them, which
  * stock now sets in Menu Mode alone. No row's parent has the focus under ringnav, so they stay
  * still. */

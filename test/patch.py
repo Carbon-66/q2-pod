@@ -1584,7 +1584,7 @@ m=SpecFolderMachine(); m.enter(); m.enter(0); m.tick(0); m.back(); assert m.back
 # Seventeen ticks outgrow the list's first block of sixteen and all reach the scan.
 m=SpecFolderMachine(); m.TREE={'/mnt/mmc':tuple(f'/mnt/mmc/{i}' for i in range(17))}; m.enter(); m.ticks=[1]*17
 assert m.scan()==sorted(m.TREE['/mnt/mmc']) and len(m.resized)==1; passed()
-# Update Library: the stock scanner, nested folders and all, has no song limit: stock's 20,000 went with V1.39, and
+# Update Library: the stock scanner, nested folders and all, has no song limit: stock's 20,000 went with V1.36, and
 # Q2 Pod's own 65,000 with it. Only the folder listing, paths and database insert are mocked.
 SONGS,STOP,LISTING=0xa56164,0xa56168,0xa55d58  # toolsGetMusicNum's count, toolsStopUpdateMusic's flag, the listing deque
 class ScanMachine(Machine):
@@ -5624,7 +5624,7 @@ demo=(B/'demo').read_bytes(); assert STOCK_DB_OPEN[0]==0x5ccb34
 assert struct.unpack_from('<I',demo,fileoff(demo,0x5ccb34))[0]==jal(payload_syms['stock_db_open'])
 m=PlArtMachine(); m.u.reg_write(UC_MIPS_REG_GP,0xa40120)
 assert m.call(address=0x5ccb00,args=(m.string('/mnt/data/database.db'),0,0,0),gap=0)==1
-# stock's own pragma (since V1.39) on the connection it has just opened, after the hook's
+# stock's own pragma (since V1.36) on the connection it has just opened, after the hook's
 assert m.sql==[('open','/mnt/data/database.db'),('exec',0xdb,'PRAGMA busy_timeout=500'),('exec',0xdb,'PRAGMA auto_vacuum=INCREMENTAL;')],m.sql; passed()
 
 # Centre opens the album the caption names, at once, however far ahead of the covers that is (letters off).
@@ -12076,7 +12076,7 @@ passed()
 # or pass it on to on_wm_keyup_fun (stock's volume, screen off and track keys), and the stock function that acts on it.
 # V1.34 changed two things here, in functions that hold no patch site: the toast and the confirm stop the wheel and
 # Centre themselves (how the Shut Down prompt lost its Centre, #303), and with the screen off a handler passes every
-# key on untouched, as the volume dialog's did before VOL_DARK (above). V1.39 changed a third: Now Playing's handler
+# key on untouched, as the volume dialog's did before VOL_DARK (above). V1.36 changed a third: Now Playing's handler
 # takes Centre, for a screen-off of its own 350 ms on, which NP_CENTRE undoes (below). Each runs alone, lit then dark,
 # with g_wheelmode as WHEEL_MODE holds it; whatever it calls answers 0 (no widget, nothing playing) and is named if
 # stock exports it, widget lookups aside. Q2 Pod patches none of the others, so stock's own answer the same.

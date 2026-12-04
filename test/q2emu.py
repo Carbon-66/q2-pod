@@ -2427,7 +2427,7 @@ class PlaylistLifecycleMachine(PlaylistEditMachine):
     def delete(self):
         return self.call(address=HOOKS['playlist_delete_click'][0],args=(self.more,0,0,0),gap=0)
     def reload_pending(self):
-        # Run stock's parent-show gate with the playlist category unchanged after More closes. Since V1.39 the page loads
+        # Run stock's parent-show gate with the playlist category unchanged after More closes. Since V1.36 the page loads
         # its list again whatever the gate says (the jalr at 0x4b5b1c); the gate's own branch only clears the flag.
         self.word(syms['g_class_type'],0xf00b); self.u.reg_write(UC_MIPS_REG_GP,0xa40120)
         reached=[]

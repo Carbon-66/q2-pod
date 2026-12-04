@@ -778,7 +778,7 @@ def playing_page(root, g=SET0):
 # It keeps stock's layout; the title and artist hold at their start as every scrolling label does, and the lyrics
 # span their column, as the iPod page's span the screen (patch/lyrics.c wraps at the rows' width).
 PLAYING_STOCK = 'playing_page_stock.bin'
-# Stock V1.39 re-laid its page around the two buttons np_buttons takes out. Centred Now Playing stays the page it has
+# Stock V1.36 re-laid its page around the two buttons np_buttons takes out. Centred Now Playing stays the page it has
 # been, so what moved goes back where V1.32 had it: name: (V1.39's box, V1.32's). The play mode's is the heart's, mirrored.
 PLAYING_STOCK_BOXES = {
     'img_return': ([5, -5, 90, 60], [3, 0, 85, 60]), 'img_fav': ([0, 135, 90, 60], [2, 129, 86, 73]),

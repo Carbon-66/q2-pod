@@ -658,7 +658,7 @@ PLAYER_COVER = (0x52178c, 0x0320f809)
 # Stock's shared database connection is opened lazily by 0x5ccb00, and again after any exec error closes it: its
 # jalr sqlite3_open (lw $t9 = GOT[-0x544] at 0x5ccb30; a1 = the handle in the jalr's delay slot) becomes jal
 # stock_db_open, which sets a busy timeout on it, so stock's writers wait out playlist art's reader. Stock's own
-# PRAGMA auto_vacuum on the new connection (since V1.39) runs after it as before.
+# PRAGMA auto_vacuum on the new connection (since V1.36) runs after it as before.
 STOCK_DB_OPEN = (0x5ccb34, 0x0320f809)
 # player_get_id3info's jalr strcpy of the parsed path (lw $t9 at 0x523088), which every fresh parse reaches
 # before Now Playing's lines, becomes jal ringnav_id3_path: a CUE track without sheet tags takes its file's.
@@ -674,12 +674,12 @@ HSCROLL_LULL = (0x5ff908, 0x0320f809)
 # stock paints its start with the ellipsis the moment it reaches its end. The branch goes to the lull for
 # every label (b 0x5ff8e0): ringnav_hscroll_lull holds the end, and its end stops a single pass there.
 HSCROLL_ONCE = (0x5ff820, 0x1440002f, 0x1000002f)
-# Since V1.39 set_hscroll_label_attribute gives a label a loop_interval_distance of its own width (widget_set_prop_int,
+# Since V1.36 set_hscroll_label_attribute gives a label a loop_interval_distance of its own width (widget_set_prop_int,
 # its jalr): the text runs off the label and comes back in after that gap, without an end to hold. Q2 Pod's labels hold
 # at the start and the end and snap back (ringnav_hscroll_start, ringnav_hscroll_lull), so the call goes and the
 # distance stays at its default, -1, with which hscroll_label's range, timer and paint are V1.34's.
 HSCROLL_GAP = (0x4f25dc, 0x0320f809, 0)
-# The same function sets only_parent_focus in Menu Mode alone, and V1.39's Albums rows call it where V1.34's set a
+# The same function sets only_parent_focus in Menu Mode alone, and V1.36's Albums rows call it where V1.34's set a
 # focus flag outright: the list row's artist line (only_focus) and each grid cell's title (only_parent_focus). With
 # neither, those four labels would scroll by themselves as the page paints. Their calls (jalr, the lw $t9 before each)
 # become jal ringnav_album_label, which sets the flag after stock's call (navigation.c).
@@ -1163,7 +1163,7 @@ def font_letters(data):
     the font is left alone. head keeps its stock timestamp, as in font_quotes, and post keeps no glyph names (format
     3.0), which stb_truetype, finding glyphs by cmap's ids, never reads."""
     # ponytail: marks sit at fixed offsets from the base's box (stb_truetype reads no GPOS), tuned on stock
-    # V1.39's font; a new base font needs them looked at again.
+    # V1.36's font; a new base font needs them looked at again.
     import unicodedata
     from fontTools.pens.ttGlyphPen import TTGlyphPen
     from fontTools.ttLib import TTFont
@@ -2480,7 +2480,7 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     for entry in FOLDER_NAME:
         patch_word(patched, *entry, 'folder names are literal text')
     # The GOT loads Q2 Pod writes (FOLDER_NAME's, and tools/ipod.py's two): no stock word beside one names its slot, and
-    # V1.39 moved two of the three to other functions' slots. Each slot holds its function, or the build stops.
+    # V1.36 moved two of the three to other functions' slots. Each slot holds its function, or the build stops.
     for load, name in ((FOLDER_NAME[1][2], 'tk_strncpy'), (CLOSE_LOAD, 'navigator_close'), (DUMMY_LOAD, 'dummy_destroy')):
         check(word(raw_demo, GP + ((load & 0xffff) ^ 0x8000) - 0x8000) == syms[name],
               f"{name}: the GOT load written for it names another slot")
