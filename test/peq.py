@@ -3509,6 +3509,7 @@ def tidal_check(tmp):
     assert name(9, b'A', b'T') is None
     # Run the actual eviction loop with a synthetic directory, including a failed unlink.
     trim = (ROOT/'patch/tidal.c').read_text().split('static void trim(void) {', 1)[1].split('/* Stops the transfer once', 1)[0]
+    unfinished = (ROOT/'patch/tidal.c').read_text().split('static int unfinished(', 1)[1].split('\n}\n', 1)[0]  # trim's test of a name
     source = tmp/'tidal_trim.c'
     source.write_text(r'''#include <assert.h>
 #include <stdio.h>
@@ -3530,6 +3531,8 @@ static int __xstat(int v, const char *p, unsigned *s) {
 }
 static int unlink(const char *p) { ++attempts; if (fail) return -1; --left; return 0; }
 static struct { void *all; unsigned since; unsigned char full; } td; /* no Download All here */
+static int unfinished(''' + unfinished + r'''
+}
 static void trim(void) {''' + trim + r'''
 int main(void) {
     left=3; trim(); assert(left==1 && attempts==2);

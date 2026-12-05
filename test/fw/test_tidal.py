@@ -894,6 +894,26 @@ def test_partial_and_dot_files_never_count_nor_go(fw):
     assert trim(fw, card) == ['a.flac.tmp', 'b.flac'] and cached('.hidden') in card.files
 
 
+def test_a_finished_copy_with_tmp_in_its_name_counts_and_goes(fw):
+    """A copy is named for Tidal's artist and title, which may hold ".tmp": it is a download still being written
+    only when its name ends so, as the copy's .tmp and its remux's .tmp.tag.tmp do."""
+    named, plain, partial, remux = '42-3 a.tmp - b.flac', '43-3 c.flac', '44-3 d.tmp - e.flac.tmp', '44-3 d.flac.tmp.tag.tmp'
+    card = Card(fw, {CACHE_SIZE: b'512', **{cached(name): b'' for name in (named, plain, partial, remux)}})
+    card.sizes.update({cached(named): 400 * MB, cached(plain): 300 * MB, cached(partial): 4000 * MB, cached(remux): 4000 * MB})
+    card.ages.update({cached(named): 10, cached(plain): 20, cached(partial): 1, cached(remux): 2})
+    assert trim(fw, card) == [plain, remux, partial]  # 700 MB of finished copies: the oldest, the named one, goes
+
+
+def test_a_url_ending_tmp_plays_and_is_not_cached(fw):
+    """Its finished copy would be named as a download still being written, which the cap never counts."""
+    url = 'https://cdn.example/a/0.tmp?token=1'
+    card = Card(fw)
+    Cdn(fw, {url: b'a'})
+    t = Tidal(fw, card)
+    t.play(url, '1')
+    assert t.played == [url] and t.threads == [] and t.td.job == 0 and card.listing() == []
+
+
 def test_a_file_stat_cant_read_is_left_out(fw):
     card = Card(fw, {CACHE_SIZE: b'512', cached('a'): b'', cached('b'): b''})
     card.sizes.update({cached('a'): 400 * MB, cached('b'): 400 * MB})
