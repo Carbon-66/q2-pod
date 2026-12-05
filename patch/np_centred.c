@@ -8,7 +8,10 @@
  * votes, counting half of each neighbour's, wins (red wraps from the last bin to the first). The
  * colour is the weighted mean of the winner's samples and its neighbours', brought to GROUND_V
  * with its saturation held to GROUND_SAT; in Light Mode the same hue, GROUND_TINT/255 of the way
- * from the paper. A cover with too little colour (under GROUND_VOTES) leaves the theme's ground.
+ * from the paper. The hue wins only on a cover whose samples' saturations come to GROUND_VOTES
+ * in all, over every hue. One with less (a grey or black-and-white cover, or a small logo on one)
+ * has its own grey: its samples' average at GROUND_V/255, its lightness and its tint kept. A cover
+ * not read leaves the theme's ground.
  * It is read as np_art_load loads a cover, and painted under the page (ringnav_paint_bg), the
  * art's rounded corners (paint_cover), the volume over the times (vol_paint) and full-screen
  * lyrics.
@@ -21,7 +24,7 @@
 #define GROUND_BINS 12
 #define GROUND_DARK 30
 #define GROUND_GREY 40
-#define GROUND_VOTES (64 * 20)
+#define GROUND_VOTES (64 * 13)
 #define GROUND_V 61
 #define GROUND_SAT 166
 #define GROUND_LIGHT_V 245
@@ -71,7 +74,8 @@ static unsigned hue(int r, int g, int b, int hi, int c) {
 /* The ground from a decoded cover, w x h at stride, its channels at o (BITMAP_RGBA_AT) */
 static void ground_of(const unsigned char *data, const unsigned char *o, unsigned w, unsigned h,
                       unsigned stride) {
-    unsigned vote[GROUND_BINS] = { 0 }, sum[GROUND_BINS][3] = { { 0 } };
+    unsigned vote[GROUND_BINS] = { 0 }, sum[GROUND_BINS][3] = { { 0 } }, all[3] = { 0 }, seen = 0,
+             votes = 0;
     for (unsigned j = 0; j < 8; ++j)
         for (unsigned i = 0; i < 8; ++i) {
             const unsigned char *p =
@@ -79,9 +83,11 @@ static void ground_of(const unsigned char *data, const unsigned char *o, unsigne
             int r = p[o[0]], g = p[o[1]], b = p[o[2]], hi = r > g ? r : g, lo = r < g ? r : g;
             hi = b > hi ? b : hi, lo = b < lo ? b : lo;
             unsigned s = hi ? (unsigned)(hi - lo) * 255 / (unsigned)hi : 0;
-            if (p[o[3]] < 128 || hi <= GROUND_DARK || s <= GROUND_GREY) continue;
+            if (p[o[3]] < 128) continue;
+            all[0] += (unsigned)r, all[1] += (unsigned)g, all[2] += (unsigned)b, ++seen;
+            if (hi <= GROUND_DARK || s <= GROUND_GREY) continue;
             unsigned k = hue(r, g, b, hi, hi - lo) * GROUND_BINS / 1536;
-            vote[k] += s;
+            vote[k] += s, votes += s;
             sum[k][0] += (unsigned)r * s, sum[k][1] += (unsigned)g * s,
                 sum[k][2] += (unsigned)b * s;
         }
@@ -91,8 +97,13 @@ static void ground_of(const unsigned char *data, const unsigned char *o, unsigne
             2 * vote[k] + vote[(k + GROUND_BINS - 1) % GROUND_BINS] + vote[(k + 1) % GROUND_BINS];
         if (score > top) top = score, best = k;
     }
-    nc.read = top >= 2 * GROUND_VOTES;
+    nc.read = seen > 0;
     if (!nc.read) return;
+    if (votes < GROUND_VOTES) { /* the cover's own grey */
+        nc.colour = 0;
+        for (int i = 0; i < 3; ++i) nc.colour |= all[i] / seen * GROUND_V / 255 << (16 - 8 * i);
+        return;
+    }
     unsigned n = 0, c[3] = { 0 }, hi = 1, lo = 255;
     for (unsigned d = 0; d < 3; ++d) {
         unsigned k = (best + GROUND_BINS - 1 + d) % GROUND_BINS;

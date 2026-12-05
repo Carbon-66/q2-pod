@@ -132,12 +132,13 @@ def test_the_page_gone_stops_the_fade(fw, ui, page):
 # The ground: the cover's main colour
 
 class Cover:
-    """img_cover's image, a 16 x 16 RGBA8888 picture: rgb, and over its first rows another."""
+    """img_cover's image, a 16 x 16 RGBA8888 picture: rgb, and over its first rows another, or others in turn."""
     def __init__(self, fw, ui, page, rgb, strip=None, rows=0):
         w = h = 16
         px = [[*rgb, 255]] * (w * h)
+        strips = strip if strip and isinstance(strip[0], tuple) else [strip]
         for i in range(rows * w):
-            px[i] = [*strip, 255]
+            px[i] = [*strips[i % len(strips)], 255]
         self.pixels = (C.c_ubyte * (w * h * 4))(*sum(px, []))
         ui.set_str(page.cover, b'image', b'file:///tmp/cover.jpg')
         def load(owner, name, bitmap, *_):
@@ -168,9 +169,27 @@ def test_a_large_dark_field_outvotes_a_small_bright_strip(fw, ui, page):
 
 
 @pytest.mark.parametrize('rgb', [(128, 128, 128), (20, 20, 20), (130, 120, 110)], ids=['grey', 'black', 'near grey'])
-def test_a_cover_with_too_little_colour_keeps_the_theme_s_ground(fw, ui, page, rgb):
+def test_a_cover_with_too_little_colour_has_its_own_grey(fw, ui, page, rgb):
+    """Its average at 61 of 255: its lightness and its tint kept."""
     Cover(fw, ui, page, rgb)
-    assert ground(fw) == 0
+    r, g, b = (v * 61 // 255 for v in rgb)
+    assert ground(fw) == rgba(r << 16 | g << 8 | b)
+
+
+def test_a_small_logo_on_grey_is_a_grey_cover(fw, ui, page):
+    """Two bright orange samples of the 64: too little colour."""
+    Cover(fw, ui, page, (128, 128, 128), strip=[(128, 128, 128)] * 4 + [(250, 140, 20)], rows=2)
+    r, g, b = (ground(fw) >> s & 255 for s in (0, 8, 16))
+    assert abs(r - b) < 6
+
+
+def test_colour_spread_over_several_hues_counts(fw, ui, page):
+    """A grey cover with a row of red, yellow, green, cyan and blue squares: no hue has enough on its own, all
+    together do; the first of the hues with most wins."""
+    Cover(fw, ui, page, (128, 128, 128),
+          strip=[(255, 0, 0), (255, 255, 0), (0, 255, 0), (0, 255, 255), (0, 0, 255)], rows=2)
+    r, g, b = (ground(fw) >> s & 255 for s in (0, 8, 16))
+    assert r == g == 61 and b < 61  # yellow: two samples, as green and blue, the first hue of the three
 
 
 def test_light_mode_tints_the_paper_with_it(fw, ui, mcl, st):
