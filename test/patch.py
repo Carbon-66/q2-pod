@@ -5235,6 +5235,17 @@ assert m.seen.index('pthread_mutex_unlock')<m.seen.index('fork')<m.seen.index('p
 assert m.cover('04.opus','coverflow_album_cover',extern=1)==1 and m.seen==['toolsGetAlbumCover','toolsGetExternCover']
 assert m.cover('05.opus','coverflow_album_cover',extern=0)==1 and 'fork' in m.seen
 passed()
+# Stock's PNG and JPEG thumbnailers, entered at stock's own addresses as toolsGetAlbumCover enters them (HOOKS png_thumb,
+# jpeg_thumb) with the embedded picture's file: one of 1024 px goes on into stock's body, 12 bytes in, with the call's
+# arguments; one over it is no art and never gets there, and no ffmpeg starts here. A folder image that size is stock's.
+for name in ('png_thumb','jpeg_thumb'):
+    for path,head,stock in (('/tmp/.tmp_picture',png_head(1024,1024),1),('/tmp/.tmp_picture',png_head(1025,1024),0),
+                            ('/tmp/.tmp_picture',frame_jpeg(0xc2,16,1025),0),('/mnt/mmc/a/cover.png',png_head(1025,1024),1)):
+        m=PhotosMachine({},{path:head}); m.handlers[HOOKS[name][0]+12]='stock_thumbnailer'
+        src,dst=m.string(path),m.string('/mnt/mmc/.sldp/x0.jpg')
+        assert m.call(address=HOOKS[name][0],args=(src,dst,110,110),gap=0)==0 and m.forks==0,(name,path,m.forks)
+        assert [c[:3] for c in m.calls if c[0]=='stock_thumbnailer']==([('stock_thumbnailer',src,dst)] if stock else []),(name,path,m.calls)
+passed()
 # Folder view's folder row (coverflow_folder_cover): stock asks for each song in directory order (the order
 # they were copied) until one has art; the folder's first song by name, as Folder view lists it, is tried
 # first: a regular file (or one of unknown type) with the extension of stock's, whatever its case, and no
