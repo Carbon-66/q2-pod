@@ -118,6 +118,14 @@ def boot_check():
         for bad in ('x/../beat', 'Beat', 'a b', '.beat', 'beat;x'):  # an id valid_id would refuse runs nothing
             target.write_text(bad); assert boot(False, False) == (['demo'], bad.strip())
         shutil.rmtree(beat)
+        # nor does one of the firmware's own card folders, each of valid_id's list, whatever files it holds
+        reserved = re.findall(r'"([a-z0-9-]+)"', re.search(r'#define CARD_RESERVED (.*)', (ROOT/'patch/peq.h').read_text())[1])
+        assert 'downpic' in reserved and len(reserved) == 6
+        for own in reserved:
+            (r/f'mnt/mmc/.{own}').mkdir(); exe(f'mnt/mmc/.{own}/q2-{own}', f'pwd >> {r}/ran; exit 0')
+            (r/f'mnt/mmc/.{own}/q2app').write_text('takeover=1\n'); target.write_text(own)
+            assert boot(False, False) == (['demo'], own), own
+            shutil.rmtree(r/f'mnt/mmc/.{own}')
         target.unlink()
         # a takeover app's row: the app, then Q2 Pod again, as often as it is taken; the flag is gone after
         assert boot(True, True, 81, 1) == (['demo', *rockbox], False)

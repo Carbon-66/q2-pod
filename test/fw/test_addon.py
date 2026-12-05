@@ -232,6 +232,12 @@ def test_an_id_goes_into_shell_commands(fw, s, ok):
     assert valid_id(fw, s) == ok
 
 
+@pytest.mark.parametrize('s,ok', [(b'coverflow', 0), (b'downpic', 0), (b'photos', 0), (b'q2', 0), (b'sldp', 0), (b'tidal', 0),
+                                  (b'downpics', 1), (b'q2-downpic', 1), (b'q', 1), (b'tida', 1)])
+def test_the_firmware_s_own_card_folders_are_no_app_s_id(fw, s, ok):
+    assert valid_id(fw, s) == ok
+
+
 def test_every_byte_an_id_may_hold(fw):
     allowed = set(b'abcdefghijklmnopqrstuvwxyz0123456789-')
     for c in range(1, 256):
@@ -698,6 +704,16 @@ def test_only_a_dot_folder_with_a_valid_id_is_an_app(fw):
     for folder in (b'Music', b'.bad_id', b'.UPPER', b'.', b'..'):
         world.dirs[b'/mnt/mmc'].append(folder)
         world.files[b'/mnt/mmc/' + folder + b'/q2app'] = b'name=Intruder\n'
+    assert scan(fw) == 1 and ap(fw).n == 1 and names(fw, 'addon_name') == [None, b'Ok', None]
+
+
+def test_a_q2app_in_stock_s_lyrics_folder_makes_no_app(fw):
+    """Stock saves the lyrics picked for a song in .downpic under a name the song's title gives: three songs called
+    q2app, run and q2-downpic would otherwise be a card app, with a launcher the firmware starts."""
+    world = card(fw, ok=b'name=Ok\n')
+    world.dirs[b'/mnt/mmc'].append(b'.downpic')
+    for name, text in (b'q2app', b'[00:01.00]wifi=1\n'), (b'run', b'[00:01.00]$(reboot)\n'), (b'q2-downpic', b'[00:01.00]la\n'):
+        world.files[b'/mnt/mmc/.downpic/' + name] = text
     assert scan(fw) == 1 and ap(fw).n == 1 and names(fw, 'addon_name') == [None, b'Ok', None]
 
 

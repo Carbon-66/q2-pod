@@ -925,6 +925,9 @@ void language_sync(void);
 void language_removing(const char *dir);
 /* stock's T9 as it loads: a Chinese pack's starts in pinyin */
 void language_keyboard(widget_t *kb);
+/* The firmware's own card folders, .<each>, never a card app's: the App Store lists no app by one
+ * (a remove deletes .<id> whole), and a q2app in one is no manifest (valid_id). */
+#define CARD_RESERVED "coverflow", "downpic", "photos", "q2", "sldp", "tidal"
 int valid_id(const char *s); /* addon.c: a card app's id */
 #define NEEDS_MAX 4          /* the most apps a card app's q2app needs= may name */
 /* addon.c: raw's needs= ids, how many (16: its APP_ID) */
