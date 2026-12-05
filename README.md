@@ -259,6 +259,10 @@ The [user guide][guide] covers every control, EQ, Cover Flow and more tips.
     <td>Q2 Pod in 33 more languages (<a href="https://github.com/DiamondBond/q2-langs#languages">the list</a>), Arabic among them, picked in <b>System settings → Language</b>; Arabic, Persian and Urdu titles, and Tamil and Hindi lyrics, show in any language.</td>
     <td></td>
   </tr>
+    <tr>
+    <td><b><a href="https://github.com/wansimon91-eng/q2-customizer">Customizer</a></b></td>
+    <td>Switch custom fonts and Now Playing background images (with on-device thumbnail previews) and apply them automatically on boot. In <b>Library → Apps → Customizer</b>.</td>
+  </tr>
 </table>
 
 **Extras**
