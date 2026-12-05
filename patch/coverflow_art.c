@@ -307,13 +307,13 @@ static int marked_empty(const char *track) {
 }
 
 /* player_parsecover_thd's folder-image call, after its embedded art failed, under
- * g_playcover_mutex: what stock refuses (a PNG over 1 MB or palette/greyscale, WebP) goes to
- * ffmpeg, so Now Playing gets the art Coverflow shows. ff_thumb takes no lock, so Coverflow's
- * parse-then-play order cannot deadlock with it. The folder images cost a process only when one
- * exists; the embedded probe, a process for every track without art, is skipped for an album
- * Coverflow marked empty. ponytail: the marker is one track's verdict, so another disc's or a
- * same-named album's embedded-only WebP or large PNG shows no art here; a per-track probe cache
- * if that matters. */
+ * g_playcover_mutex: what stock refuses (a PNG over 1 MB or palette/greyscale, WebP, or an embedded
+ * picture embedded_big kept from stock) goes to ffmpeg, so Now Playing gets the art Coverflow
+ * shows. ff_thumb takes no lock, so Coverflow's parse-then-play order cannot deadlock with it. The
+ * folder images cost a process only when one exists; the embedded probe, a process for every track
+ * without art, is skipped for an album Coverflow marked empty. ponytail: the marker is one track's
+ * verdict, so another disc's or a same-named album's embedded-only WebP or large PNG shows no art
+ * here; a per-track probe cache if that matters. */
 int coverflow_player_cover(const char *track, const char *dst, int w, int h) {
     unsigned left = FF_WAIT_MS; /* the lock is held FF_WAIT_MS at most for every ffmpeg in all */
     return toolsGetExternCover(track, dst, w, h) == 1 ||
@@ -328,14 +328,15 @@ static volatile unsigned art_refused __attribute__((section(".scratch")));
 
 /* parse_albumcovertask_thd's embedded-art calls (Albums grids; Folder view's folder and track
  * rows), made on stock's one cover thread under parse_cover_mutex: stock reads no Ogg picture, so
- * an .opus or .ogg track's goes to ffmpeg. The lock is dropped for ffmpeg, as the UI thread takes
- * it for Library's online thumbnails and Spotify's art: the call's paths are the thread's own, and
- * stock's fallback after it runs with the lock held again. The Albums grid's call (album) reads the
- * folder image first, which stock would only after it, so an Ogg album whose art is a cover.jpg
- * costs no process; that also orders Ogg art as Coverflow does. Stock caches only a hit, so a track
- * ffmpeg found no picture in is remembered (not one gone with the card, nor a refused fork or a
- * killed ffmpeg). ponytail: 1024 misses until a reboot, oldest overwritten; a picture since added
- * to a track shows after a reboot. */
+ * an .opus or .ogg track's goes to ffmpeg, as does one whose embedded picture embedded_big kept
+ * from stock. The lock is dropped for ffmpeg, as the UI thread takes it for Library's online
+ * thumbnails and Spotify's art: the call's paths are the thread's own, and stock's fallback after
+ * it runs with the lock held again. The Albums grid's call (album) reads the folder image first,
+ * which stock would only after it, so an Ogg album whose art is a cover.jpg costs no process; that
+ * also orders Ogg art as Coverflow does. Stock caches only a hit, so a track ffmpeg found no
+ * picture in is remembered (not one gone with the card, nor a refused fork or a killed ffmpeg).
+ * ponytail: 1024 misses until a reboot, oldest overwritten; a picture since added to a track shows
+ * after a reboot. */
 static int grid_cover(const char *track, const char *dst, int w, int h, int album) {
     static unsigned *miss __attribute__((section(".scratch"))),
         n __attribute__((section(".scratch")));
