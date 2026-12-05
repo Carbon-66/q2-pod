@@ -708,7 +708,7 @@ def test_only_a_dot_folder_with_a_valid_id_is_an_app(fw):
 
 
 def test_a_q2app_in_stock_s_lyrics_folder_makes_no_app(fw):
-    """Stock saves the lyrics picked for a song in .downpic under a name the song's title gives: three songs called
+    """A streamed song's lyrics are saved in .downpic under its title, with no extension: three songs called
     q2app, run and q2-downpic would otherwise be a card app, with a launcher the firmware starts."""
     world = card(fw, ok=b'name=Ok\n')
     world.dirs[b'/mnt/mmc'].append(b'.downpic')
