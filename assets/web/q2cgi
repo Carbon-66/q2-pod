@@ -134,6 +134,26 @@ hidden() { # absolute path already returned by validate(); true when it reaches 
   return 1
 }
 
+# The card root's update.tar is what TF card update flashes, trusting the MD5s the tar itself carries,
+# and update.tar.part is what Network Update checks and then renames over it, to flash by name. Neither
+# comes from this page: a firmware image is copied over USB or fetched by Network Update. By the name as
+# FAT reads it (either case, the dots and spaces at its end dropped), as the file may not be there yet;
+# the root by inode, so by any path that reaches it. Then by the file, as hidden() does and held open
+# for its reason: on FAT update.tar.part also answers to a short name (UPDATE~1.PAR), and a rename
+# over that name replaces the part itself.
+firmware() { # <folder> <file name>
+  [ "$1" -ef "$CARD" ] || return 1
+  n=$(printf '%s' "$2" | tr 'A-Z' 'a-z')
+  while :; do case $n in *.|*' ') n=${n%?};; *) break;; esac; done
+  case $n in update.tar|update.tar.part) return 0;; esac
+  [ -f "$1/$2" ] || return 1
+  same=1                                               # stays 1 when the open fails
+  { same=0
+    for h in "$CARD/update.tar" "$CARD/update.tar.part"; do [ "$1/$2" -ef "$h" ] && same=1; done
+  } 2>/dev/null 3< "$1/$2"
+  [ "$same" = 1 ]
+}
+
 # The urlencoded body of a create or delete: exactly CONTENT_LENGTH bytes, 64 KB at most (it is just
 # "path=<urlencoded path>", and the cap keeps a huge POST out of a shell variable on the 128 MB
 # device). Never read to end-of-file: unless thttpd already holds part of the body, a CGI's stdin is
@@ -286,6 +306,7 @@ case $name in
     case "/$dir/$fname/" in *"/."*) fail 400 Bad;; esac  # the same dot-component rule validate() applies to reads
     dest=$dir/$fname
     hidden "$dest" && fail 400 Bad                     # a file name that is a hidden file's other name would replace it
+    firmware "$dir" "$fname" && fail 400 Bad           # nor is it the image the updater flashes
     [ -d "$dest" ] && fail 400 Bad                     # a directory of that name exists: never drop the temp inside it
     # What is left of the request is the file's bytes and then "\r\n--bnd--\r\n".
     rest=$((CONTENT_LENGTH - used)); slen=$((${#bb} + 6))
@@ -314,10 +335,12 @@ case $name in
     [ "$(tail -c "$slen" "$out" | vis)" = "$eol$bb--$eol" ] || fail 400 Bad
     dd if=/dev/null of="$out" bs=1 seek="$((rest - slen))" 2>/dev/null || fail 500 Fail
     fsize "$out"; [ "$sz" = "$((rest - slen))" ] || fail 500 Fail
-    # The destination's two checks again, now that the bytes are in: they came at the client's pace, and
-    # meanwhile a hidden entry may have taken this name (on FAT a new one answers to its short name) or a
-    # folder may have been made here. What stays open is the moment between these tests and mv's rename.
+    # The destination's checks again, now that the bytes are in: they came at the client's pace, and
+    # meanwhile a hidden entry may have taken this name (on FAT a new one answers to its short name), as
+    # may Network Update's part, or a folder may have been made here. What stays open is the moment
+    # between these tests and mv's rename.
     hidden "$dest" && fail 400 Bad
+    firmware "$dir" "$fname" && fail 400 Bad
     [ -d "$dest" ] && fail 400 Bad
     mv -f -- "$out" "$dest" 2>/dev/null || fail 500 Fail
     emit 'Content-type: application/json; charset=utf-8'; crlf
