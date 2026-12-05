@@ -352,9 +352,9 @@ const char *const shortcut_names[SETTING_N_SHORTCUT] = {
     N_("Shuffle"),       N_("Games"),
     N_("Playlists"),     N_("Podcasts"),
     N_("Audiobooks"),    [SHORTCUT_NONE] = N_("None"),
-    N_("Rated Artists")
+    N_("Rated Artists"), N_("Sleep Timer")
 };
-_Static_assert(SHORTCUT_RATED_ARTISTS + 1 == SETTING_N_SHORTCUT, "Rated Artists is the last");
+_Static_assert(SHORTCUT_SLEEP + 1 == SETTING_N_SHORTCUT, "Sleep Timer is the last");
 /* The Shortcut's name: coverflow_home.c's pane compares it, and tr() shows it. */
 const char *ipod_home_shortcut(void) {
     int s = shortcut_target();
@@ -375,6 +375,8 @@ int home_shortcut_open(void *ctx, event_t *event) {
     }
     if (s == 4) return rated_albums(ctx, event);
     if (s == SHORTCUT_RATED_ARTISTS) return rated_artists(ctx, event);
+    if (s == SHORTCUT_SLEEP) /* stock's Sleep Timer page, Power's first row */
+        return navigator_to_with_context("systemset/sleepshutdown_page", (void *)0);
     if (s == 5) return shuffle_menu(ctx, event);
     if (s == 6) return games_open(ctx, event);
     if (s == 8 || s == 9) return media_click((void *)(long)(s == 8 ? PODCASTS : AUDIOBOOKS), event);

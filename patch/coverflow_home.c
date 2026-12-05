@@ -124,7 +124,8 @@ enum {
     PANE_ROCKBOX,
     PANE_STREAM,
     PANE_SETTINGS,
-    PANE_SERVICE /* Streaming's list: home.row's icon and name */
+    PANE_SERVICE, /* Streaming's list: home.row's icon and name */
+    PANE_SLEEP    /* the Shortcut's Sleep Timer: Settings' icon, no caption */
 };
 static const char *const pane_icons[] = { "classic_light_note",        "classic_light_note",
                                           "classic_light_icon_note",   "classic_light_icon_stack",
@@ -135,6 +136,7 @@ static int pane_covers(void) { return home.kind <= PANE_LIBRARY && !home.pane; }
 /* A row's image: the theme's, or in the flat look the flat family's (tools/art.py flat_pane_*), the
  * ink's (_l) on the light half's pane; a flat pane that doesn't follow the rows shows the note. */
 static const char *pane_art(unsigned kind, char *to, unsigned size) {
+    if (kind == PANE_SLEEP) kind = PANE_SETTINGS;
     if (!flat_pages()) return pane_icons[kind];
     const char *name = pane_icons[kind] + sizeof "classic_light_" - 1;
     if (!theme()->pane_icon_x || !tk_strcmp(name, "icon_note"))
@@ -775,6 +777,7 @@ void coverflow_home_row(widget_t *surface, widget_t *row, int id, int painting) 
                    : !tk_strcmp(s, "Games")                                   ? PANE_GAMES
                    : !tk_strcmp(s, "Shuffle")                                 ? PANE_SHUFFLE
                    : !tk_strcmp(s, "Podcasts") || !tk_strcmp(s, "Audiobooks") ? PANE_FOLDER
+                   : !tk_strcmp(s, "Sleep Timer")                             ? PANE_SLEEP
                                                                               : PANE_LIBRARY;
         }
     }

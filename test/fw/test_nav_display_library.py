@@ -475,7 +475,7 @@ def test_a_saved_accent_keeps_its_name(fw, look, stored, name):
 
 
 # The Shortcut row's picker: the fixed ones, then the card's apps by name, then its games by name.
-FIXED = ['Favourites', 'Shuffle', 'Rated Albums', 'Rated Artists', 'Playlists', 'Artists', 'Albums', 'Games', 'Podcasts', 'Audiobooks', 'None']
+FIXED = ['Favourites', 'Shuffle', 'Rated Albums', 'Rated Artists', 'Playlists', 'Artists', 'Albums', 'Games', 'Podcasts', 'Audiobooks', 'Sleep Timer', 'None']
 
 
 def shortcut_page(fw, ui, **config):
