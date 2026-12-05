@@ -16,6 +16,7 @@
   - Wi-Fi transfer: the page refuses an upload named `update.tar` or `update.tar.part` to the top of the card, so a firmware image can't come from a device on your network. Copy an update over USB, or use **Network Update**.
   - Covers: a very large picture in a song's tags no longer restarts the Q2 when the song plays or its row shows in **Albums** or **Folders**. A tag's PNG over 1024 pixels on a side, or a progressive JPEG that size, is now made into the small picture outside the player by ffmpeg, so **Albums** and **Folders** rows show it too.
   - Card apps: the Q2's own card folders (`.q2`, `.tidal`, `.coverflow`, `.downpic`, `.photos`, `.sldp`) are never read as a card app, whatever files they hold.
+  - Tidal: a reply whose stream address is too long for the player is passed over as a track Tidal gave no address for, instead of restarting the Q2.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.

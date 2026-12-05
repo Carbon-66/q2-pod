@@ -505,6 +505,22 @@ int ringnav_tidal_favs(void *offset) {
  * strcpys it into a 0x600 stack buffer (mclStartPlayer, mcl_tidalStartPlayer) and then expands
  * the } in place, unbounded. */
 #define AU_PATH 1024
+/* A string's length as stock's player holds it: each } becomes %0x7d. */
+static unsigned player_len(const char *s) {
+    unsigned len = strlen(s);
+    for (; *s; ++s) len += (*s == '}') * 4;
+    return len;
+}
+
+/* Stock's stream thread copies the manifest's urls[0] into two 1,024-byte stack buffers with
+ * strcpy, then mcl_tidalStartPlayer copies it into a 0x600 one. The build has the first copy
+ * (0x487c48) call here: a URL under AU_PATH as the player holds it is copied, a longer one, or
+ * none, becomes "", as a reply with no URL (tidal_play starts nothing). */
+char *ringnav_tidal_url(char *dst, const char *src) {
+    *dst = 0;
+    if (src && player_len(src) < AU_PATH) memcpy(dst, src, strlen(src) + 1);
+    return dst;
+}
 #define AU_ITEM 128     /* an item this long or longer is none: the song's heart stays stock's */
 #define AU_WAKE_MS 5000 /* the most a song waits for its app, started for it, to answer */
 /* stock's, at build.py APP_URL_CALLS (checked against the demo's symbols) */
@@ -561,9 +577,7 @@ int app_urls_play(const char *path) {
             else
                 c += strlen(c);
         }
-        unsigned len = strlen(fld[0]);
-        for (char *b = fld[0]; *b; ++b) len += (*b == '}') * 4;
-        if (!*fld[0] || len >= AU_PATH) continue;
+        if (!*fld[0] || player_len(fld[0]) >= AU_PATH) continue;
         /* a server's string reaches stock's player as a web URL or a card path, nothing else */
         if (!web(fld[0]) && !card_path(fld[0])) continue;
         char id[32];

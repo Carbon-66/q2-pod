@@ -1568,6 +1568,14 @@ def test_a_track_asked_for_wakes_the_stream_thread_once_after_stock_set_its_flag
     assert stream == wait and baidu != stream  # Baidu's gate is never posted
 
 
+def test_a_stream_url_the_player_has_no_room_for_is_copied_as_none(fw):
+    url = fw.fn('ringnav_tidal_url', C.c_char_p, C.c_void_p, C.c_char_p)
+    for src, kept in ((b'a' * 1023, True), (b'a' * 1024, False), (b'a' * 1019 + b'}', False), (b'a' * 1018 + b'}', True), (None, False)):
+        dst = C.create_string_buffer(b'x' * 1100, 1100)  # stock's buffer is 1,024: nothing lands past it
+        assert url(C.addressof(dst), src) == (src or b'') * kept and dst.raw[1024:] == b'x' * 76
+        assert dst.value == (src or b'') * kept
+
+
 # Track lists, paged whole.
 
 PAGE = '/tmp/tidal_77'

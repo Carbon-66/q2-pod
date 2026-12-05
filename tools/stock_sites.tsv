@@ -10,6 +10,7 @@ demo	0x487324	0x4	tidal_stream_url_thread	the only call to usleep, after "Author
 demo	0x48739c	0x4	tidal_stream_url_thread	`move $18, $2`, the delay slot of 2nd of 11 calls to strlen, after "Authorization:%s %s"; patch/tidal.c TIDAL_TAG, tools/build.py build
 demo	0x48747c	0x4	tidal_stream_url_thread	`addiu $20, $sp, 0x1ae8`, before 1st of 5 calls to snprintf, after "TRACK"; tools/build.py build
 demo	0x487574	0x4	tidal_stream_url_thread	the only call to tidalCheckIsUserFavorites, after "TRACK"; patch/tidal.c tidal_play
+demo	0x487c48	0x4	tidal_stream_url_thread	`jalr $25` of the strcpy of urls[0] into the stack buffer (`sb $zero, 0x1028($sp)` in its delay slot), before the only call to mcl_tidalStartPlayer, after "urls"; tools/build.py TIDAL_URL_COPY
 demo	0x487ca0	0x4	tidal_stream_url_thread	`beqz $2, +7 words` (9th of 9 such), before the only call to mcl_tidalStartPlayer, after "urls"; tools/build.py TIDAL_NO_URL
 demo	0x487ca8	0x4	tidal_stream_url_thread	the load of $25 for the only call to mcl_tidalStartPlayer, after "urls"; patch/tidal.c TIDAL_TAG, patch/tidal.c app_lyrics, tools/build.py build
 demo	0x487cb4	0x4	tidal_stream_url_thread	`lw $gp, 0x20($sp)` (91st of 94 such), before the only call to mclSetPause, after "urls"; tools/build.py build
