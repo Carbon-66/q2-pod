@@ -321,6 +321,11 @@ int coverflow_player_cover(const char *track, const char *dst, int w, int h) {
            (!marked_empty(track) && ff_thumb(track, dst, w, h, &left));
 }
 
+/* Embedded pictures kept from stock's thumbnailer (embedded_big, below): a track whose read moved
+ * it goes to ffmpeg in grid_cover whatever its type. Another thread's read can move it too: an
+ * ffmpeg run to no purpose at worst. */
+static volatile unsigned art_refused __attribute__((section(".scratch")));
+
 /* parse_albumcovertask_thd's embedded-art calls (Albums grids; Folder view's folder and track
  * rows), made on stock's one cover thread under parse_cover_mutex: stock reads no Ogg picture, so
  * an .opus or .ogg track's goes to ffmpeg. The lock is dropped for ffmpeg, as the UI thread takes
@@ -335,8 +340,10 @@ static int grid_cover(const char *track, const char *dst, int w, int h, int albu
     static unsigned *miss __attribute__((section(".scratch"))),
         n __attribute__((section(".scratch")));
     const char *dot = strrchr(track, '.');
+    unsigned refused = art_refused;
     if (toolsGetAlbumCover(track, dst, w, h) == 1) return 1;
-    if (!dot || (strcasecmp(dot, ".opus") && strcasecmp(dot, ".ogg"))) return 0;
+    if (refused == art_refused && (!dot || (strcasecmp(dot, ".opus") && strcasecmp(dot, ".ogg"))))
+        return 0;
     unsigned key = fnv(FNV_SEED, (const unsigned char *)track);
     if (!miss) miss = calloc(1024, sizeof(*miss)); /* heap, as the scratch page is nearly full */
     for (unsigned i = 0; miss && i < n && i < 1024; ++i)
@@ -372,6 +379,25 @@ int ringnav_album_cover(const char *track, const char *dst, int w, int h) {
     int ok = stock_album_cover_trampoline(track, dst, w, h);
     pthread_mutex_unlock(lock);
     return ok;
+}
+
+/* toolsGetAlbumCover gives a track's embedded picture (/tmp/.tmp_picture) to stock's PNG or JPEG
+ * thumbnailer (0x5cf170, 0x5cdc58) by a call of its own (0x5db0f0), not through
+ * toolsThumbSpecCover, so each is hooked at its entry. A picture there that stock would hold whole
+ * in demo (big_picture) is none from stock, as an oversized .ogg's is, and its caller's fallback
+ * (coverflow_player_cover, grid_cover, build_art) hands the track to ffmpeg, whose child the
+ * kernel kills first. Any other caller's picture (a folder image, an online cover) goes on into
+ * stock as before. */
+static int embedded_big(const char *src) {
+    if (strcmp(src, "/tmp/.tmp_picture") || !big_picture(src)) return 0;
+    __atomic_fetch_add(&art_refused, 1, __ATOMIC_RELAXED);
+    return 1;
+}
+int ringnav_png_thumb(const char *src, const char *dst, int w, int h) {
+    return embedded_big(src) ? 0 : stock_png_thumb_trampoline(src, dst, w, h);
+}
+int ringnav_jpeg_thumb(const char *src, const char *dst, int w, int h) {
+    return embedded_big(src) ? 0 : stock_jpeg_thumb_trampoline(src, dst, w, h);
 }
 
 /* Stock's three libpng routines call _setjmp and never test what it returns: the reader for an

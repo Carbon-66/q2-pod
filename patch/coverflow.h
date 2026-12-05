@@ -293,7 +293,9 @@ void panel_ink(void);
 extern int stock_home_trampoline(widget_t *win, void *ctx),
     stock_scan_folder_trampoline(void *, void *), stock_delete_song_trampoline(void *, void *),
     stock_file_created_trampoline(const char *),
-    stock_album_cover_trampoline(const char *, const char *, int, int);
+    stock_album_cover_trampoline(const char *, const char *, int, int),
+    stock_png_thumb_trampoline(const char *, const char *, int, int),
+    stock_jpeg_thumb_trampoline(const char *, const char *, int, int);
 
 /* coverflow_letters.c */
 float coverflow_enter_v(void);

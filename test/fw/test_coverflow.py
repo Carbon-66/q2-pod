@@ -1969,6 +1969,31 @@ def test_thumb_sends_a_picture_stock_would_decode_whole_to_ffmpeg(fw, head, big)
     assert len(fw.calls('toolsThumbSpecCover')) == 1 - big and len(fw.calls('fw_fork')) == big
 
 
+TAG, UNSIZED = b'/tmp/.tmp_picture', b'\xff\xd8' + bytes(64)
+
+
+@pytest.mark.parametrize('hook, src, head, refused', (
+    ('png_thumb', TAG, png(4000, 4000), 1), ('png_thumb', TAG, png(1025, 16), 1), ('png_thumb', TAG, png(16, 1025), 1),
+    ('png_thumb', TAG, png(1024, 1024), 0), ('png_thumb', TAG, jpeg(0xc0, 4000, 4000), 0),
+    ('jpeg_thumb', TAG, jpeg(0xc2, 3000, 3000, APP0, EXIF), 1), ('jpeg_thumb', TAG, jpeg(0xc2, 16, 1025), 1),
+    ('jpeg_thumb', TAG, UNSIZED, 1), ('jpeg_thumb', TAG, jpeg(0xc2, 1024, 1024), 0), ('jpeg_thumb', TAG, jpeg(0xc0, 4000, 4000), 0),
+    ('png_thumb', b'/m/cover.png', png(4000, 4000), 0), ('jpeg_thumb', b'/m/cover.jpg', jpeg(0xc2, 3000, 3000), 0),
+    ('png_thumb', b'/tmp/.tmp_picture2', png(4000, 4000), 0)))
+def test_an_embedded_picture_stock_would_hold_whole_is_none_from_stock(fw, hook, src, head, refused):
+    """toolsGetAlbumCover gives the picture it wrote to /tmp/.tmp_picture to stock's PNG or JPEG thumbnailer by a call
+    of its own, so thumb's test is made again at those routines' entries: such a picture is no art from stock, and no
+    ffmpeg starts there (the caller's fallback runs it, in its own time). Any other goes on into stock with the call's
+    arguments, and so does another caller's file, a folder image, whatever its size."""
+    stock = f'stock_{hook}_trampoline'
+    card = Card(fw, {src.decode(): head})
+    builder(fw, card, ff=0)
+    fw.mock(stock, lambda *_: 1)
+    got = fw.fn('ringnav_' + hook, C.c_int, C.c_char_p, C.c_char_p, C.c_int, C.c_int)(src, b'/d', 160, 150)
+    assert got == 1 - refused and not fw.calls('fw_fork')
+    calls = [(C.string_at(s), C.string_at(d), w, h) for s, d, w, h, *_ in (args for _, args in fw.calls(stock))]
+    assert calls == ([] if refused else [(src, b'/d', 160, 150)])
+
+
 def ogg_rig(fw, cover=0, status=1 << 8, ogg=b'/m/a.ogg'):
     card = Card(fw, {ogg.decode(): b''})
     fw.mock('toolsGetAlbumCover', lambda *_: cover)
@@ -1995,6 +2020,19 @@ def test_grid_cover_an_ogg_by_any_case_does(fw, track):
     ogg_rig(fw, ogg=track)
     g.coverflow_grid_cover(track, b'/d', 1, 1)
     assert fw.calls('fw_fork')
+
+
+def test_grid_cover_a_picture_kept_from_stock_goes_to_ffmpeg_whatever_the_track(fw):
+    """An .mp3 whose tag holds a 4000 px PNG: stock's thumbnailer is kept from it, so toolsGetAlbumCover has no art, and
+    the row's cover comes from ffmpeg as an Ogg's does. A track stock just had no art for still costs no process."""
+    g = api(fw)
+    card = ogg_rig(fw, ogg=b'/m/a.mp3')
+    card.files['/tmp/.tmp_picture'] = png(4000, 4000)
+    thumbnailer = fw.fn('ringnav_png_thumb', C.c_int, C.c_char_p, C.c_char_p, C.c_int, C.c_int)
+    fw.mock('toolsGetAlbumCover', lambda *_: thumbnailer(TAG, b'/d', 1, 1))
+    assert g.coverflow_grid_cover(b'/m/a.mp3', b'/d', 1, 1) == 0 and len(fw.calls('fw_fork')) == 1
+    fw.mock('toolsGetAlbumCover', lambda *_: 0)
+    assert g.coverflow_grid_cover(b'/m/b.mp3', b'/d', 1, 1) == 0 and len(fw.calls('fw_fork')) == 1
 
 
 def test_grid_cover_a_miss_is_remembered(fw):

@@ -107,6 +107,9 @@ HOOKS = {
     'toolsGetMusicInfo': (0x5dcb48, 'ringnav_music_info', 'music_info'),
     # Embedded art: none from stock's TagLib for an .ogg whose comment header is over OGG_TAGS_MAX (coverflow_art.c)
     'toolsGetAlbumCover': (0x5db04c, 'ringnav_album_cover', 'album_cover'),
+    # ... and none from the PNG or JPEG thumbnailer it calls, for a picture demo would hold whole (coverflow_art.c)
+    'png_thumb': (0x5cf170, 'ringnav_png_thumb', 'png_thumb'),
+    'jpeg_thumb': (0x5cdc58, 'ringnav_jpeg_thumb', 'jpeg_thumb'),
     # Power gains Charge limit; Playback gains Artists (Album Artist)
     'systemset_sysset_page_init': (0x4d4240, 'ringnav_systemset', 'systemset'),
     # Languages (language.c): every stock text a key asks for, the card's translation first; the Language page's rows
@@ -2031,6 +2034,8 @@ PRIVATE_FUNCTIONS = {
     "specfolder_click": HOOKS['specfolder_click'][0],  # Scan Folders' row click
     "specfolder_scan": HOOKS['specfolder_scan'][0],  # ... and its Scan button's (btn_startscan)
     "standby_row": HOOKS['standby_row'][0],  # the Standby page's row click: the hook's address check reads it here
+    "png_thumb": HOOKS['png_thumb'][0],  # stock's PNG and JPEG thumbnailers (coverflow_art.c embedded_big)
+    "jpeg_thumb": HOOKS['jpeg_thumb'][0],
 }
 GLOBALS = ['tidal_albuminfo_thread_run', 'tidal_collection_thread_run',  # 2: a Tidal list loaded
            'savestartbt', 'transposition', 'tidalfurlstart',  # a stream to start paused; 1 arms Now Playing's online tick (tidal.c app_start)
