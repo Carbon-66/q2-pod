@@ -15,8 +15,9 @@ class Page(Now):
     """Now Playing, its icons' view in the window, opened under theme t, Centred or not."""
     def __init__(self, fw, ui, mcl, st, t=MINIMAL, centred=1, light=0):
         theme(fw, st, t, light, NPCENTRED=centred)
-        self.opacity = {}
+        self.opacity, self.sensitive = {}, {}
         fw.mock('widget_set_opacity', lambda w, v, *_: self.opacity.__setitem__(w, v))
+        fw.mock('widget_set_sensitive', lambda w, v, *_: self.sensitive.__setitem__(w, int(bool(v))))
         super().__init__(fw, ui, mcl, st, opened=False)
         self.icons = ui.widget(self.win, 'view_buttons', 0, 0, 375, 225)
         assert self.open() == 41
@@ -28,7 +29,10 @@ class Page(Now):
         return self.ui.timers[due[0]][2]
 
     def shown(self):
-        return self.ui.shown.get(self.icons, 1)
+        """Shown and taking taps, or hidden and not: this AWTK's hit test skips only insensitive widgets."""
+        shown = self.ui.shown.get(self.icons, 1)
+        assert self.sensitive.get(self.icons, 1) == shown
+        return shown
 
     def run(self):
         """The fade, pass by pass, to its end: the opacities it set."""
@@ -45,6 +49,13 @@ class Page(Now):
     def tap(self, x, y, x1=None, y1=None):
         tap(self.ui, self.win, DOWN, x, y)
         return tap(self.ui, self.win, UP, x if x1 is None else x1, y if y1 is None else y1)
+
+    def after(self):
+        """The loop's pass after the lift: the icons_back it left, if any."""
+        due = self.ui.due('icons_back')
+        for t in due:
+            assert self.ui.timers[t][2] == 0 and self.ui.run(t) == 0
+        return len(due)
 
 
 @pytest.fixture
@@ -66,7 +77,8 @@ def test_the_fade_steps_every_50_ms(page):
 def test_a_tap_off_the_art_and_bar_shows_them_again(page):
     page.run()
     assert page.tap(30, 250) == [0]  # beside the title: a STOP would keep a child's grab
-    assert page.shown() == 1 and page.opacity[page.icons] == 255 and page.fade() == 2000
+    assert page.shown() == 0  # still hidden as the lift goes on: a heart or play mode under it takes nothing
+    assert page.after() == 1 and page.shown() == 1 and page.opacity[page.icons] == 255 and page.fade() == 2000
 
 
 @pytest.mark.parametrize('where', ['art', 'bar', 'drag', 'abort', 'other page'])
@@ -86,7 +98,7 @@ def test_no_tap_or_the_art_s_or_the_bar_s_leaves_them_hidden(page, where):
     else:
         page.ui.ints[page.slide, b'value'] = 1
         page.tap(30, 250)
-    assert page.shown() == 0 and not page.ui.due('icons_fade')
+    assert page.after() == 0 and page.shown() == 0 and not page.ui.due('icons_fade')
 
 
 def test_another_page_hides_them_at_once_and_the_art_s_shows_them(page):
@@ -100,7 +112,8 @@ def test_a_return_mid_fade_shows_them_whole_again(page):
     for _ in range(4):
         page.ui.run(page.ui.due('icons_fade')[0])
     page.tap(30, 250)
-    assert page.opacity[page.icons] == 255 and page.fade() == 2000  # the steps' timer gone with the hold's back
+    assert not page.ui.due('icons_fade')  # the steps' timer gone for icons_back
+    assert page.after() == 1 and page.opacity[page.icons] == 255 and page.fade() == 2000
 
 
 @pytest.mark.parametrize('t, centred', [(MINIMAL, 0), (MODERN, 0), (CLASSIC, 0)])
@@ -108,7 +121,7 @@ def test_the_ipod_layout_keeps_its_icons(fw, ui, mcl, st, t, centred):
     page = Page(fw, ui, mcl, st, t, centred)
     page.page(2)
     page.tap(30, 250)
-    assert page.shown() == 1 and page.icons not in page.opacity and not page.ui.due('icons_fade')
+    assert page.after() == 0 and page.shown() == 1 and page.icons not in page.opacity and not page.ui.due('icons_fade')
 
 
 def test_the_page_gone_stops_the_fade(fw, ui, page):
@@ -196,7 +209,10 @@ def test_the_volume_over_centred_s_bar_papers_it_and_its_times_in_the_ground(fw,
     fw.mock('canvas_fill_rounded_rect', lambda c, r, rr, color, radius, *_: rounded.append(
         (struct.unpack('<4i', C.string_at(r, 16)), C.c_uint.from_address(color).value)) or 0)
     canvas = Canvas(fw)
+    fw.fn('vol_paint', None, C.c_void_p, C.c_void_p)(dialog, canvas.p)  # hides the dots: the number is the next paint's
+    assert ui.shown[page.dots] == 0
     fw.fn('vol_paint', None, C.c_void_p, C.c_void_p)(dialog, canvas.p)
+    assert [(t, font[1]) for t, _, font, *_ in canvas.texts] == [('40%', O['NP_CENT_PCT_PX'])]  # Classic's, a size down
     x, w1, gap = O['NP_CENT_BAR_X'], O['NP_CENT_TIME_W1'], O['NP_IPOD_TIME_GAP']
     lo, hi = ui.box(page.elapsed), ui.box(page.remain)
     assert (lo[0], lo[2], hi[0], hi[2]) == (x - gap - w1, w1, 375 - x + gap, w1)  # fitted as the page opened

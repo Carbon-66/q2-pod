@@ -149,6 +149,13 @@ void np_centred_paint(widget_t *w, canvas_t *canvas) {
     stock_canvas_set_fill_color(canvas, fill);
 }
 
+/* The icons shown or hidden, and taking taps or not: this AWTK's hit test skips an insensitive
+ * widget, not a hidden one (card_rules.c), so hidden Return, heart and play mode still took them */
+static void icons_set(int on) {
+    widget_set_visible(nc.icons, on, 0);
+    widget_set_sensitive(nc.icons, on);
+}
+
 /* The icons fade a step at a time, the hold's one-shot handing over to the steps' timer, and hide
  */
 static int icons_fade(const void *unused) {
@@ -157,7 +164,7 @@ static int icons_fade(const void *unused) {
     if (nc.icons) widget_set_opacity(nc.icons, 255u * (NP_ICONS_STEPS - n) / NP_ICONS_STEPS);
     if (n < NP_ICONS_STEPS) return n == 1 ? 0 : 8; /* RET_REPEAT */
     nc.timer = 0;
-    if (nc.icons) widget_set_visible(nc.icons, 0, 0);
+    if (nc.icons) icons_set(0);
     return 0;
 }
 static void icons_show(void) {
@@ -165,13 +172,21 @@ static void icons_show(void) {
     stop_timer(&nc.timer);
     nc.step = 0;
     widget_set_opacity(nc.icons, 255);
-    widget_set_visible(nc.icons, 1, 0);
+    icons_set(1);
     nc.timer = timer_add(icons_fade, (void *)0, NP_ICONS_MS);
 }
 static void icons_hide(void) {
     if (!nc.icons) return;
     stop_timer(&nc.timer);
-    widget_set_visible(nc.icons, 0, 0);
+    icons_set(0);
+}
+
+/* The icons back after a tap, once its lift has gone to the page: shown before, the heart or play
+ * mode hidden under the finger took it */
+static int icons_back(const void *unused) {
+    nc.timer = 0; /* this one, which the return ends */
+    icons_show();
+    return 0;
 }
 
 /* w's box in the window, which is the screen's: Centred's is full screen */
@@ -192,7 +207,8 @@ static int slid(void *win, event_t *event) {
 }
 
 /* A tap on the art page, not on the art (the full-screen art's) or the bar (a seek's), shows the
- * icons again. Returns 0: a STOP would keep a child's grab (np_lyric_touch). */
+ * icons again, after its lift (icons_back). Returns 0: a STOP would keep a child's grab
+ * (np_lyric_touch). */
 static int touched(void *win, event_t *event) {
     int type = I(event, EVENT_TYPE), x = I(event, EVENT_X), y = I(event, EVENT_Y);
     if (win != nc.win) return 0;
@@ -204,8 +220,10 @@ static int touched(void *win, event_t *event) {
               (unsigned)(y - nc.y0 + TAP_PX) <= 2 * TAP_PX;
     nc.x0 = 1 << 20; /* used or aborted: a later lift is no tap */
     if (tap && st.np_slide && !widget_get_prop_int(st.np_slide, "value", 0) &&
-        !inside(st.np_cover, x, y) && !inside(st.np_slider, x, y))
-        icons_show();
+        !inside(st.np_cover, x, y) && !inside(st.np_slider, x, y)) {
+        stop_timer(&nc.timer);
+        nc.timer = timer_add(icons_back, (void *)0, 0);
+    }
     return 0;
 }
 

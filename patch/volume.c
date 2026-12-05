@@ -211,14 +211,15 @@ void vol_paint(widget_t *top, canvas_t *canvas) {
             return;
         }
         int dy = I(st.np_win, W_Y) - I(top, W_Y) + I(P(dots, W_PARENT), W_Y);
-        rect_t pct = { 0, dy + I(dots, W_Y) + I(dots, W_H) / 2 - VOL_PCT_PX / 2 - 2,
-                       I(st.np_win, W_W), VOL_PCT_PX + 4 },
+        int cent = np_centred(), px = cent ? NP_CENT_PCT_PX : VOL_PCT_PX;
+        rect_t pct = { 0, dy + I(dots, W_Y) + I(dots, W_H) / 2 - px / 2 - (cent ? 0 : 2),
+                       I(st.np_win, W_W), px + 4 },
                clip;
         k = put_num(s, (unsigned)vol_part(100, level, max));
         s[k++] = '%';
         /* White, which the text setter (ui_ink) flips to the ink on Light Mode's paper, as the
          * image hook flips the speakers: flipped here too, it came back white on white. */
-        draw_centred(canvas, s, k, &pct, VOL_PCT_PX, RGBA(0xffffff));
+        draw_centred(canvas, s, k, &pct, px, RGBA(0xffffff));
         /* A repaint of the bar's rows alone (stock's, or the page's of its times) leaves the old
          * number above them: vol_poll then repaints it whole, so the number follows the bar. */
         canvas_get_clip_rect(canvas, &clip);
