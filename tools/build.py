@@ -1071,9 +1071,8 @@ def patch_web(path, data):
 # Stock's UI assets carry Chinese text (docs/internals.md#english), most of it designers' placeholders that
 # stock replaces, but some shows through in every language (Search's tabs, Now Playing's info labels, Folder's
 # title, Quick Settings' row names, the test-mode pages). Every Chinese text in them is given in English
-# (english_ui); a per-asset entry wins over the shared one. The T9 keyboard's EN key opened its Chinese
-# pinyin page: it toggles case instead (ABC on the lowercase page, abc on the capitals), so that page is
-# reached only with a Chinese pack (language.c), and its 《》 key types «».
+# (english_ui); a per-asset entry wins over the shared one. The T9 keyboard, whose only Chinese is its keys,
+# gets its own pages instead (t9_layout).
 CJK = re.compile('[\u3000-\u9fff\uff00-\uffef]')
 ENGLISH = {
     '文件夹': 'Folder', '正在播放': 'Now Playing', '本地音乐': 'Library', '更多': 'More', 'AB复读': 'A-B Repeat',
@@ -1097,22 +1096,96 @@ ENGLISH = {
     '播放全部': 'Play All', '导入歌单': 'Import Playlists', '导出歌单': 'Export Playlists', '测试歌单': 'Playlist',
     '共0首': '0 songs',
 }
-ENGLISH_IN = {'testmode/test_key.bin': {'中': 'Centre'}, 'kb_default_t9.bin': {'中': 'abc', '《》': '«»'},
+ENGLISH_IN = {'testmode/test_key.bin': {'中': 'Centre'},
               'dialog/search_dialog.bin': {'专辑': 'Albums', '风格': 'Genres'},
               'systemset/screensaver_about.bin': {}}
 
+# The T9 keyboard (stock's kb_default_t9, every text box's), rebuilt page by page: three rows of four keys
+# (five on the symbols page) over the inset bottom row, which clears the screen's rounded corners as stock's
+# did. Stock's 40 px candidate strip is hidden and its rows grow to 60 px over the whole keyboard, the last
+# ending where stock's did; with a Chinese pack language.c puts the strip and stock's 50 px rows back, as
+# pinyin shows its candidates there (t9_strip). Stock's two case keys on each letter page (its EN key,
+# which opened pinyin, and the arrow) are one, the arrow. The letter pages' @?%, _ and . keys and the 123
+# page's +-, */ and sym keys leave for the symbols page, which keeps every stock group (its \&*/ key's
+# name now has the & its label shows); the letter pages' top-left key types . @ _ - and the 123 page's
+# bottom row has . where its sym key was. Each key is a stock image key (its
+# bg_image names it), a page key (name, label) or a key named as stock names one, its label the name past
+# opt:. The pinyin page keeps its key:2 to key:9 and its own key back to lower case.
+T9_ROWS, T9_H, T9_W = (4, 68, 132, 196), 60, 375
+T9_PAGES = {
+    'lower': (('opt:.@_-', 'opt:abc', 'opt:def', 'keyboard_del'),
+              ('opt:ghi', 'opt:jkl', 'opt:mno', 'keyboard_lower'),
+              ('opt:pqrs', 'opt:tuv', 'opt:wxyz', 'keyboard_enter'),
+              (('page:symbol', 'sym'), ('page:symnum', '123'), 'keyboard_space')),
+    'upper': (('opt:.@_-', 'opt:ABC', 'opt:DEF', 'keyboard_del'),
+              ('opt:GHI', 'opt:JKL', 'opt:MNO', 'keyboard_upper'),
+              ('opt:PQRS', 'opt:TUV', 'opt:WXYZ', 'keyboard_enter'),
+              (('page:symbol', 'sym'), ('page:symnum', '123'), 'keyboard_space')),
+    'symnum': (('1', '2', '3', 'keyboard_del'),
+               ('4', '5', '6', '0'),
+               ('7', '8', '9', 'keyboard_enter'),
+               ('.', ('page:lower', 'abc'), 'keyboard_space')),
+    'symbol': (('opt:<=>', 'opt:()|', 'opt:[]_', 'opt:{}~', 'keyboard_del'),
+               ('opt:!?%', 'opt:\\&*/', 'opt:«»', 'opt:$@#', 'opt:.,'),
+               ('opt:^"', "opt:'`", 'opt:+-', 'opt::;', 'keyboard_enter'),
+               (('page:lower', 'abc'), ('page:symnum', '123'), 'keyboard_space')),
+    'chinese': (('opt:.@_-', ('key:2', 'ABC'), ('key:3', 'DEF'), 'keyboard_del'),
+                (('key:4', 'GHI'), ('key:5', 'JKL'), ('key:6', 'MNO'), ('page:lower', 'abc')),
+                (('key:7', 'PQRS'), ('key:8', 'TUV'), ('key:9', 'WXYZ'), 'keyboard_enter'),
+                (('page:symbol', 'sym'), ('page:symnum', '123'), 'keyboard_space')),
+}
+T9_BOTTOM = 55, 266, (68, 68, 120)  # the inset row's x, width and keys' widths, stock's
+
+
+def t9_layout(root):
+    """Stock's kb_default_t9 tree with T9_PAGES' pages, its strip hidden; stock's image keys keep their props."""
+    from ipod import walk
+    check(root[2].get('name') == 'kb_default_t9' and [n[2].get('name') for n in root[3]] == ['candidates', 'panel'],
+          'Unexpected T9 keyboard')
+    strip, panel = root[3]
+    pages = {page[2].get('name'): page for page in panel[3]}
+    check(list(pages) == list(T9_PAGES) and pages['chinese'][2].get('lang') == 'zh_cn' and
+          panel[2].get('self_layout') == 'default(x=0,y=40,w=100%,h=221)', 'Unexpected T9 pages')
+    check(all([r[1] for r in page[3]] == [[0, 4, T9_W, 50], [0, 58, T9_W, 50], [0, 112, T9_W, 50],
+                                          [T9_BOTTOM[0], 166, T9_BOTTOM[1], 50]] for page in panel[3]),
+          'Unexpected T9 rows')
+    images = {}
+    for n in walk(panel):
+        if n[0] == 'button' and n[2].get('style:normal:bg_image'):
+            images.setdefault(n[2]['style:normal:bg_image'], n[2])
+
+    def key(spec, w=0):
+        if spec in images:
+            props = dict(images[spec])
+        else:
+            name, text = spec if isinstance(spec, tuple) else (spec, spec.removeprefix('opt:'))
+            check(not name.startswith('keyboard_'), f'T9 has no {name} key')
+            props = {'name': name, 'style': 's_btn_kb_item', 'text': text}
+        return ['button', [0, 0, w, 0], props, []]
+
+    for name, rows in T9_PAGES.items():
+        *grid, bottom = rows
+        x, w, widths = T9_BOTTOM
+        pages[name][3] = [['view', [0, y, T9_W, T9_H], {'children_layout': f'default(c={len(r)},r=1,xm=6,s=5)'},
+                           [key(k) for k in r]] for y, r in zip(T9_ROWS, grid)]
+        pages[name][3].append(['view', [x, T9_ROWS[-1], w, T9_H],
+                               {'visible': 'true', 'enable': 'true', 'children_layout': 'default(r=1,c=0,s=5)'},
+                               [key(k, kw) for k, kw in zip(bottom, widths)]])
+    strip[2]['visible'] = 'false'
+    panel[1] = [0, 0, 100, T9_ROWS[-1] + T9_H + 4]
+    panel[2]['self_layout'] = f'default(x=0,y=0,w=100%,h={panel[1][3]})'
+    return root
+
+
 def english_ui(rel, data):
-    """rel's widgets' Chinese text in English, and the T9 keyboard's EN key a case key."""
+    """rel's widgets' Chinese text in English, and the T9 keyboard's pages t9_layout's."""
     from ipod import decode, encode, walk
     root = decode(data)
     check(encode(root) == data, f'{rel}: UI round trip differs')
-    upper = {id(n) for page in walk(root) if page[2].get('name') == 'upper' for n in walk(page)}
+    if rel == 'kb_default_t9.bin':
+        root = t9_layout(root)
     for n in walk(root):
         props = n[2]
-        if rel == 'kb_default_t9.bin' and props.get('name') == 'page:chinese':  # EN: the case toggle
-            props['name'], props['text'] = ('page:lower', 'abc') if id(n) in upper else ('page:upper', 'ABC')
-        if rel == 'kb_default_t9.bin' and props.get('name') == 'opt:《》':
-            props['name'] = 'opt:«»'
         text = props.get('text', '')
         if not CJK.search(text):
             continue
@@ -1120,8 +1193,7 @@ def english_ui(rel, data):
             props['text'] = text.replace('，', ', ')
         else:
             props['text'] = ENGLISH_IN.get(rel, {}).get(text) or ENGLISH[text]
-            if rel != 'kb_default_t9.bin':  # a language pack's line for it (language.c); the keyboard's keys stay
-                props['tr_text'] = props['text']
+            props['tr_text'] = props['text']  # a language pack's line for it (language.c)
     check(not any(CJK.search(n[2].get('text', '')) for n in walk(root)), f'Chinese left in {rel}')
     return encode(root)
 

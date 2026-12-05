@@ -196,10 +196,28 @@ const char *ringnav_locale_tr(void *info, const char *key) {
     return t ? t : en;
 }
 
+/* T9's candidate strip, which build.py's t9_layout hides and lays the rows over, back for
+ * pinyin's candidates: stock's panel under it (y 40, 221 high) and every page's rows stock's 50 px,
+ * 54 apart, each keeping its x and width. */
+static void t9_strip(widget_t *kb, widget_t *panel) {
+    widget_t *strip = widget_lookup(kb, "candidates", 1);
+    if (strip) widget_set_visible(strip, 1, 0);
+    widget_set_self_layout_params(panel, "0", "40", "100%", "221");
+    widget_move_resize(panel, I(panel, W_X), 40, I(panel, W_W), 221);
+    for (unsigned p = 0, pages = widget_count_children(panel); p < pages; ++p) {
+        widget_t *page = widget_get_child(panel, p);
+        for (unsigned r = 0, rows = widget_count_children(page); r < rows; ++r) {
+            widget_t *row = widget_get_child(page, r);
+            widget_move_resize(row, I(row, W_X), 4 + 54 * (int)r, I(row, W_W), 50);
+        }
+    }
+}
 /* Stock's T9 keyboard as it loads (ringnav_ui_load), built afresh at each open. With a Chinese
  * pack it starts on stock's pinyin page, by the two calls stock's own key to it makes (0x5f49e8,
  * 0x5f4a78: the page, then its lang), and the capitals' case key leads there, so one key takes
- * lower, upper and pinyin in turn; the pinyin page's own key goes back to lower. A search or
+ * lower, upper and pinyin in turn; the pinyin page's own key goes back to lower. The key is the
+ * capitals' arrow (build.py's t9_layout leaves no other case key), so its picture goes and 中 is
+ * drawn as a label, and pinyin's candidate strip comes back (t9_strip). A search or
  * free text starts there: a text box (input_type 0, as stock reads it at 0x6a372c). A sign-in
  * keeps the letters: a password box (kbwifipass_dialog and searchbox_dialog name kb_default_t9
  * for theirs), Wi-Fi's editwifi_dialog, whose one text box takes a network's name or its
@@ -219,10 +237,15 @@ void language_keyboard(widget_t *kb) {
     if (!lg.loaded) lang_load();
     widget_t *panel = lg.zh ? widget_lookup(kb, "panel", 1) : 0,
              *upper = panel ? widget_lookup(kb, "upper", 1) : 0,
-             *key = upper ? widget_lookup(upper, "page:lower", 1) : 0; /* case key: shift's after */
+             *key = upper ? widget_lookup(upper, "page:lower", 1) : 0; /* the arrow */
     if (!key) return;
+    static const char *const image[] = { "normal", "pressed", "over", "disable", "focused" };
+    char style[STYLE_KEY];
+    for (unsigned i = 0; i < sizeof image / sizeof *image; ++i)
+        widget_set_prop_str(key, style_key(style, image[i], "bg_image"), "");
     widget_set_name(key, "page:chinese");
     widget_set_text_utf8(key, "中");
+    t9_strip(kb, panel);
     pages_set_active_by_name(panel, "chinese");
     input_method_set_lang(im, "zh_cn");
 }

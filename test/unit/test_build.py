@@ -436,17 +436,116 @@ def test_english_ui_unknown_text_stops_the_build():
         build.english_ui('home_page.bin', ipod.encode(ui(label('未知'))))
 
 
-def t9():
-    return ui(['view', [0, 0, 1, 1], {'name': 'upper'}, [label('中', name='page:chinese')]],
-              ['view', [0, 0, 1, 1], {'name': 'lower'}, [label('中', name='page:chinese'), label('《》', name='opt:《》')]])
+# Stock's kb_default_t9 as V1.39 ships it: each page's keys by name (an image key by its bg_image), its
+# rows' geometry and the props t9_layout reads.
+STOCK_T9 = {
+    'lower': ('page:symnum', 'opt:@?%', 'opt:abc', 'opt:def', 'keyboard_del', 'page:chinese', 'opt:ghi', 'opt:jkl',
+              'opt:mno', 'keyboard_lower', 'page:symbol', 'opt:pqrs', 'opt:tuv', 'opt:wxyz', 'keyboard_enter', '_', '.',
+              'keyboard_space'),
+    'upper': ('page:symnum', 'opt:@?%', 'opt:ABC', 'opt:DEF', 'keyboard_del', 'page:chinese', 'opt:GHI', 'opt:JKL',
+              'opt:MNO', 'keyboard_upper', 'page:symnum', 'opt:PQRS', 'opt:TUV', 'opt:WXYZ', 'keyboard_enter', '_', '.',
+              'keyboard_space'),
+    'symnum': ('opt:+-', '1', '2', '3', 'keyboard_del', 'opt:*/', '4', '5', '6', '0', '.', '7', '8', '9',
+               'keyboard_enter', 'page:lower', 'page:symbol', 'keyboard_space'),
+    'symbol': ('opt:<=>', 'opt:()|', 'opt:[]_', 'opt:{}~', 'keyboard_del', 'opt:!?%', 'opt:\\*/', 'opt:《》',
+               'opt:$@#', 'opt:.,', 'opt:^"', "opt:'`", 'opt:+-', 'opt::;', 'keyboard_enter', 'page:lower',
+               'page:symnum', 'keyboard_space'),
+    'chinese': ('page:symnum', 'opt:@?%', 'key:2', 'key:3', 'keyboard_del', 'page:lower', 'key:4', 'key:5', 'key:6',
+                'keyboard_lower', 'page:symnum', 'key:7', 'key:8', 'key:9', 'keyboard_enter', '_', '.',
+                'keyboard_space'),
+}
+IMAGE_NAMES = {'keyboard_del': 'key:backspace', 'keyboard_lower': 'page:upper', 'keyboard_upper': 'page:lower',
+               'keyboard_enter': 'action', 'keyboard_space': 'space'}
 
 
-def test_english_ui_t9_key_toggles_case():
-    root = ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(t9())))
-    upper, lower = root[3]
-    assert upper[3][0][2] == {'text': 'abc', 'name': 'page:lower'}
-    assert lower[3][0][2] == {'text': 'ABC', 'name': 'page:upper'}
-    assert lower[3][1][2] == {'text': '«»', 'name': 'opt:«»'}
+def stock_t9():
+    def button(name, w=0):
+        if name in IMAGE_NAMES:
+            props = {'style': 's_btn_kb_item', 'name': IMAGE_NAMES[name], 'style:normal:bg_image': name,
+                     'style:pressed:bg_image': name + '_down'}
+        else:
+            props = {'name': name, 'style': 's_btn_kb_item', 'text': '中' if name == 'page:chinese' else
+                     name.removeprefix('opt:')}
+        return ['button', [0, 0, w, 0], props, []]
+
+    def page(name, keys):
+        rows = [['view', [0, 4 + 54 * i, 375, 50], {'children_layout': 'default(c=5,r=1,xm=6,s=5)'},
+                 [button(k) for k in keys[5 * i:5 * i + 5]]] for i in range(3)]
+        rows.append(['view', [55, 166, 266, 50], {'children_layout': 'default(r=1,c=0,s=5)'},
+                     [button(k, w) for k, w in zip(keys[15:], (68, 68, 120))]])
+        return ['clip_view', [0, 0, 100, 100], {'name': name, **({'lang': 'zh_cn'} if name == 'chinese' else {})}, rows]
+
+    return ['keyboard', [0, 60, 100, 260], {'name': 'kb_default_t9'},
+            [['candidates', [10, 0, 355, 40], {'name': 'candidates'}, []],
+             ['pages', [0, 40, 100, 221], {'self_layout': 'default(x=0,y=40,w=100%,h=221)', 'name': 'panel'},
+              [page(name, keys) for name, keys in STOCK_T9.items()]]]]
+
+
+def t9_pages(root):
+    return {page[2]['name']: page[3] for page in root[3][1][3]}
+
+
+def key_names(rows):
+    return [b[2]['name'] for row in rows for b in row[3]]
+
+
+def typed(names):
+    """What a page's keys type: an opt: key each of its characters, a key named by one character that one."""
+    return {c for n in names for c in (n[4:] if n.startswith('opt:') else n if len(n) == 1 else '')}
+
+
+def test_t9_pages_are_four_keys_wide_over_stocks_inset_row():
+    root = ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(stock_t9())))
+    pages = t9_pages(root)
+    assert key_names(pages['lower']) == ['opt:.@_-', 'opt:abc', 'opt:def', 'key:backspace', 'opt:ghi', 'opt:jkl',
+                                         'opt:mno', 'page:upper', 'opt:pqrs', 'opt:tuv', 'opt:wxyz', 'action',
+                                         'page:symbol', 'page:symnum', 'space']
+    assert key_names(pages['upper'])[7] == 'page:lower'  # the arrow, the capitals' one case key: language.c's
+    assert key_names(pages['upper'])[12] == 'page:symbol'  # stock's capitals' sym opened 123
+    assert key_names(pages['symnum']) == ['1', '2', '3', 'key:backspace', '4', '5', '6', '0', '7', '8', '9', 'action',
+                                          '.', 'page:lower', 'space']
+    assert [len(row[3]) for row in pages['symbol']] == [5, 5, 5, 3]
+    for rows in pages.values():
+        assert [r[1] for r in rows] == [[0, 4, 375, 60], [0, 68, 375, 60], [0, 132, 375, 60], [55, 196, 266, 60]]
+        assert [b[1][2] for b in rows[3][3]] == [68, 68, 120]
+        assert rows[0][2]['children_layout'].endswith(',r=1,xm=6,s=5)')  # stock's edge margin and gaps
+    strip, panel = root[3]
+    assert strip[2]['visible'] == 'false'
+    assert panel[1] == [0, 0, 100, 260] and panel[2]['self_layout'] == 'default(x=0,y=0,w=100%,h=260)'
+
+
+def test_t9_keeps_stocks_image_keys_and_pinyin():
+    pages = t9_pages(ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(stock_t9()))))
+    arrow = pages['lower'][1][3][3][2]
+    assert arrow == {'style': 's_btn_kb_item', 'name': 'page:upper', 'style:normal:bg_image': 'keyboard_lower',
+                     'style:pressed:bg_image': 'keyboard_lower_down'}
+    assert pages['upper'][1][3][3][2]['style:normal:bg_image'] == 'keyboard_upper'
+    names = key_names(pages['chinese'])
+    assert [n for n in names if n.startswith('key:') and n != 'key:backspace'] == [f'key:{d}' for d in range(2, 10)]
+    assert names.count('page:lower') == 1 and 'page:upper' not in names
+
+
+def test_t9_loses_no_character_and_types_ampersand():
+    stock = set().union(*(typed(keys) for keys in STOCK_T9.values()))
+    pages = t9_pages(ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(stock_t9()))))
+    new = set().union(*(typed(key_names(rows)) for rows in pages.values()))
+    assert stock - {'《', '》'} <= new and {'«', '»', '&'} <= new
+    assert {'.', '@', '_', '-'} <= typed(key_names(pages['lower'])) and '.' in typed(key_names(pages['symnum']))
+
+
+def test_t9_leaves_no_chinese_and_no_tr_text():
+    root = ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(stock_t9())))
+    assert not any(build.CJK.search(n[2].get('text', '')) or 'tr_text' in n[2] for n in ipod.walk(root))
+
+
+def test_t9_refuses_a_keyboard_it_doesnt_know():
+    moved = stock_t9()
+    moved[3][1][3][0][3][0][1] = [0, 5, 375, 50]
+    gone = stock_t9()
+    del gone[3][1][3][4]
+    for tree, message in ((moved, 'Unexpected T9 rows'), (gone, 'Unexpected T9 pages')):
+        with pytest.raises(ValueError, match=f'^{message}$'):
+            build.english_ui('kb_default_t9.bin', ipod.encode(tree))
 
 
 def test_english_ui_other_keyboards_keep_their_names():

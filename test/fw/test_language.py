@@ -789,20 +789,33 @@ def test_an_era_and_a_playlist_s_delete_button_say_the_language_s_words(fw, lang
 
 
 class Keyboard:
-    """Stock's kb_default_t9 as language_keyboard looks it up (its panel, the capitals' page and its case key), and the
-    input method's box, of input_type kind, in a window named window, marked to keep the letters or not."""
-    W = {'kb': 0x10, 'panel': 0x11, 'upper': 0x12, 'page:lower': 0x13}
+    """Stock's kb_default_t9 as language_keyboard looks it up (its strip, its panel of two pages of build.py's four
+    rows, the capitals' page and its arrow), and the input method's box, of input_type kind, in a window named window,
+    marked to keep the letters or not."""
+    W = {'kb': 0x10, 'upper': 0x12, 'page:lower': 0x13, 'candidates': 0x14}
     WM = 0x99
+    ROWS = ((0, 375), (0, 375), (0, 375), (55, 266))  # x and width: three full rows over the inset one
 
     def __init__(self, fw, name=b'kb_default_t9', kind=0, window=b'search_dialog', letters=0):
         self.fw, self.renamed, self.text = fw, {}, {}
-        self.win, self.box, self.im = (C.create_string_buffer(0x100) for _ in range(3))
+        self.win, self.box, self.im, self.panel = (C.create_string_buffer(0x100) for _ in range(4))
+        self.W = {**self.W, 'panel': C.addressof(self.panel)}
+        self.rows = [[C.create_string_buffer(0x100) for _ in self.ROWS] for _ in range(2)]
+        for page in self.rows:
+            for (x, w), row in zip(self.ROWS, page):
+                struct.pack_into('<4i', row, O['W_X'], x, 0, w, 60)
+        struct.pack_into('<4i', self.panel, O['W_X'], 0, 0, 375, 260)
+        children = {C.addressof(self.panel): [0x20, 0x21], 0x20: self.rows[0], 0x21: self.rows[1]}
+        fw.mock('widget_count_children', lambda w, *_: len(children.get(w, [])))
+        fw.mock('widget_get_child', lambda w, i, *_: (lambda c: c if isinstance(c, int) else C.addressof(c))(
+            children[w][i]))
         for child, parent in ((self.box, C.addressof(self.win)), (self.win, self.WM)):
             C.c_void_p.from_address(C.addressof(child) + O['W_PARENT']).value = parent
         C.c_void_p.from_address(C.addressof(self.im) + O['IM_WIDGET']).value = C.addressof(self.box)
         names = {self.W['kb']: C.create_string_buffer(name), C.addressof(self.win): C.create_string_buffer(window)}
         found = {(self.W['kb'], b'panel'): self.W['panel'], (self.W['kb'], b'upper'): self.W['upper'],
-                 (self.W['upper'], b'page:lower'): self.W['page:lower']}
+                 (self.W['upper'], b'page:lower'): self.W['page:lower'],
+                 (self.W['kb'], b'candidates'): self.W['candidates']}
         fw.mock('widget_get_prop_str', lambda w, key, default, *_: C.addressof(names[w])
                 if w in names and C.string_at(key) == b'name' else default)
         ints = {b'input_type': kind, b'_ringnav_letters': letters}
@@ -813,11 +826,23 @@ class Keyboard:
         fw.mock('widget_set_name', lambda w, s, *_: self.renamed.__setitem__(w, C.string_at(s).decode()))
         fw.mock('widget_set_text_utf8', lambda w, s, *_: self.text.__setitem__(w, C.string_at(s).decode()))
         fw.mock('input_method', lambda *_: C.addressof(self.im))
+        self.props = set()  # read as it's set: style_key's buffer is the caller's stack
+        fw.mock('widget_set_prop_str', lambda w, k, v, *_: self.props.add(
+            (w, C.string_at(k).decode(), C.string_at(v).decode())))
 
     def open(self):
         self.fw.fn('language_keyboard', None, C.c_void_p)(self.W['kb'])
         return ([(a[0], C.string_at(a[1]).decode()) for _, a in self.fw.calls('pages_set_active_by_name')],
                 [(a[0], C.string_at(a[1]).decode()) for _, a in self.fw.calls('input_method_set_lang')])
+
+    def strip(self):
+        """What came back for pinyin's strip: what was shown, the panel's self_layout and where each widget moved, and
+        the props set (the 中 key's pictures)."""
+        moved = {a[0]: tuple(C.c_int(v).value for v in a[1:5]) for _, a in self.fw.calls('widget_move_resize')}
+        return ([a[:2] for _, a in self.fw.calls('widget_set_visible')],
+                [(a[0], *(C.string_at(v).decode() for v in a[1:5]))
+                 for _, a in self.fw.calls('widget_set_self_layout_params')],
+                moved, self.props)
 
 
 def chinese(fw, lang, code='zh_CN'):
@@ -834,6 +859,21 @@ def test_a_chinese_packs_keyboard_starts_in_pinyin_and_its_case_key_leads_there(
     assert fw.fn('language_zh', C.c_int)() == 1
 
 
+def test_a_chinese_packs_keyboard_gets_stocks_strip_back_and_its_case_key_loses_the_arrow(fw, lang):
+    """build.py's t9_layout hides the candidate strip and lays 60 px rows over it: pinyin's candidates need it, so the
+    panel goes back under it and every row to stock's 50 px, 54 apart, keeping its x and width; 中 is a label."""
+    chinese(fw, lang)
+    kb = Keyboard(fw)
+    kb.open()
+    shown, layout, moved, props = kb.strip()
+    assert shown == [(kb.W['candidates'], 1)] and layout == [(kb.W['panel'], '0', '40', '100%', '221')]
+    rows = {C.addressof(r): (x, 4 + 54 * i, w, 50)
+            for page in kb.rows for i, ((x, w), r) in enumerate(zip(kb.ROWS, page))}
+    assert moved == {kb.W['panel']: (0, 40, 375, 221), **rows}
+    assert props == {(kb.W['page:lower'], f'style:{state}:bg_image', '')
+                     for state in ('normal', 'pressed', 'over', 'disable', 'focused')}
+
+
 @pytest.mark.parametrize('code, copy', [('', None), ('de', COPY), ('th', '/mnt/data/q2-lang-th.tsv'),
                                         ('zu', '/mnt/data/q2-lang-zu.tsv'), ('zh_CN', None)])
 def test_any_other_keyboard_stays_letters(fw, lang, code, copy):
@@ -844,6 +884,7 @@ def test_any_other_keyboard_stays_letters(fw, lang, code, copy):
     Config(fw, LANG=code)
     kb = Keyboard(fw)
     assert kb.open() == ([], []) and not kb.renamed and not kb.text
+    assert kb.strip() == ([], [], {}, set())  # build.py's rows over the strip, as they load
     assert fw.fn('language_zh', C.c_int)() == 0
 
 
@@ -853,7 +894,7 @@ def test_a_password_box_keeps_the_letters(fw, lang, kind, window):
     """Stock's password boxes that name kb_default_t9, an email box, and Wi-Fi's text box for a name or password."""
     chinese(fw, lang)
     kb = Keyboard(fw, kind=kind, window=window)
-    assert kb.open() == ([], []) and not kb.renamed and not kb.text
+    assert kb.open() == ([], []) and not kb.renamed and not kb.text and kb.strip() == ([], [], {}, set())
 
 
 def test_a_card_apps_field_keeps_the_letters(fw, lang):
