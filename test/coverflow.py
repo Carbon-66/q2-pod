@@ -407,10 +407,10 @@ unsigned mix(unsigned a, unsigned b, int j, int n) { return a; }
 void bar_title_sync(void *win) {}
 void bar_title_name(void *win) {}
 /* now_playing.c's: Now Playing's art this song's (np_art_ready), its layout (np_layout), a row lit */
-static int np_ready, np_centred, lit_row = -1;
+static int np_ready, layout_centred, lit_row = -1;
 static void *lit_list;
 int np_art_ready(void) { return np_ready; }
-int np_layout(void) { return np_centred; }
+int np_layout(void) { return layout_centred; }
 void ringnav_light(void *list, int index) { lit_list = list, lit_row = index; }
 static int held_drops;
 void drop_held(void) { ++held_drops; }
@@ -7851,7 +7851,7 @@ static void land_setup(int on) { /* on, then off again as it was */
         assert(land_mcl != MAP_FAILED);
     } else {
         munmap(land_mcl, 4096);
-        shim_queue = 0, top_window = 0, np_win = np_art = 0, nav_ms = 0, np_ready = np_centred = 0;
+        shim_queue = 0, top_window = 0, np_win = np_art = 0, nav_ms = 0, np_ready = layout_centred = 0;
         timer_fn = 0; /* the ticks the tests ran by hand returned 0: AWTK's would be gone */
     }
 }
@@ -8169,7 +8169,7 @@ static void land_fallbacks(void) {
     for (int k = 0; k < 19; ++k) {
         widget *panel = land_panel(k == 3 ? "None" : "Folder"), *row = row_under(panel, 0);
         navs = 0, clock_ms = 20000;
-        if (k == 0) np_centred = 1;
+        if (k == 0) layout_centred = 1;
         if (k == 1) mem_kb = 1000;
         if (k == 2) frame_fail = 1;
         if (k == 4) classic = 0;
@@ -8203,7 +8203,7 @@ static void land_fallbacks(void) {
         }
         assert(navs == 1 && !strcmp(nav_to, "playing_page") && !coverflow_landing() && !land_tex && !land_back);
         assert(frames == 1 && panel->visible);
-        np_centred = 0, mem_kb = ~0u, frame_fail = 0, classic = 1, timer_fail = 0, np_opens = 1, offline_ok = 1;
+        layout_centred = 0, mem_kb = ~0u, frame_fail = 0, classic = 1, timer_fail = 0, np_opens = 1, offline_ok = 1;
         np_art_box[0] = SPOT_ART_X, np_art_box[1] = NP_IPOD_ART_Y, np_art_box[2] = NP_IPOD_ART, np_art_box[3] = NP_IPOD_ART + 40;
         close_page();
     }

@@ -758,6 +758,10 @@ void visualizer_attach(widget_t *win) {
     int top = lrc ? I(lrc, W_Y) : 0;
     vz.page = list_item_create(slide, 0, top, vz.w, VIS_H);
     widget_use_style(vz.page, "s_listitem_black");
+    if (np_centred()) /* the cover's ground through it */
+        for (unsigned i = 0; i < 2; ++i)
+            widget_set_prop_str(vz.page, i ? "style:pressed:bg_color" : "style:normal:bg_color",
+                                "#00000000");
     widget_on(vz.page, EVT_CLICK, next_style, 0);
     /* The art is the window's child, over the slide area's centre, for the same reason as the
      * drawing. */

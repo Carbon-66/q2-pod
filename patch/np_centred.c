@@ -1,0 +1,236 @@
+/* Centred Now Playing (tools/ipod.py playing_stock): full screen on its cover's colour, with the
+ * heart, play mode, Return and More around the art (view_buttons) for a moment on the art page.
+ *
+ * The ground is the cover's main colour. An 8 x 8 lattice of its pixels is read, as the lock
+ * screen reads one for its average (lock_glance.c). Each coloured sample (its brightest channel
+ * over GROUND_DARK, its saturation over GROUND_GREY of 255) votes its saturation into one of
+ * GROUND_BINS hues, so a large dark field outvotes a small bright strip. The hue with the most
+ * votes, counting half of each neighbour's, wins (red wraps from the last bin to the first). The
+ * colour is the weighted mean of the winner's samples and its neighbours', brought to GROUND_V
+ * with its saturation held to GROUND_SAT; in Light Mode the same hue, GROUND_TINT/255 of the way
+ * from the paper. A cover with too little colour (under GROUND_VOTES) leaves the theme's ground.
+ * It is read as np_art_load loads a cover, and painted under the page (ringnav_paint_bg), the
+ * art's rounded corners (paint_cover), the volume over the times (vol_paint) and full-screen
+ * lyrics.
+ *
+ * The icons show for NP_ICONS_MS as the page opens, on a return to the art page and on a tap that
+ * is neither the art's nor the bar's, then fade over NP_ICONS_STEPS steps and hide, so they take
+ * no touch. On the other pages they hide at once. */
+#include "navigation.h"
+
+#define GROUND_BINS 12
+#define GROUND_DARK 30
+#define GROUND_GREY 40
+#define GROUND_VOTES (64 * 20)
+#define GROUND_V 61
+#define GROUND_SAT 166
+#define GROUND_LIGHT_V 245
+#define GROUND_TINT 46
+#define NP_ICONS_MS 2000
+#define NP_ICONS_STEPS 10
+#define NP_ICONS_STEP_MS 50
+#define TAP_PX 10 /* AWTK's drag threshold */
+
+/* The open page when it is Centred's, its view_buttons; the fade's timer and step; the touch's
+ * start; the ground's colour (0xRRGGBB, dark), read or not */
+static struct {
+    widget_t *win, *icons;
+    unsigned timer, step, colour;
+    int x0, y0, read;
+} nc __attribute__((section(".scratch")));
+
+int np_centred(void) { return nc.win && nc.win == st.np_win; }
+
+/* The ground for the half, a final color_t, or 0: the theme's own */
+unsigned np_ground(void) {
+    if (!np_centred() || !nc.read) return 0;
+    unsigned c = nc.colour, full = 0;
+    if (!ipod_paper()) return RGBA(c);
+    for (int s = 0; s < 24; s += 8) full |= (c >> s & 255) * GROUND_LIGHT_V / GROUND_V << s;
+    return RGBA(mix(flat_page(), full, GROUND_TINT, 255));
+}
+
+/* The canvas's fill: the ground g (np_ground's) at alpha a, or with none black at a, which Light
+ * Mode turns to its paper */
+void ground_fill(canvas_t *canvas, unsigned g, unsigned a) {
+    if (g)
+        stock_canvas_set_fill_color(canvas, (g & 0xffffffu) | a << 24);
+    else
+        canvas_set_fill_color(canvas, a << 24);
+}
+
+/* A sample's hue, 0 to 1535, 256 a sixth of the way round */
+static unsigned hue(int r, int g, int b, int hi, int c) {
+    if (c <= 0) return 0; /* a grey, which has none */
+    int h = hi == r   ? (g - b) * 256 / c
+            : hi == g ? 512 + (b - r) * 256 / c
+                      : 1024 + (r - g) * 256 / c;
+    return (unsigned)(h + 1536) % 1536;
+}
+
+/* The ground from a decoded cover, w x h at stride, its channels at o (BITMAP_RGBA_AT) */
+static void ground_of(const unsigned char *data, const unsigned char *o, unsigned w, unsigned h,
+                      unsigned stride) {
+    unsigned vote[GROUND_BINS] = { 0 }, sum[GROUND_BINS][3] = { { 0 } };
+    for (unsigned j = 0; j < 8; ++j)
+        for (unsigned i = 0; i < 8; ++i) {
+            const unsigned char *p =
+                data + h * (2 * j + 1) / 16 * stride + w * (2 * i + 1) / 16 * 4;
+            int r = p[o[0]], g = p[o[1]], b = p[o[2]], hi = r > g ? r : g, lo = r < g ? r : g;
+            hi = b > hi ? b : hi, lo = b < lo ? b : lo;
+            unsigned s = hi ? (unsigned)(hi - lo) * 255 / (unsigned)hi : 0;
+            if (p[o[3]] < 128 || hi <= GROUND_DARK || s <= GROUND_GREY) continue;
+            unsigned k = hue(r, g, b, hi, hi - lo) * GROUND_BINS / 1536;
+            vote[k] += s;
+            sum[k][0] += (unsigned)r * s, sum[k][1] += (unsigned)g * s,
+                sum[k][2] += (unsigned)b * s;
+        }
+    unsigned best = 0, top = 0;
+    for (unsigned k = 0; k < GROUND_BINS; ++k) {
+        unsigned score =
+            2 * vote[k] + vote[(k + GROUND_BINS - 1) % GROUND_BINS] + vote[(k + 1) % GROUND_BINS];
+        if (score > top) top = score, best = k;
+    }
+    nc.read = top >= 2 * GROUND_VOTES;
+    if (!nc.read) return;
+    unsigned n = 0, c[3] = { 0 }, hi = 1, lo = 255;
+    for (unsigned d = 0; d < 3; ++d) {
+        unsigned k = (best + GROUND_BINS - 1 + d) % GROUND_BINS;
+        n += vote[k];
+        for (int i = 0; i < 3; ++i) c[i] += sum[k][i];
+    }
+    for (int i = 0; i < 3; ++i) {
+        c[i] /= n;
+        hi = c[i] > hi ? c[i] : hi;
+    }
+    for (int i = 0; i < 3; ++i) {
+        c[i] = c[i] * GROUND_V / hi;
+        lo = c[i] < lo ? c[i] : lo;
+    }
+    /* the saturation held: the low channels raised toward the high one */
+    unsigned floor = GROUND_V - GROUND_SAT * GROUND_V / 255;
+    if (lo < floor)
+        for (int i = 0; i < 3; ++i)
+            c[i] = floor + (c[i] - lo) * (GROUND_V - floor) / (GROUND_V - lo);
+    nc.colour = c[0] << 16 | c[1] << 8 | c[2];
+}
+
+/* np_art_load: the cover img_cover was just given, read for the ground; one that can't be read
+ * leaves the theme's. Left in the image manager's cache, for img_cover's paint. */
+void np_centred_cover(void) {
+    static const unsigned char at[4][4] = BITMAP_RGBA_AT;
+    const char *name =
+        np_centred() && st.np_cover ? widget_get_prop_str(st.np_cover, "image", "") : "";
+    nc.read = 0;
+    if (!name || !*name) return;
+    unsigned bitmap[64]; /* bitmap_t: width @0, height @4, format @14 */
+    memset(bitmap, 0, sizeof bitmap);
+    if (!widget_load_image(st.np_cover, name, bitmap)) {
+        unsigned w = bitmap[0], h = bitmap[1], format = ((unsigned short *)bitmap)[7] - 1u;
+        const unsigned char *data = format < 4 && w && h && w <= 4096 && h <= 4096
+                                        ? bitmap_lock_buffer_for_read(bitmap)
+                                        : 0;
+        if (data) {
+            ground_of(data, at[format], w, h, bitmap_get_line_length(bitmap));
+            bitmap_unlock_buffer(bitmap);
+        }
+    }
+    widget_invalidate_force(nc.win, (void *)0);
+}
+
+/* ringnav_paint_bg, after stock's: the ground under the page, and under full-screen lyrics'
+ * column, which np_full makes black */
+void np_centred_paint(widget_t *w, canvas_t *canvas) {
+    unsigned g = w && P(canvas, CANVAS_LCD) ? np_ground() : 0;
+    if (!g || (w != nc.win && !(st.np_full && st.np_slide && w == P(st.np_slide, W_PARENT))))
+        return;
+    unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
+    bar_rect(canvas, g, 0, 0, I(w, W_W), I(w, W_H));
+    stock_canvas_set_fill_color(canvas, fill);
+}
+
+/* The icons fade a step at a time, the hold's one-shot handing over to the steps' timer, and hide
+ */
+static int icons_fade(const void *unused) {
+    unsigned n = ++nc.step;
+    if (n == 1) nc.timer = timer_add(icons_fade, (void *)0, NP_ICONS_STEP_MS);
+    if (nc.icons) widget_set_opacity(nc.icons, 255u * (NP_ICONS_STEPS - n) / NP_ICONS_STEPS);
+    if (n < NP_ICONS_STEPS) return n == 1 ? 0 : 8; /* RET_REPEAT */
+    nc.timer = 0;
+    if (nc.icons) widget_set_visible(nc.icons, 0, 0);
+    return 0;
+}
+static void icons_show(void) {
+    if (!nc.icons) return;
+    stop_timer(&nc.timer);
+    nc.step = 0;
+    widget_set_opacity(nc.icons, 255);
+    widget_set_visible(nc.icons, 1, 0);
+    nc.timer = timer_add(icons_fade, (void *)0, NP_ICONS_MS);
+}
+static void icons_hide(void) {
+    if (!nc.icons) return;
+    stop_timer(&nc.timer);
+    widget_set_visible(nc.icons, 0, 0);
+}
+
+/* w's box in the window, which is the screen's: Centred's is full screen */
+static int inside(widget_t *w, int x, int y) {
+    int x0 = 0, y0 = 0;
+    for (widget_t *p = w; p && p != nc.win; p = P(p, W_PARENT)) x0 += I(p, W_X), y0 += I(p, W_Y);
+    return w && x >= x0 && y >= y0 && x < x0 + I(w, W_W) && y < y0 + I(w, W_H);
+}
+
+/* The art page again shows the icons, another hides them */
+static int slid(void *win, event_t *event) {
+    if (win != nc.win || !st.np_slide) return 0;
+    if (widget_get_prop_int(st.np_slide, "value", 0))
+        icons_hide();
+    else
+        icons_show();
+    return 0;
+}
+
+/* A tap on the art page, not on the art (the full-screen art's) or the bar (a seek's), shows the
+ * icons again. Returns 0: a STOP would keep a child's grab (np_lyric_touch). */
+static int touched(void *win, event_t *event) {
+    int type = I(event, EVENT_TYPE), x = I(event, EVENT_X), y = I(event, EVENT_Y);
+    if (win != nc.win) return 0;
+    if (type == EVT_POINTER_DOWN) {
+        nc.x0 = x, nc.y0 = y;
+        return 0;
+    }
+    int tap = type == EVT_POINTER_UP_BEFORE && (unsigned)(x - nc.x0 + TAP_PX) <= 2 * TAP_PX &&
+              (unsigned)(y - nc.y0 + TAP_PX) <= 2 * TAP_PX;
+    nc.x0 = 1 << 20; /* used or aborted: a later lift is no tap */
+    if (tap && st.np_slide && !widget_get_prop_int(st.np_slide, "value", 0) &&
+        !inside(st.np_cover, x, y) && !inside(st.np_slider, x, y))
+        icons_show();
+    return 0;
+}
+
+static int gone(void *win, event_t *event) {
+    if (win != nc.win) return 0;
+    stop_timer(&nc.timer);
+    nc.win = nc.icons = (void *)0;
+    nc.read = 0;
+    return 0;
+}
+
+/* ringnav_playing, once stock's init has built the page and st.np_* are bound: Centred's page
+ * takes its icons, page changes and touch, and shows the icons */
+void np_centred_open(widget_t *win) {
+    stop_timer(&nc.timer);
+    nc.win = nc.icons = (void *)0;
+    nc.read = 0;
+    if (!win || np_layout() != NP_CENTRED) return;
+    nc.win = win;
+    nc.icons = widget_lookup(win, "view_buttons", 1);
+    nc.x0 = 1 << 20;
+    static const unsigned touch[] = { EVT_POINTER_DOWN, EVT_POINTER_UP_BEFORE, EVT_POINTER_ABORT };
+    for (unsigned i = 0; i < sizeof touch / sizeof *touch; ++i)
+        widget_on(win, touch[i], touched, win);
+    if (st.np_slide) widget_on(st.np_slide, EVT_VALUE_CHANGED, slid, win);
+    widget_on(win, EVT_DESTROY, gone, win);
+    icons_show();
+}

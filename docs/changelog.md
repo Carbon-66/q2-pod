@@ -1,6 +1,7 @@
 # Changelog
 
 - **2.0.0**:
+  - Now Playing: **Centred Now Playing**, under **Display → Appearance**, fills the screen. The art is larger, on a colour from its cover, and the status bar is gone. A thin bar has the time played and the time left beside it. The heart, play mode, Return and ⋯ show for 2 seconds as the page opens, then fade. Touch the screen away from the art to show them again.
   - Home: the **Shortcut** row, under **Display → Appearance**, can open the **Sleep Timer**, so you set it from Home, not from **System settings → Power** (#707).
   - Now Playing: hold Play/Pause and pick **Save Queue as Playlist**, below **View Queue**, to save the whole queue in its list order. Find it as **Queue 1**, **Queue 2**, and so on in **Library → Playlists**. Saves up to 500 songs on the card.
   - Q2 Pod now runs on Shanling's V1.39 firmware. Files with 64-bit samples, such as a 64-bit WAV, play. **System settings** ends with Shanling's new **Certification** page, after **About**.

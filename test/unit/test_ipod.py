@@ -534,17 +534,24 @@ def test_playing_page_three_lyric_lines_just_fit(monkeypatch):
 def stock_page():
     slider = dict(SLIDER)
     root = w('playing_page',
-             w('slide_view_view', w('slide_view', w('view_lrc', self_layout='default(x=0,y=0,w=100%,h=178)'),
+             w('slide_view_view', w('slide_view', w('view_album'), w('view_lrc', self_layout='default(x=0,y=0,w=100%,h=178)'),
                                     w('label_lyricmsg', at=[0, 73, 225, 28]), w('scroll_lrc', self_layout='default(x=0,y=0,w=-10,h=-20)'),
-                                    at=[0, 0, 225, 198])),
-             w('scrlabel_title'), w('scrlabel_artist'),
-             w('img_cover', at=[18, 0, 188, 188]), w('img_playstate', at=[52, 34, 120, 120]),
-             w('view_buttons', w('img_return', self_layout='default(x=5,y=-5,w=90,h=60)'), w('img_spectrum'), w('img_fav', draw_type='center'),
-               w('img_more', self_layout='default(x=285,y=-5,w=90,h=60)'), w('img_vu'), w('img_playmode', at=[285, 135, 90, 60], draw_type='center', other='kept')),
-             w('label_playtime'), w('label_playlen'), w('img_repeata'), w('img_repeatb'), w('image_wait'),
+                                    w('view_info', w('label_album', at=[0, 0, 225, 16]), w('label_genre', at=[2, 16, 225, 16])),
+                                    at=[0, 0, 225, 198]),
+               w('slide_indicator1', self_layout='default(x=0,y=270,w=100%,h=10)',
+                 **{'style:normal:selected_fg_color': '#FF1448', 'style:normal:fg_color': '#66666664'})),
+             w('scrlabel_title'), w('scrlabel_artist', **{'style:normal:text_color': '#FFFFFF'}),
+             w('img_cover', at=[18, 0, 188, 188], **{'style:normal:bg_color': '#000000'}), w('img_playstate', at=[52, 34, 120, 120]),
+             w('view_buttons', w('img_return', **{'style:normal:y_offset': '-5'}), w('img_spectrum'), w('img_fav', draw_type='center'),
+               w('img_more'), w('img_vu'), w('img_playmode', at=[285, 135, 90, 60], draw_type='center', other='kept')),
+             w('label_playtime', **{'style:normal:text_color': '#FFFFFF'}), w('label_playlen', **{'style:normal:text_color': '#FFFFFF'}),
+             w('img_repeata'), w('img_repeatb'), w('image_wait'),
              w('slider_play', kind='slider', **slider))
-    for name, (stock, _) in ipod.PLAYING_STOCK_BOXES.items():  # as stock V1.39 lays them out
+    for name, stock in ipod.PLAYING_STOCK_BOXES.items():  # as stock V1.39 lays them out
         named(root)[name][1] = list(stock)
+    for name in ('img_return', 'img_more'):
+        node = named(root)[name]
+        node[2]['self_layout'] = 'default(x={},y={},w={},h={})'.format(*node[1])
     return root
 
 
@@ -558,21 +565,42 @@ def audited(monkeypatch):
 
 
 def test_playing_stock(audited):
-    n = named(ipod.decode(ipod.playing_stock(audited(stock_page()))))
+    """Full screen: the art centred over the title, artist and dots, the thin bar with the times beside it at the foot, and
+    the icons beside the art's corners."""
+    root = ipod.decode(ipod.playing_stock(audited(stock_page())))
+    n = named(root)
+    art, top, x = ipod.NP_CENT_ART, ipod.NP_CENT_ART_Y, ipod.NP_CENT_BAR_X
+    assert root[2]['fullscreen'] == 'true'
+    assert x == (375 - art) // 2 == 75 + (225 - art) // 2  # the art's left edge, in the window and the column
+    assert n['img_cover'][1] == [(225 - art) // 2, top, art, art] and n['img_cover'][2]['style:normal:bg_color'] == '#00000000'
+    assert n['img_playstate'][1] == [(225 - art) // 2 + (art - 120) // 2, top + (art - 120) // 2, 120, 120]
+    assert n['image_wait'][1] == [x + (art - 54) // 2, top + (art - 54) // 2, 54, 54]
+    assert n['slide_view'][1] == [0, 0, 225, top + art + 4] and n['slide_view_view'][1] == [75, 0, 225, ipod.NP_CENT_DOTS_Y + 10]
     assert n['scroll_lrc'][2]['self_layout'] == 'default(x=0,y=0,w=100%,h=100%)'
-    assert n['view_lrc'][2]['self_layout'] == 'default(x=0,y=0,w=100%,h=-20)'
-    assert n['label_lyricmsg'][2]['self_layout'] == 'default(x=0,y=73,w=100%,h=28)'
-    assert n['img_cover'][1] == [22, 8, 180, 180] and n['img_playstate'][1] == [52, 38, 120, 120]
-    assert n['img_playmode'][1] == [375 - 2 - 86, 129, 86, 73]
-    assert n['img_playmode'][2] == {'name': 'img_playmode', 'draw_type': 'center', 'other': 'kept'}
-    assert n['img_fav'][1] == [2, 132, 86, 73]
+    assert n['view_lrc'][2]['self_layout'] == f'default(x=0,y={top},w=100%,h=-20)'
+    assert n['label_album'][1][1] == top and n['label_genre'][1][1] == 16 + top
+    dots = n['slide_indicator1']
+    assert dots[1] == [0, ipod.NP_CENT_DOTS_Y, 225, 10] and dots[2]['size'] == '6' and dots[2]['spacing'] == '12'
+    assert (dots[2]['style:normal:selected_fg_color'], dots[2]['style:normal:fg_color']) == ('#FFFFFF', ipod.NP_CENT_DOT_OFF)
     assert [c[2]['name'] for c in n['view_buttons'][3]] == ['img_return', 'img_fav', 'img_more', 'img_playmode']  # no spectrum, no VU
     assert all('self_layout' not in n[name][2] for name in ('img_return', 'img_more'))
-    assert {name: n[name][1] for name in ipod.PLAYING_STOCK_BOXES if name not in ('img_fav', 'slider_play')} == {
-        'img_return': [3, 0, 85, 60], 'img_more': [295, 0, 70, 60], 'label_playtime': [52, 266, 48, 14], 'label_playlen': [288, 266, 48, 14],
-        'slide_view_view': [80, 0, 225, 290], 'img_repeata': [50, 250, 3, 10], 'img_repeatb': [50, 250, 3, 10], 'image_wait': [165, 70, 54, 54]}
-    assert n['slider_play'][1] == [50, 208 + 41 + 6 - ipod.NP_TOUCH // 2, 290, ipod.NP_TOUCH]
-    assert n['slider_play'][2]['bar_size'] == str(ipod.NP_BAR[3])
+    foot = top + art - ipod.NP_CENT_FOOT
+    assert {name: n[name][1] for name in ('img_return', 'img_more', 'img_fav', 'img_playmode')} == {
+        'img_return': [0, ipod.NP_CENT_ICON_Y + 5 - 30, x, 60], 'img_more': [375 - x, ipod.NP_CENT_ICON_Y - 30, x, 60],
+        'img_fav': [0, foot - 27, x, 60], 'img_playmode': [375 - x, foot - 30, x, 60]}  # the heart 3 px low, by eye
+    assert n['img_playmode'][2] == {'name': 'img_playmode', 'draw_type': 'center', 'other': 'kept'}
+    assert n['scrlabel_title'][1][1] > top + art and n['scrlabel_artist'][2]['style:normal:text_color'] == ipod.NP_CENT_ARTIST
+    bar = n['slider_play']
+    assert bar[1] == [x, ipod.NP_CENT_BAR_Y - ipod.NP_TOUCH // 2, 375 - 2 * x, ipod.NP_TOUCH]
+    assert bar[2]['bar_size'] == str(ipod.inc('NP_BAR_MINIMAL')) and bar[2]['style:normal:bg_color'] == ipod.NP_CENT_TRACK
+    w1, gap = ipod.NP_CENT_TIME_WS[0], ipod.NP_IPOD_TIME_GAP
+    assert n['label_playtime'][1] == [x - gap - w1, ipod.NP_CENT_BAR_Y - 8, w1, 16]
+    assert n['label_ipod_remain'][1] == [375 - x + gap, ipod.NP_CENT_BAR_Y - 8, w1, 16]
+    assert n['label_playtime'][2]['style:normal:text_align_h'] == 'right' and n['label_ipod_remain'][2]['style:normal:text_align_h'] == 'left'
+    assert n['label_ipod_remain'][2]['style:normal:text_color'] == ipod.NP_CENT_TIMES and n['label_playlen'][2]['visible'] == 'false'
+    kids = [c[2]['name'] for c in root[3]]
+    assert kids.index('label_ipod_remain') == kids.index('label_playlen') + 1
+    assert n['img_repeata'][1] == n['img_repeatb'][1] == [x, ipod.NP_CENT_BAR_Y - 5, 3, 10]
 
 
 def test_playing_stock_is_audited(audited):
@@ -588,7 +616,9 @@ def test_playing_stock_is_audited(audited):
     ('slide_view_view', 'width', 224, 'Unexpected stock slide_view_view'),
     ('view_buttons', 'children', 1, 'Unexpected Now Playing buttons'),
     ('view_buttons', 'children', 4, 'Unexpected Now Playing buttons'),
-    *((name, 'geometry', [box[0] + 1, *box[1:]], f'Unexpected stock {name}') for name, (box, _) in ipod.PLAYING_STOCK_BOXES.items()),
+    *((name, 'geometry', [box[0] + 1, *box[1:]], f'Unexpected stock {name}') for name, box in ipod.PLAYING_STOCK_BOXES.items()),
+    ('slide_indicator1', 'self_layout', 'default(x=0,y=271,w=100%,h=10)', 'Unexpected stock page dots'),
+    ('img_return', 'style:normal:y_offset', '0', 'Unexpected stock Return'),
     ('slide_view', 'geometry', [0, 0, 225, 199], 'Unexpected stock lyrics page'),
     ('view_lrc', 'self_layout', 'x', 'Unexpected stock lyrics page'),
     ('label_lyricmsg', 'geometry', [0, 74, 225, 28], 'Unexpected stock lyrics page'),

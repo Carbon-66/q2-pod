@@ -198,6 +198,20 @@
 #define NP_IPOD_FAV_Y 165
 #define NP_IPOD_BAR_X 66
 #define NP_IPOD_BAR_Y 245
+/* Centred Now Playing (tools/ipod.py playing_stock), full screen over the status bar: the art
+ * NP_CENT_ART square, centred, NP_CENT_ART_Y down; under the title, artist and page dots the
+ * progress bar NP_BAR_MINIMAL high from NP_CENT_BAR_X, the art's left edge, to the mirrored one;
+ * its track NP_CENT_TRACK (a color_t, white at a fifth, which Light Mode inks); the times
+ * NP_TIMES_PX beside it, NP_IPOD_TIME_GAP away, in boxes fitted to the track as Classic's are
+ * (np_bar.c ipod_times): NP_CENT_TIME_W1 holds "-9:59", the build's layout, NP_CENT_TIME_W2
+ * "-59:59" and NP_CENT_TIME_W "-9:59:59", in stock's default face (tools/build.py measures them). */
+#define NP_CENT_ART 209
+#define NP_CENT_ART_Y 12
+#define NP_CENT_BAR_X 83
+#define NP_CENT_TIME_W1 28
+#define NP_CENT_TIME_W2 34
+#define NP_CENT_TIME_W 44
+#define NP_CENT_TRACK 0x33ffffff
 /* A radius-r corner's arc at row y (0 the outermost): how far in it starts, in 1/16 pixels. */
 static inline int arc_out(int r, int y) {
     int d = 2 * (r - y) - 1, v = (4 * r * r - d * d) * 64, s = 0;

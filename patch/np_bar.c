@@ -4,14 +4,19 @@
 
 static int bar_bold __attribute__((section(".scratch"))); /* the bar's title set bold (bar_title) */
 
-/* Classic's bar's left end for a track sec long: the times' boxes hold "-9:59" under 10:00,
- * "-59:59" under an hour, else "-9:59:59" (NP_IPOD_TIME_W*, tools/ipod.py measures them), their
- * outer edges and the gap kept; the bar takes the rest, mirrored. */
+/* The times' boxes beside the bar, Classic's [0] and Centred's [1] (NP_IPOD_TIME_W*,
+ * NP_CENT_TIME_W*, tools/ipod.py and tools/build.py measure them), and the bar's left end with the
+ * build's */
+static const int time_w[2][3] = { { NP_IPOD_TIME_W1, NP_IPOD_TIME_W2, NP_IPOD_TIME_W },
+                                  { NP_CENT_TIME_W1, NP_CENT_TIME_W2, NP_CENT_TIME_W } },
+                 bar_x0[2] = { NP_IPOD_BAR_X, NP_CENT_BAR_X };
+
+/* Classic's or Centred's bar's left end for a track sec long: the times' boxes hold "-9:59" under
+ * 10:00, "-59:59" under an hour, else "-9:59:59", their outer edges and the gap kept; the bar
+ * takes the rest, mirrored. */
 static int ipod_bar_x(int sec) {
-    return NP_IPOD_BAR_X - NP_IPOD_TIME_W1 +
-           (sec < 600    ? NP_IPOD_TIME_W1
-            : sec < 3600 ? NP_IPOD_TIME_W2
-                         : NP_IPOD_TIME_W);
+    const int c = np_centred(), *w = time_w[c];
+    return bar_x0[c] - w[0] + w[sec < 600 ? 0 : sec < 3600 ? 1 : 2];
 }
 
 /* Classic's elapsed and remaining times and bar (with none, the radio's own) fitted to a track sec
@@ -21,8 +26,8 @@ static int ipod_bar_x(int sec) {
  * paint, which loses its invalidates (#116). 1 when any moved. */
 int ipod_times(widget_t *elapsed, widget_t *remain, widget_t *bar, int sec) {
     if (sec <= 0) return 0;
-    int x = ipod_bar_x(sec), tw = x - (NP_IPOD_BAR_X - NP_IPOD_TIME_W1), bw = 375 - 2 * x,
-        moved = 0;
+    const int c = np_centred();
+    int x = ipod_bar_x(sec), tw = x - (bar_x0[c] - time_w[c][0]), bw = 375 - 2 * x, moved = 0;
     widget_t *w[] = { elapsed, remain, bar ? bar : st.stream_bar };
     const int to[3][2] = { { x - NP_IPOD_TIME_GAP - tw, tw },
                            { x + bw + NP_IPOD_TIME_GAP, tw },
@@ -46,16 +51,17 @@ int remain_due(const void *info) {
     return 0;
 }
 
-/* 1 when Now Playing's times sit on its bar's rows, beside it (Classic's iPod page; its Centred
- * page and the other themes' put them under the bar): outside the slider's repaint. */
+/* 1 when Now Playing's times sit on its bar's rows, beside it (Classic's iPod page and every
+ * theme's Centred page; the other themes' iPod page puts them under the bar): outside the slider's
+ * repaint. */
 int np_beside(void) {
     if (!st.np_remain || !st.np_slider || !st.np_elapsed) return 0;
     int bh = widget_get_prop_int(st.np_slider, "bar_size", 8);
     return I(st.np_elapsed, W_Y) < I(st.np_slider, W_Y) + (I(st.np_slider, W_H) + bh) / 2;
 }
 
-/* Classic's times and bar fitted to the playing track's length (the slider's max), off the paint
- * whose np_sync found them stale. */
+/* Classic's and Centred's times and bar fitted to the playing track's length (the slider's max),
+ * off the paint whose np_sync found them stale. */
 int np_fit_due(const void *info) {
     st.np_fit_timer = 0;
     if (np_beside())
@@ -70,7 +76,9 @@ int np_fit_due(const void *info) {
  * seek, a pause or a rate change keeps it. */
 int np_sync(widget_t *top) {
     if (!top || top != st.np_win) return 0;
-    st.np_bold = theme_font(st.np_title, ROLE_NP, st.np_bold); /* the title, as it changes */
+    /* the title, as it changes: Centred's bold */
+    st.np_bold = np_centred() ? font_as(st.np_title, FONT_BOLD, 0, ROLE_NP, st.np_bold)
+                              : theme_font(st.np_title, ROLE_NP, st.np_bold);
     unsigned at, n;
     void *r = queue_now(&at, &n);
     const char *album = now_tag(r, REC_ALBUM);
@@ -233,9 +241,12 @@ void slider_fill(widget_t *slider, unsigned color) {
 void np_fill(int scrub) {
     if (!st.np_slider) return;
     slider_fill(st.np_slider, scrub ? 0xffffffff : RGBA(accent_tone(TONE_LIGHT)));
-    /* Minimal's fill is near white already: its scrub thickens the line to Classic's. */
+    /* Minimal's fill is near white already: its scrub thickens the line to Classic's, as
+     * Centred's does. */
     const theme_t *T = theme();
-    if (T->np_scrub != T->np_bar)
+    if (np_centred())
+        widget_set_prop_int(st.np_slider, "bar_size", scrub ? NP_BAR_CLASSIC : NP_BAR_MINIMAL);
+    else if (T->np_scrub != T->np_bar)
         widget_set_prop_int(st.np_slider, "bar_size", scrub ? T->np_scrub : T->np_bar);
     widget_invalidate_force(st.np_slider, (void *)0);
 }
@@ -311,7 +322,8 @@ void paint_rows_bar(canvas_t *canvas, int x, int y, int w, int h, int fill_w) {
     stock_canvas_set_fill_color(canvas, fill);
 }
 /* The Theme's progress bar over the asset's (Minimal's square 4px line): its np_bar, Modern's
- * NP_BAR_CLASSIC capsule or Classic's NP_BAR_IPOD (paint_scrubber draws it), and stock's play-state
+ * NP_BAR_CLASSIC capsule or Classic's NP_BAR_IPOD (paint_scrubber draws it), Centred's
+ * NP_BAR_MINIMAL line in every theme, and stock's play-state
  * glyph, which Minimal and Classic hide (playing.state.opacity), as does a card theme's rule hiding
  * the art. */
 void np_theme(void) {
@@ -320,7 +332,7 @@ void np_theme(void) {
                                           "style:focused:round_radius" };
     widget_t *glyph = st.np_win ? widget_lookup(st.np_win, "img_playstate", 1) : (void *)0;
     const theme_t *T = theme();
-    int h = T->np_bar;
+    int h = np_centred() ? NP_BAR_MINIMAL : T->np_bar;
     for (unsigned i = 0; st.np_slider && i < sizeof radius / sizeof *radius; ++i)
         widget_set_prop_int(st.np_slider, radius[i], h / 2);
     if (st.np_slider) widget_set_prop_int(st.np_slider, "bar_size", h);

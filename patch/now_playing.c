@@ -258,6 +258,7 @@ static void np_art_load(unsigned key, const char *file) {
     image_base_set_image(st.np_cover, file);
     coverflow_slant_close(); /* the same file, another cover: Classic's art drawn again */
     widget_invalidate_force(st.np_cover, (void *)0);
+    np_centred_cover();
 }
 /* Stock's update, run through here. Stock asks for a new song's cover and waits up to 250 ms for it
  * (player_get_id3info, 0x522e64); a slower one (a big or PNG picture) met the update with no cover
@@ -290,7 +291,10 @@ void np_art_poll(void) {
     unsigned key = np_art(&file);
     if (ng.np_hold && (key || (unsigned)time_now_ms() - ng.np_hold > NP_HOLD_MS)) {
         ng.np_hold = 0;
-        if (!key) image_base_set_image(st.np_cover, "play_defaultcover");
+        if (!key) {
+            image_base_set_image(st.np_cover, "play_defaultcover");
+            np_centred_cover();
+        }
     }
     if (key != ng.np_art) np_art_load(key, file);
 }
@@ -431,6 +435,7 @@ int ringnav_playing(widget_t *win, void *ctx) {
     st.np_bold = -1;
     st.np_slide = widget_lookup(win, "slide_view", 1);
     st.np_lrc = widget_lookup(win, "scroll_lrc", 1);
+    np_centred_open(win);
     st.lyric_song = st.lyric_rows_song = np_track(); /* no song change at the start */
     lyric_init();                                    /* the rows stock's init built */
     widget_t *lyric = widget_lookup(win, "view_lyric", 1);

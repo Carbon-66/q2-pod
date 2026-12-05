@@ -508,6 +508,13 @@ void confirm_labels_flat(widget_t *w, canvas_t *canvas, int form);
 void np_marks_page(widget_t *win);
 void np_marks(widget_t *w, canvas_t *canvas);
 
+/* np_centred.c */
+unsigned np_ground(void);
+void ground_fill(canvas_t *canvas, unsigned g, unsigned a);
+void np_centred_cover(void);
+void np_centred_paint(widget_t *w, canvas_t *canvas);
+void np_centred_open(widget_t *win);
+
 int to_page(void *ctx, event_t *event); /* settings.c: a row that opens the page ctx names */
 int hold_taken(const void *key); /* navigation.c: a Play/Pause hold taken: latch and swallow */
 /* queue_menu.c */

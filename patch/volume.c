@@ -169,9 +169,11 @@ void vol_paint(widget_t *top, canvas_t *canvas) {
     int w = vol_part(bar.w, level, max);
     if (beside) { /* paper over the times alone; ponytail: the elapsed time's box also takes the
                    * reflection's faint last rows (internals.md) */
-        canvas_set_fill_color(canvas, RGBA(0));
+        ground_fill(canvas, np_ground(), 255);
         canvas_fill_rect(canvas, lo.x, lo.y, lo.w, lo.h);
         canvas_fill_rect(canvas, hi.x, hi.y, hi.w, hi.h);
+        if (np_centred()) /* and Centred's bar, whose track shows what is under it */
+            canvas_fill_rect(canvas, bar.x, bar.y, bar.w, bar.h);
     } else if (np) {
         canvas_set_fill_color(canvas, RGBA(0));
         canvas_fill_rect(canvas, area.x, area.y, area.w, area.h);
@@ -182,7 +184,9 @@ void vol_paint(widget_t *top, canvas_t *canvas) {
     /* Pills, like the progress capsule: a non-zero fill is at least round, never a sliver. Over
      * Classic's Now Playing, its own bar. */
     if (!np || !ipod_bar(canvas, bar.x, bar.y, bar.w, w, 0)) {
-        fill_box(canvas, &bar, RGBA(np ? TRACK_COLOR : VOL_PANEL_TRACK), bar.h / 2);
+        fill_box(canvas, &bar,
+                 np && np_centred() ? NP_CENT_TRACK : RGBA(np ? TRACK_COLOR : VOL_PANEL_TRACK),
+                 bar.h / 2);
         rect_t on = { bar.x, bar.y, w < bar.h ? bar.h : w, bar.h };
         /* Over Now Playing it is the progress bar's own: the accent's fill */
         if (w) fill_box(canvas, &on, RGBA(np ? accent_tone(TONE_LIGHT) : 0xffffff), bar.h / 2);

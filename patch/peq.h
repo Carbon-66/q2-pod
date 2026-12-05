@@ -790,6 +790,7 @@ const char *output_device(char *vol); /* radio.c */
 void dac_take(void);                  /* radio.c */
 /* navigation.c: the theme's font for role on w, or stock's */
 int theme_font(widget_t *w, int role, int was);
+int font_as(widget_t *w, int face, int px, int role, int was);
 void face_states(widget_t *w, const char *face,
                  int px);           /* navigation.c: the face in every label state */
 #define FONT_ROW (-2)               /* was: cache the answer in w's own "_font" prop */
@@ -840,6 +841,7 @@ static inline unsigned script_upper(unsigned c) {
 void bar_title_sync(widget_t *win); /* status_bar.c: Classic's bar title names win */
 void bar_title_name(widget_t *win); /* status_bar.c: names win by its name, on top or not */
 void np_mark_add(widget_t *const *image, unsigned n); /* np_marks.c: the flat look takes them */
+int np_centred(void); /* np_centred.c: the open Now Playing is Centred's */
 /* now_playing.c: Classic's Spotify and Internet Radio Now Playing, laid out as the local page, 0
  * under the other themes; Classic's bar on a canvas (its scrub cue with mark), 0 where none. */
 int stream_ipod(widget_t *art, widget_t *const text[4], widget_t *elapsed, widget_t *remain,

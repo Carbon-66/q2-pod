@@ -607,8 +607,10 @@ def validate_assets(directory):
     assert not any(CJK.search(n[2].get('text', '')) for n in walk(stock_page))
     # its lyrics page follows the page's size, for full-screen lyrics (np_lyrics.c np_full)
     named = {n[2].get('name'): n[2] for n in walk(stock_page)}
-    assert named['view_lrc']['self_layout'] == 'default(x=0,y=0,w=100%,h=-20)'
-    assert named['label_lyricmsg']['self_layout'] == 'default(x=0,y=73,w=100%,h=28)'
+    from ipod import NP_CENT_ART_Y, NP_CENT_SLIDE_H
+    assert named['view_lrc']['self_layout'] == f'default(x=0,y={NP_CENT_ART_Y},w=100%,h=-20)'
+    assert named['label_lyricmsg']['self_layout'] == f'default(x=0,y={(NP_CENT_SLIDE_H - 28) // 2},w=100%,h=28)'
+    assert named['playing_page']['fullscreen'] == 'true'  # no status bar over it
     # Curly quotes draw the straight glyphs, ♡ takes ♥'s box and advance, and the letters stock lacks are
     # added (font_letters); other tables keep their stock bytes (head: its checksum), but for the added
     # glyphs' counts in hhea and maxp, and post, which keeps no names.
