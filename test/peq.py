@@ -3546,6 +3546,12 @@ int main(void) {
     subprocess.run(['cc', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', str(source), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True, timeout=5)
     import re
+    # tag()'s flac test: the end of the copy's name, not a title that holds ".flac.tmp".
+    flac = re.search(r'int flac = (.*?);', (ROOT/'patch/tidal.c').read_text()).group(1)
+    (tmp/'tidal_flac.c').write_text('#include <assert.h>\n#include <string.h>\nstatic int f(const char *tmp) { unsigned n = strlen(tmp); return ' + flac + '; }\n'
+        'int main(void) { assert(f("a.flac.tmp") && !f("a.flac.tmp.m4a.tmp") && !f(".tmp") && !f("") && !f("1-0 x.flac.tmp.tag.tmp")); return 0; }\n')
+    subprocess.run(['cc', '-Wall', '-Werror', str(tmp/'tidal_flac.c'), '-o', str(tmp/'tidal_flac')], check=True)
+    subprocess.run([str(tmp/'tidal_flac')], check=True, timeout=5)
     # The download worker on a real pthread, curl scripted: perform runs the progress callback while
     # gate is open, then hands over a body (unless cancelled) and the worker renames or unlinks.
     body = re.sub(r'^(#include|#ifndef PEQ_HOST|#endif|__asm__).*$', '', (ROOT/'patch/tidal.c').read_text(), flags=re.M)

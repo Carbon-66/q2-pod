@@ -904,16 +904,6 @@ def test_a_finished_copy_with_tmp_in_its_name_counts_and_goes(fw):
     assert trim(fw, card) == [plain, remux, partial]  # 700 MB of finished copies: the oldest, the named one, goes
 
 
-def test_a_url_ending_tmp_plays_and_is_not_cached(fw):
-    """Its finished copy would be named as a download still being written, which the cap never counts."""
-    url = 'https://cdn.example/a/0.tmp?token=1'
-    card = Card(fw)
-    Cdn(fw, {url: b'a'})
-    t = Tidal(fw, card)
-    t.play(url, '1')
-    assert t.played == [url] and t.threads == [] and t.td.job == 0 and card.listing() == []
-
-
 def test_a_file_stat_cant_read_is_left_out(fw):
     card = Card(fw, {CACHE_SIZE: b'512', cached('a'): b'', cached('b'): b''})
     card.sizes.update({cached('a'): 400 * MB, cached('b'): 400 * MB})

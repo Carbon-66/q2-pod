@@ -96,9 +96,9 @@ static void run_song(const char *path) {
     if (!__xstat(3, path, st) && (!td.since || st[16] < td.since)) td.since = st[16];
 }
 
-/* A download still being written, by its name: "<copy>.tmp", or the remux's "<copy>.tmp.tag.tmp".
- * Only at the end: a finished copy is named for Tidal's title and artist, which may hold ".tmp",
- * and counted as unfinished it never went and was never part of the cache's size. */
+/* A download still being written, by the end of its name: "<copy>.tmp", or the remux's
+ * "<copy>.tmp.tag.tmp". A finished copy is named for Tidal's title and artist, which may hold
+ * ".tmp". */
 static int unfinished(const char *name) {
     unsigned n = strlen(name);
     return n >= 4 && !strcmp(name + n - 4, ".tmp");
@@ -171,7 +171,8 @@ static int synced(const char *path) {
  * rewrites the whole file once more on the card. */
 static void tag(const char *tmp, char (*tags)[TIDAL_TAG], int pic) {
     char out[sizeof td.path + 12];
-    int flac = strstr(tmp, ".flac.tmp") != 0;
+    unsigned n = strlen(tmp);
+    int flac = n >= 9 && !strcmp(tmp + n - 9, ".flac.tmp");
     tk_snprintf(out, sizeof out, "%s.tag.tmp", tmp);
     int pid = fork();
     if (!pid) {
@@ -369,9 +370,7 @@ int tidal_play(const char *url, const char *id, const char *reply) {
         if (!id || strcmp(id, td.id)) ++td.gen;
     }
     int level = I(tidalStreamingLevelNow, 0);
-    /* a URL ending .tmp is not cached: its finished copy would be named as one still downloading */
-    if (!id || !*id || strstr(id, "/") || strlen(id) > 40 || !tidal_ext(url, ext, sizeof ext) ||
-        unfinished(ext)) {
+    if (!id || !*id || strstr(id, "/") || strlen(id) > 40 || !tidal_ext(url, ext, sizeof ext)) {
         if (all) td.tried = 1;
         return started(url, all);
     }
