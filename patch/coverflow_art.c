@@ -178,9 +178,12 @@ static unsigned be16(const unsigned char *p) { return p[0] << 8 | p[1]; }
  * PICTURE_PNG, a JPEG's frame marker (0xc2: progressive) or PICTURE_JPEG. A PNG's size past 16 bits
  * reads as 65536. Magic bytes as toolsGetPictureInfo tells them; the JPEG's frame header is looked
  * for in its first 64 segments, a fill byte (0xff before a marker) counting as one. The walk ends,
- * the size unknown, at a marker that carries no length (below 0xc0, RSTn, SOI, EOI): libjpeg steps
- * over a TEM, an RSTn or a stuffed 0xff00 as two bytes, so a length read after one would take this
- * walk to a small frame header put where no decoder looks. Shared with addon.c. */
+ * the size unknown, at a marker the walk can't step over (below 0xc0, RSTn, SOI, EOI): libjpeg
+ * steps over a TEM, an RSTn or a stuffed 0xff00 as two bytes, so a length read after one would take
+ * this walk to a small frame header put where no decoder looks. Shared with addon.c. ponytail: the
+ * walk stops at a TEM or RSTn before the frame header, where libjpeg steps over it, so such a
+ * (rare) JPEG goes to ffmpeg, or shows no art where an unknown size is refused; step over the two
+ * bytes if one turns up. */
 int picture_size(const char *path, int *w, int *h) {
     unsigned char b[24];
     void *f = fopen(path, "rb");
