@@ -181,8 +181,9 @@ static void icons_hide(void) {
     icons_set(0);
 }
 
-/* The icons back after a tap, once its lift has gone to the page: shown before, the heart or play
- * mode hidden under the finger took it */
+/* The icons back after a tap, once its lift has gone to the page: shown before, the icon under the
+ * finger would take it as a click, since stock's image keeps its pressed flag after a release (only
+ * an abort clears it), so one tapped before clicks again on a release it never had the press of */
 static int icons_back(const void *unused) {
     nc.timer = 0; /* this one, which the return ends */
     icons_show();
