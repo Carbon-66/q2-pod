@@ -177,8 +177,10 @@ static unsigned be16(const unsigned char *p) { return p[0] << 8 | p[1]; }
 /* path's picture size in *w and *h, read from its header; 0 when it isn't a picture we know, else
  * PICTURE_PNG, a JPEG's frame marker (0xc2: progressive) or PICTURE_JPEG. A PNG's size past 16 bits
  * reads as 65536. Magic bytes as toolsGetPictureInfo tells them; the JPEG's frame header is looked
- * for in its first 64 segments, a fill byte (0xff before a marker) counting as one. Shared with
- * addon.c. */
+ * for in its first 64 segments, a fill byte (0xff before a marker) counting as one. The walk ends,
+ * the size unknown, at a marker that carries no length (below 0xc0, RSTn, SOI, EOI): libjpeg steps
+ * over a TEM, an RSTn or a stuffed 0xff00 as two bytes, so a length read after one would take this
+ * walk to a small frame header put where no decoder looks. Shared with addon.c. */
 int picture_size(const char *path, int *w, int *h) {
     unsigned char b[24];
     void *f = fopen(path, "rb");
@@ -189,8 +191,9 @@ int picture_size(const char *path, int *w, int *h) {
         *h = be16(b + 20) ? 65536 : (int)be16(b + 22);
     } else if (got && b[0] == 0xff && b[1] == 0xd8) {
         kind = PICTURE_JPEG;
-        for (long at = 2, n = 0; n < 64 && !fseek(f, at, 0) && fread(b, 1, 9, f) == 9 &&
-                                 b[0] == 0xff && b[1] != 0xda; /* image data follows */
+        for (long at = 2, n = 0;
+             n < 64 && !fseek(f, at, 0) && fread(b, 1, 9, f) == 9 && b[0] == 0xff && b[1] >= 0xc0 &&
+             (b[1] < 0xd0 || b[1] > 0xda); /* 0xda: image data follows */
              ++n, at += b[1] == 0xff ? 1 : 2 + be16(b + 2))
             if (b[1] >> 4 == 0xc && b[1] != 0xc4 && b[1] != 0xc8 && b[1] != 0xcc) {
                 /* a frame header, SOF0 to SOF15: SOF2 is the Huffman progressive one */

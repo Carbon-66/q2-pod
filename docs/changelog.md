@@ -11,6 +11,7 @@
   - Power: **Auto-shutdown**, under **Power → Standby**, adds **15min**, **20min**, **25min**, **30min**, **45min** and **1h** after stock's **1min** to **10min**.
   - Languages: the rarer Chinese, Japanese and Korean characters, those outside the common sets, draw once a language pack is installed. Until then they show as blanks, and so do some of the characters that the pinyin keyboard shows.
   - Tidal: a download whose title or artist holds `.tmp` counts towards **Tidal Cache** and goes when it is the oldest. It was never counted and never removed, so the downloads could grow past the size you chose.
+  - Covers: a JPEG whose size the Q2 reads wrongly, because of a marker in its header that picture readers step over, is now converted by ffmpeg, as a picture whose size it can't read is. Such a file could reach the player's own decoder at full size.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.

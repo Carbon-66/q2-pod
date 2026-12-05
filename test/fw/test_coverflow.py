@@ -1926,6 +1926,20 @@ def jpeg(sof, w, h, *before):
     return b'\xff\xd8' + b''.join(before) + frame + segment(0xda, bytes(10)) + bytes(64)
 
 
+def decoy(skipped):
+    """A big progressive JPEG after two bytes libjpeg steps over (a marker with no length, or a stuffed 0xff00).
+    Read as a segment, those two take the frame's own marker for their length, 0xffc2, and that many bytes on,
+    inside the comment that follows the frame, sits a 16 x 16 baseline frame header no decoder reads."""
+    real, small = jpeg(0xc2, 8000, 8000)[2:21], jpeg(0xc0, 16, 16)[2:21]
+    body = bytearray(65533)
+    at = 4 + 0xffc2 - (4 + len(real) + 4)  # where the walk lands, as an offset into the comment
+    body[at:at + len(small)] = small
+    return b'\xff\xd8' + skipped + real + segment(0xfe, bytes(body)) + segment(0xda, bytes(10)) + bytes(64)
+
+
+DRI, COM, APP14 = segment(0xdd, bytes(2)), segment(0xfe, b'made by hand'), segment(0xee, b'Adobe' + bytes(7))
+
+
 @pytest.mark.parametrize('head, big', (
     (png(4000, 4000), 1), (png(1025, 16), 1), (png(16, 1025), 1), (png(70000, 1), 1), (png(1, 70000), 1),
     (png(1024, 1024), 0), (png(4000, 4000)[:20], 0),
@@ -1936,6 +1950,8 @@ def jpeg(sof, w, h, *before):
     (jpeg(0xc2, 3000, 3000, *[APP0] * 63), 1), (jpeg(0xc2, 3000, 3000, *[APP0] * 64), 1),
     (jpeg(0xc2, 3000, 3000, APP0, b'\xff'), 1), (jpeg(0xc0, 4000, 4000, b'\xff\xff', APP0, b'\xff'), 0),
     (b'\xff\xd8' + bytes(64), 1),
+    (decoy(b'\xff\x01'), 1), (decoy(b'\xff\xd0'), 1), (decoy(b'\xff\xd7'), 1), (decoy(b'\xff\x00'), 1),
+    (jpeg(0xc0, 4000, 4000, APP0, DRI, COM, APP14, DQT), 0), (jpeg(0xc2, 3000, 3000, APP0, DRI, COM, APP14, DQT), 1),
     (b'RIFF\0\0\0\0WEBPVP8 ' + bytes(16), 0)))
 def test_thumb_sends_a_picture_stock_would_decode_whole_to_ffmpeg(fw, head, big):
     """Stock's PNG reader expands the whole image before its 1024 px test, and libjpeg holds a progressive JPEG's
@@ -1943,7 +1959,9 @@ def test_thumb_sends_a_picture_stock_would_decode_whole_to_ffmpeg(fw, head, big)
     child the kernel kills first. A baseline JPEG decodes scaled, so it stays with stock, as does what thumb can't
     size (a cut-short PNG header, another type) or ffmpeg can't decode (an arithmetic or hierarchical progressive JPEG).
     Fill bytes before a marker are stepped over, and a JPEG whose frame header isn't found in its first 64 segments
-    goes to ffmpeg, as it may be a big progressive one (GHSA-w54x-mvfw-c7v3)."""
+    goes to ffmpeg, as it may be a big progressive one (GHSA-w54x-mvfw-c7v3). So does one with a marker that carries
+    no length before its frame header: libjpeg steps over it, and a length read there led to a frame header of the
+    file's own choosing."""
     g = api(fw)
     card = Card(fw, {'/p/a': head, '/d.ff': b'jpg'})
     builder(fw, card, thumb=True, ff=0)
