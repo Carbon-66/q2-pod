@@ -334,10 +334,9 @@ BOOT_HOOK = (b'    /release/bin/demo &\n', f'''    (
             rm -f /tmp/rtk_init_success /tmp/bt_startup
             /usr/bin/cmd_gpio set_func PD20 output0
         }}
-        # Boot to's app: an id as valid_id passes it (addon.c), as it goes in a path, and so none of the firmware's
-        # own card folders (peq.h CARD_RESERVED); q2pod or else, Q2 Pod
+        # Boot to's app: an id as valid_id passes it (addon.c), as it goes in a path; q2pod or else, Q2 Pod
         t=$(cat /mnt/data/boot-target 2>/dev/null)
-        case $t in q2pod|coverflow|downpic|photos|q2|sldp|tidal|*[!a-z0-9-]*|'') t= ;; esac
+        case $t in q2pod|*[!a-z0-9-]*|'') t= ;; esac
         if [ "$t" ] && ! /usr/bin/q2boot; then
             for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
                 [ -e /tmp/mmc_add ] && break

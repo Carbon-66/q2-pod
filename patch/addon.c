@@ -166,8 +166,9 @@ static struct {
 } ap __attribute__((section(".scratch")));
 
 /* An id goes into shell commands: lowercase letters, digits and '-' only. None of the firmware's
- * own card folders is an app's: stock saves a song's lyrics in .downpic under a name the song's
- * title picks, so a file there called q2app, run or q2-downpic is a title's, not an app's. */
+ * own card folders is an app's: the lyrics save puts a streamed song's lyrics in .downpic under its
+ * title, with no extension, so a file there called q2app, run or q2-downpic is a title's, not an
+ * app's. */
 int valid_id(const char *s) {
     static const char *const reserved[] = { CARD_RESERVED };
     unsigned k = 0;
