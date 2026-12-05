@@ -1,6 +1,7 @@
 # Changelog
 
 - **2.0.0**:
+  - Home: the **Shortcut** row, under **Display → Appearance**, can open the **Sleep Timer**, so you set it from Home, not from **System settings → Power** (#707).
   - Now Playing: hold Play/Pause and pick **Save Queue as Playlist**, below **View Queue**, to save the whole queue in its list order. Find it as **Queue 1**, **Queue 2**, and so on in **Library → Playlists**. Saves up to 500 songs on the card.
   - Q2 Pod now runs on Shanling's V1.39 firmware. Files with 64-bit samples, such as a 64-bit WAV, play. **System settings** ends with Shanling's new **Certification** page, after **About**.
   - Lock screen: a USB cable put in or taken out while the screen is off shows the lock screen, as Centre does.

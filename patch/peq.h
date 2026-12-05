@@ -962,6 +962,7 @@ int rockbox_available(void); /* theme_engine.c: a regular Rockbox binary on the 
 #define SHORTCUT_NONE 11     /* IPOD SHORTCUT's None: Home has no Shortcut row */
 /* IPOD SHORTCUT's Rated Artists: Ratings → Artists */
 #define SHORTCUT_RATED_ARTISTS 12
+#define SHORTCUT_SLEEP 13 /* IPOD SHORTCUT's Sleep Timer: Power's Sleep Timer page */
 int page_keyup(void *ctx, event_t *event); /* navigation.c: Return leaves a payload page */
 int ringnav_localclass(int cls);           /* library_pages.c: load_localclass_list's hook */
 int shelf_open(void *ctx, event_t *event); /* netupdate.c: Library's App Store page */
