@@ -787,12 +787,15 @@ drops the stock rows, takes the sub-page's title and builds only its own rows:
 NPCENTRED`, off; `playset_covermode`): `ringnav_ui_load`, hooked on every window's asset load
   (`ui_loader_load_widget_with_parent`), builds the next Now Playing from stock's own page
   (`tools/ipod.py` `PLAYING_STOCK`, `playing_page_stock.bin`, still named `playing_page`), which
-  `ringnav_playing` binds by the same widget names; it has no "3 of 12", album line or remaining time,
-  so those stay unbound. Its art starts 8 px under the status bar, the play mode mirrors the heart
-  (its box flipped to the right edge, centred), and its progress bar is the iPod page's (`np_slider`:
-  plain track, the accent's fill and the Theme's height) where stock's images drew theirs. Its pages are stock's 225 px column: the lyrics wrap at their rows' width and the
+  `ringnav_playing` binds by the same widget names; it has no "3 of 12" or album line, so those stay
+  unbound, and its remaining time is the iPod page's `label_ipod_remain`. It fills the screen, with no
+  status bar, on its cover's colour (`np_centred.c`): the art centred over the bold title, the artist
+  and the dots; Return and More beside the art's top, the heart and play mode beside its foot, shown a
+  moment on the art page; and the iPod page's progress bar (`np_slider`: the accent's fill on a faint
+  white track, `NP_BAR_MINIMAL` high in every theme) where stock's images drew theirs, the times
+  beside it. Its pages are stock's 225 px column: the lyrics wrap at their rows' width and the
   visualizer draws at its slide's (`lyrics.c` `ly.w`, `visualizer.c` `PAGE_W`). A tap on the lyrics, while there are
-  lyrics, shows them full screen, as on the iPod page: the column goes black over the rest of the page at the window's width, the lyrics
+  lyrics, shows them full screen, as on the iPod page: the column covers the rest of the page in its ground at the window's width, the lyrics
   down to the page dots, wrapped again at that width (`np_full`, `lyrics_fit`) and back on the playing line; a tap or
   Return brings the column back, as do a swipe, another page and leaving the page; a window over the page leaves it
   full screen
