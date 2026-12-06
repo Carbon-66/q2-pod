@@ -427,13 +427,16 @@ static int
  * ponytail: RAM taken since that file's start is not counted; a boot's first start always checks.
  */
 static char started[1024];
+static void *refused; /* the queue record last refused here, until a start fits (next_song) */
 int playback_start_fits(void) {
     const char *path = track_path(M(MCL_POS));
+    refused = rec_at(M(MCL_POS));
     if (no_room(M(MCL_POS))) return 0;
     if (path && strcmp(path, started) && !mp4_start_fits(path, started)) {
         too_long = 1;
         return 0;
     }
+    refused = 0;
     tk_snprintf(started, sizeof started, "%s", path ? path : ""); /* a stream: the book is closed */
     return 1;
 }
@@ -1008,6 +1011,9 @@ static int list_end(void) {
 unsigned auto_nexts __attribute__((section(".scratch"))); /* tracks that ended by themselves */
 static int next_song(int automatic) {
     auto_nexts += automatic != 0;
+    /* Repeat One starts its track again at a natural change: one playback_start_fits refused would
+     * be tried again at once, and again. From it, the change moves on as Next does. */
+    int stuck = automatic && refused && refused == rec_at(M(MCL_POS));
     if (follow_queue() || !s.active) {
         if (list_end()) {
             close_preload();
@@ -1015,8 +1021,9 @@ static int next_song(int automatic) {
             mclStop();
             return -1;
         }
-        return stock_next_trampoline(automatic);
+        return stock_next_trampoline(automatic && !(stuck && M(MCL_MODE) == 1));
     }
+    if (stuck && s.repeat == 3) automatic = 0;
     int next = playback_successor(automatic);
     if (next < 0) {
         close_preload();
