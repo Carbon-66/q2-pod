@@ -197,8 +197,8 @@ const char *ringnav_locale_tr(void *info, const char *key) {
 }
 
 /* T9's candidate strip, which build.py's t9_layout hides and lays the rows over, back for
- * pinyin's candidates: stock's panel under it (y 40, 221 high) and every page's rows stock's 50 px,
- * 54 apart, each keeping its x and width. */
+ * pinyin's candidates: stock's panel under it (y 40, 221 high) and every page's rows back at
+ * stock's y 4, 58, 112 and 166, 50 px high, each keeping its x and width. */
 static void t9_strip(widget_t *kb, widget_t *panel) {
     widget_t *strip = widget_lookup(kb, "candidates", 1);
     if (strip) widget_set_visible(strip, 1, 0);
