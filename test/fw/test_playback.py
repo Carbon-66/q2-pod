@@ -3436,9 +3436,11 @@ def test_a_path_the_player_has_no_room_for_is_neither_started_nor_preloaded(save
     start, preload = fw.fn('playback_start_fits', C.c_int), fw.fn('ringnav_open_preload', C.c_int)
     fw.mock('stock_open_preload_trampoline', lambda *_: 7)
     for at, fits in enumerate((1, 0, 1, 0, 1)):
-        mcl.pos = mcl.prepos = at
-        mcl.preload = 0
-        assert start() == fits and preload() == (7 if fits else 1) and mcl.preload == fits - 1
+        other = 1 if fits else 0  # the index a hook does not read is on a row with the opposite answer
+        mcl.pos, mcl.prepos, mcl.preload = at, other, 0
+        assert start() == fits
+        mcl.pos, mcl.prepos = other, at
+        assert preload() == (7 if fits else 1) and mcl.preload == fits - 1
     assert fw.var('playback__too_long', C.c_int).value == 0  # no toast: nothing to split
     assert len(fw.calls('stock_open_preload_trampoline')) == 3
 

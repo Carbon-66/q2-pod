@@ -2355,6 +2355,8 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     def cat(path): return subprocess.check_output(['unsquashfs', '-cat', str(sq), path])
     raw_demo = cat('release/bin/demo')
     check(raw_demo.count(b'\0/tmp/.tmp_picture\0') == 1, "covers: stock's embedded picture is no longer /tmp/.tmp_picture, which embedded_big names")
+    check(word(raw_demo, 0x5c3cdc) == word(raw_demo, 0x5beb90) == 0x24060600,  # addiu a2, zero, 0x600: the memset of each
+          "playback: stock's player no longer copies a song's path into 0x600 bytes, which player_no_room's bound rests on")
     (out/'libc-2.28.so').write_bytes(cat('lib/libc-2.28.so'))
     # peq.h tls_untimed writes OpenSSL 1.1.1f's SSL_CTX->param (0x100) and its ->flags (0xc) itself,
     # as demo imports neither accessor: their first instructions must still read those fields.
