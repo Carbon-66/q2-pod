@@ -1928,6 +1928,35 @@ int ringnav_checkfw(widget_t *win, void *ctx) {
     return stock_checkfw_trampoline(win, ctx);
 }
 
+/* Stock's folder listing (toolsLoadDirectory), hooked at its entry, so every caller comes here:
+ * Folders, its walk to the next or previous folder, SyncLink and the payload's own. A folder that
+ * is missing or 0x400 bytes or longer is refused as stock refuses the folders it hides: the list
+ * emptied, 0. After stock, a subfolder it gave no path (folder, '/', name and NUL 0x400 bytes or
+ * more, its own test; folder_enter won't open it either) is taken out, so the folder walks' copies
+ * and joins of a subfolder's path fit. A listing with none is left as stock made it.
+ * ponytail: the folder is bounded; each name in it is listed as stock lists it. */
+extern int stock_load_directory_trampoline(const char *dir);
+static int no_path(void *r) { return I(r, REC_TYPE) == 4 && !P(r, REC_PATH); }
+int ringnav_load_directory(const char *dir) {
+    unsigned n = dir ? strlen(dir) : 0x400, i = 0;
+    if (n >= 0x400) {
+        deque_clear(P(tools_pdeq_directory, 0));
+        return 0;
+    }
+    int got = stock_load_directory_trampoline(dir);
+    void *dq = P(tools_pdeq_directory, 0);
+    unsigned size = deque_size(dq);
+    while (i < size && !no_path(deque_at(dq, i))) ++i;
+    if (i == size) return got;
+    void *kept = song_list();
+    for (i = 0; i < size; ++i)
+        if (!no_path(deque_at(dq, i))) _deque_push_back(kept, deque_at(dq, i));
+    deque_clear(dq);
+    deque_assign(dq, kept);
+    deque_destroy(kept);
+    return (int)deque_size(dq);
+}
+
 /* Stock passes its audio extension list and the final dot suffix in folder and scan paths.
  * Keep every existing format; TagLib's FileRef already dispatches M4B to MP4. */
 char *ringnav_audio_extension(const char *formats, const char *ext) {

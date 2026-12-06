@@ -459,6 +459,47 @@ int ringnav_playlist_create(void *list, const char *name) {
     return id;
 }
 
+/* Stock's playlist file parser (toolsParseM3u8Format), as Folders, Import Playlists, Memory
+ * Playback and SyncLink open one: it copies the path into two 0x400-byte stack buffers and takes
+ * its folder up to the last '/'. A path that does not fit, or
+ * does not start with '/', fails as a file stock can't open does: its list emptied, -1. */
+extern int stock_m3u_parse_trampoline(const char *path);
+int ringnav_m3u_parse(const char *path) {
+    if (path && *path == '/' && strlen(path) < 0x400) return stock_m3u_parse_trampoline(path);
+    deque_clear(P(tools_pdeq_directory, 0));
+    return -1;
+}
+
+/* It, the lyrics loader (mcl_parse_lrc_file, out /tmp/templyric) and the CUE parser
+ * (tools_parse_cue_file, out /tmp/tempcue.cue) convert a UTF-16 or GB18030 file with an iconv
+ * command for system(), the path in its text. Those sprintfs (ICONV_CMD_CALLS) come to the entry
+ * named for their cmd's size: stock's command up to its quoted path, the path in single quotes
+ * (sh_quoted, as a folder's delete), then >out, emptied before iconv runs. A path with no room, or
+ * a format with no quoted path (the build checks stock's), only empties out, so nothing of the
+ * last file converted there is read. ponytail: room for a path of 968 bytes at the playlist
+ * parser and 459 at the CUE parser, each ' taking three more, where a card path reaches 0x3ff; a
+ * longer one's file lists nothing. The lyrics loader's 0x600 bytes hold a path of 0x3ff bytes
+ * with up to 154 's; one with more shows no lyrics. */
+static int iconv_cmd(char *cmd, unsigned n, const char *fmt, const char *path, const char *out) {
+    unsigned at = sh_quoted(cmd, n - 2 - strlen(out), fmt, path);
+    return (int)at + snprintf(cmd + at, n - at, " >%s", out);
+}
+
+/* The playlist parser's 0x400 bytes. */
+int ringnav_iconv_cmd_0x400(char *cmd, const char *fmt, const char *path, const char *out) {
+    return iconv_cmd(cmd, 0x400, fmt, path, out);
+}
+
+/* The lyrics loader's 0x600 bytes. */
+int ringnav_iconv_cmd_0x600(char *cmd, const char *fmt, const char *path, const char *out) {
+    return iconv_cmd(cmd, 0x600, fmt, path, out);
+}
+
+/* The CUE parser's 0x200 bytes. */
+int ringnav_iconv_cmd_0x200(char *cmd, const char *fmt, const char *path, const char *out) {
+    return iconv_cmd(cmd, 0x200, fmt, path, out);
+}
+
 static int pl_queue_track(void *db, void *r, int id, int dest) {
     const char *path = r ? P(r, REC_PATH) : 0;
     if (!path || I(r, REC_TYPE) != 8 || !tk_str_start_with(path, "/mnt/mmc/") || access(path, 0))
