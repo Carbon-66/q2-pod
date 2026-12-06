@@ -511,6 +511,9 @@ static unsigned player_len(const char *s) {
     for (; *s; ++s) len += (*s == '}') * 4;
     return len;
 }
+/* Whether a record's REC_PATH has no room in stock's player (playback.c: a track's start and its
+ * gapless preload); a record with none never does. */
+int player_no_room(const char *s) { return s && player_len(s) >= AU_PATH; }
 
 /* Stock's stream thread copies the manifest's urls[0] into two 1,024-byte stack buffers with
  * strcpy, then mcl_tidalStartPlayer copies it into a 0x600 one. The build has the first copy

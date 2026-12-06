@@ -3426,6 +3426,23 @@ def test_a_preload_too_long_is_not_opened(saved, fw, mcl):
     assert fw.fn('ringnav_open_preload', C.c_int)() == 1 and mcl.preload == -1
 
 
+@pytest.mark.parametrize('kind', [8, 4])
+def test_a_path_the_player_has_no_room_for_is_neither_started_nor_preloaded(saved, fw, mcl, kind):
+    # stock copies REC_PATH, of any type, into 0x600 bytes and makes each } %0x7d there: 13 + 5n bytes here
+    paths = [b'/mnt/mmc/' + b'}' * n + b'.mp3' for n in (202, 203)] + [b'/' + b'a' * 1022, b'/' + b'a' * 1023]
+    rows = [saved.song(path, kind=kind) for path in paths + [b'']]
+    C.c_uint64.from_address(rows[-1] + O['REC_PATH']).value = 0  # a Tidal row has none
+    saved.load(rows, 0)
+    start, preload = fw.fn('playback_start_fits', C.c_int), fw.fn('ringnav_open_preload', C.c_int)
+    fw.mock('stock_open_preload_trampoline', lambda *_: 7)
+    for at, fits in enumerate((1, 0, 1, 0, 1)):
+        mcl.pos = mcl.prepos = at
+        mcl.preload = 0
+        assert start() == fits and preload() == (7 if fits else 1) and mcl.preload == fits - 1
+    assert fw.var('playback__too_long', C.c_int).value == 0  # no toast: nothing to split
+    assert len(fw.calls('stock_open_preload_trampoline')) == 3
+
+
 def tables(saved):
     """Where advanced play's order, groups and ids are: a rebuild takes new ones while the old are held."""
     return (C.cast(saved.s.order, C.c_void_p).value, C.cast(saved.s.groups, C.c_void_p).value,

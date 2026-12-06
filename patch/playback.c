@@ -403,10 +403,20 @@ int ringnav_speed(int mode) {
 
 /* A local track whose MP4 index would not fit in RAM (mp4_fits) is never opened: the decoder
  * would take the whole device down with it, at boot again through Memory Playback. */
-static const char *track_path(int at) {
+static void *rec_at(int at) {
     void *q = queue();
-    void *r = q && at >= 0 && (unsigned)at < deque_size(q) ? deque_at(q, (unsigned)at) : 0;
+    return q && at >= 0 && (unsigned)at < deque_size(q) ? deque_at(q, (unsigned)at) : 0;
+}
+static const char *track_path(int at) {
+    void *r = rec_at(at);
     return r && I(r, REC_TYPE) == 8 ? P(r, REC_PATH) : 0;
+}
+/* Nor, silently, is a path stock's player has no room for: mclStartPlayer and mcl_open_preload
+ * copy the record's REC_PATH, whatever its type, into a 0x600 stack buffer, then expand each } to
+ * %0x7d in place, unbounded (player_no_room). */
+static int no_room(int at) {
+    void *r = rec_at(at);
+    return r && player_no_room(P(r, REC_PATH));
 }
 static int
     too_long; /* set where mclStartPlayer runs, maybe off the UI thread; toasted by the poll */
@@ -419,6 +429,7 @@ static int
 static char started[1024];
 int playback_start_fits(void) {
     const char *path = track_path(M(MCL_POS));
+    if (no_room(M(MCL_POS))) return 0;
     if (path && strcmp(path, started) && !mp4_start_fits(path, started)) {
         too_long = 1;
         return 0;
@@ -431,7 +442,8 @@ int ringnav_open_preload(void) {
     /* A gapless handoff does not run player_initconfig: reopen at a speed boundary. A track too
      * long to open goes through mclStartPlayer, whose hook declines it. */
     const char *path = track_path(M(MCL_PREPOS));
-    if (speed_read(M(MCL_PREPOS)) != g_playspeed_mode || (path && !mp4_fits(path))) {
+    if (speed_read(M(MCL_PREPOS)) != g_playspeed_mode || (path && !mp4_fits(path)) ||
+        no_room(M(MCL_PREPOS))) {
         M(MCL_PRELOAD) = -1; /* stock's failed attempt: do not rescan on every auto-change tick */
         return 1;
     }

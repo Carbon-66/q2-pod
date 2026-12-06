@@ -21,6 +21,7 @@ void playback_poll(void);
 void playback_speed_start(void);
 void playback_track_speed(void);         /* a track's start: the folder's speed, to the decoder */
 int playback_start_fits(void);           /* 0: the track at MCL_POS is too long to open */
+int player_no_room(const char *path);    /* tidal.c: path too long for stock's player */
 void xfade_poll(int next, int shuffled); /* crossfade.c */
 void btmeta_poll(void);                  /* btmeta.c */
 void btmeta_seek(int target);            /* explicit track-relative seek, including while paused */
