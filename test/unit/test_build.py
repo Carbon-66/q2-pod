@@ -368,6 +368,11 @@ def test_patch_web(path):
     assert out.startswith('head\n') and out.endswith('\ntail')
 
 
+def test_patch_web_index_blanks_a_framed_page():
+    out = build.patch_web('usr/share/web/index.html', ''.join(old for old, _ in build.WEB['usr/share/web/index.html']).encode()).decode()
+    assert '<meta charset="utf-8"><script>if(top!==self){stop();document.documentElement.remove()}</script>' in out
+
+
 def test_patch_web_replaces_every_occurrence(monkeypatch):
     monkeypatch.setitem(build.WEB, 'x', [('a', 'b')])
     assert build.patch_web('x', b'a a') == b'b b'

@@ -14,6 +14,7 @@
   - Languages: the rarer Chinese, Japanese and Korean characters, those outside the common sets, draw once a language pack is installed. Until then they show as blanks, and so do some of the characters that the pinyin keyboard shows.
   - Tidal: a download whose title or artist holds `.tmp` counts towards **Tidal Cache** and goes when it is the oldest. It was never counted and never removed, so the downloads could grow past the size you chose.
   - Covers: a JPEG whose size the Q2 reads wrongly, because of a marker in its header that picture readers step over, is now converted by ffmpeg, as a picture whose size it can't read is. Such a file could reach the player's own decoder at full size.
+  - Wi-Fi transfer: another website can no longer show the transfer page in a frame and steer your clicks on it.
   - Wi-Fi transfer: the page refuses an upload named `update.tar` or `update.tar.part` to the top of the card, so a firmware image can't come from a device on your network. Copy an update over USB, or use **Network Update**.
   - Covers: a very large picture in a song's tags no longer restarts the Q2 when the song plays or its row shows in **Albums** or **Folders**. A tag's PNG over 1024 pixels on a side, or a progressive JPEG that size, is now made into the small picture outside the player by ffmpeg, so **Albums** and **Folders** rows show it too.
   - Card apps: the Q2's own card folders (`.q2`, `.tidal`, `.coverflow`, `.downpic`, `.photos`, `.sldp`) are never read as a card app, whatever files they hold.
