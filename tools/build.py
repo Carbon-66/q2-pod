@@ -115,6 +115,8 @@ HOOKS = {
     # ... and none from the PNG or JPEG thumbnailer it calls, for a picture demo would hold whole (coverflow_art.c)
     'png_thumb': (0x5cf170, 'ringnav_png_thumb', 'png_thumb'),
     'jpeg_thumb': (0x5cdc58, 'ringnav_jpeg_thumb', 'jpeg_thumb'),
+    # AirPlay's cover, through the GOT alone (0x5bd754): a name only as the receiver writes its covers (coverflow_art.c)
+    'airplaySetArtcoverInfo': (0x5bd26c, 'ringnav_airplay_art', 'airplay_art'),
     # Power gains Charge limit; Playback gains Artists (Album Artist)
     'systemset_sysset_page_init': (0x4d4240, 'ringnav_systemset', 'systemset'),
     # Languages (language.c): every stock text a key asks for, the card's translation first; the Language page's rows
@@ -909,6 +911,12 @@ LYRIC_DROP_CALL, LYRIC_DROP_FMT = 0x53a02c, (0x53a030, 0x24c6b534)
 # that pick exists. Its jalr snprintf becomes jal ringnav_cover_copy (onlinematch.c), which copies the file itself.
 # The delay slot, addiu $a2,$a2,0x2974 (the format at 0x786954), is pinned.
 COVER_PICK_CALL, COVER_PICK_FMT = 0x5215d4, (0x5215d8, 0x24c66954)
+# airplaySetArtcoverInfo (HOOKS, coverflow_art.c ringnav_airplay_art) keeps its name as snprintf(0xa55988, 0x100,
+# "%s/%s", "/tmp/dirairplay", name): the folder's addiu a3 (0x5bd2e8) and the format's addiu a2 (0x5bd2f0, the tail of
+# "asset://%s/%s"). The AirPlay page sets that path's copy as the cover thread's type 1: player_set_coverinfo(0xa54080,
+# 0, 1), its a2 (0x530278), the bal (0x530288) and a0 in the delay slot (0x53028c).
+AIRPLAY_ART_WORDS = ((0x5bd2e8, 0x24e7f8fc), (0x5bd2f0, 0x24c68638), (0x530278, 0x24060001), (0x530288, 0x0411c40c),
+                     (0x53028c, 0x26044080))
 # remove_file snprintfs rm -rf "<folder>" for system(). Its jalr snprintf becomes jal ringnav_folder_rm
 # (folder_delete.c), which single-quotes the path. The delay slot, addiu $a2,$a2,0x2ff8 (the format at 0x787cd8), is pinned.
 FOLDER_RM_CALL, FOLDER_RM_FMT = 0x503af0, (0x503af4, 0x24c67cd8)
@@ -2644,6 +2652,8 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     check(word(patched, COVER_PICK_FMT[0]) == COVER_PICK_FMT[1],
           "Unexpected Now Playing's picked cover copy")
     patch_word(patched, COVER_PICK_CALL, 0x0320f809, jal(ps['ringnav_cover_copy']), "Now Playing copies a picked cover")
+    check(all(word(raw_demo, a) == w for a, w in AIRPLAY_ART_WORDS),
+          "airplay: expected the cover's /tmp/dirairplay/<name> and its type-1 set (ringnav_airplay_art)")
     check(word(patched, FOLDER_RM_FMT[0]) == FOLDER_RM_FMT[1],
           'Unexpected folder delete')
     patch_word(patched, FOLDER_RM_CALL, 0x0320f809, jal(ps['ringnav_folder_rm']), "a folder's delete quotes its path")

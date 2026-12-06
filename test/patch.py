@@ -13030,4 +13030,11 @@ assert m.text(cmd)==':' and m.files=={'/tmp/online/thumb3.jpg':LRC,other:b'other
 cmd=m.alloc(0x200); m.call(address=payload_syms['ringnav_iconv_cmd_0x200'],args=(cmd,0x78a078,m.string("/mnt/mmc/$x/it's.cue"),0x791294),gap=0)
 assert m.text(0x78a078)=='iconv -f unicodelittle -t utf-8 "%s" > %s'
 assert m.text(cmd)=="iconv -f unicodelittle -t utf-8 '/mnt/mmc/$x/it'\\''s.cue' >/tmp/tempcue.cue"; passed()
+# AirPlay's cover (coverflow_art.c ringnav_airplay_art, at airplaySetArtcoverInfo): stock keeps a name the receiver
+# writes as /tmp/dirairplay/<name> and raises its changed flag; any other name leaves both as they were.
+m=Machine(); good='cover-'+'0123456789abcdef'*2+'.png'
+m.call(address=HOOKS['airplaySetArtcoverInfo'][0],args=(m.string(good),0,0,0),gap=0)
+assert m.text(0xa55988)=='/tmp/dirairplay/'+good and m.get(0xa55b94)==1
+m.word(0xa55b94,0); m.call(address=HOOKS['airplaySetArtcoverInfo'][0],args=(m.string('../../mnt/mmc/$(x).jpg'),0,0,0),gap=0)
+assert m.text(0xa55988)=='/tmp/dirairplay/'+good and m.get(0xa55b94)==0; passed()
 print(f'{q2emu.checks} MIPS execution scenarios passed; toolkit services mocked, stock lock filter executed.')

@@ -1994,6 +1994,32 @@ def test_an_embedded_picture_stock_would_hold_whole_is_none_from_stock(fw, hook,
     assert calls == ([] if refused else [(src, b'/d', 160, 150)])
 
 
+@pytest.mark.hostile('coverflow_art.c:ringnav_airplay_art')
+def test_an_airplay_cover_name_reaches_stock_only_as_the_receiver_writes_it(fw):
+    """ringnav_airplay_art at airplaySetArtcoverInfo's entry: the receiver's own cover-<32 hex digits>.jpg or .png goes
+    on to stock, the same pointer; any other name goes nowhere, so stock keeps the cover it had."""
+    fw.mock('stock_airplay_art_trampoline', lambda *_: None)
+    art = fw.fn('ringnav_airplay_art', None, C.c_void_p)
+    md5 = b'0123456789abcdef' * 2
+    taken = [block(fw, b'cover-' + md5 + ext) for ext in (b'.jpg', b'.png')]
+    refused = [b'', b'\xff' * 255, b'cover-' + md5[:-1] + b'\xff.jpg', b'/etc/passwd', b'../../mnt/mmc/a.webp',
+               b'cover-' + md5 + b'.jpg/../../x.jpg', b'../cover-' + md5 + b'.jpg', b'..', b'.cover-' + md5 + b'.jpg',
+               b'.' + md5 + b'.jpg', b'cover-' + md5[:16] + b' ' + md5[17:] + b'.jpg', b'cover-' + md5 + b'.jpg ',
+               b'cover-$(id)' + md5[5:] + b'.jpg', b'cover-`id`' + md5[4:] + b'.jpg', b'cover-' + md5[:-1] + b';.jpg',
+               b'cover-' + md5 + b'.jpg;id', b'cover-' + md5 + b'.jpg|id', b'cover-' + md5 + b'.jpg&', b'cover-' + md5 + b".jpg'",
+               b'Cover-' + md5 + b'.jpg', b'cover-' + md5.upper() + b'.jpg', b'cover-' + md5 + b'.JPG',
+               b'cover-' + md5[:-1] + b'g.jpg', b'cover-' + md5[:-1] + b'.jpg', b'cover-' + md5 + b'0.jpg',
+               b'cover-' + md5 + b'.gif', b'cover-' + md5 + b'.jpgx', b'cover-' + md5 + b'.jp', b'cover-', b'now_playing',
+               b'cover-' + md5 + b'.png/../x.png', b'cover-' + md5[:-1] + b':.jpg', b'cover_' + md5 + b'.jpg']
+    for name in refused:
+        art(block(fw, name))
+    art(None)
+    assert not fw.calls('stock_airplay_art_trampoline')
+    for name in taken:
+        art(name)
+    assert [args[0] for _, args in fw.calls('stock_airplay_art_trampoline')] == taken
+
+
 def ogg_rig(fw, cover=0, status=1 << 8, ogg=b'/m/a.ogg'):
     card = Card(fw, {ogg.decode(): b''})
     fw.mock('toolsGetAlbumCover', lambda *_: cover)

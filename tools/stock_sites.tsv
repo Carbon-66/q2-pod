@@ -300,6 +300,9 @@ demo	0x523090	0x4	player_get_id3info	1st of 2 calls to strcpy; tools/build.py ID
 demo	0x523180	0x4	player_get_id3info	`lw $4, 0x28($16)` (2nd of 4 such), before 2nd of 4 calls to player_set_coverinfo; patch/offsets.inc REC_COVER
 demo	0x529f84	0x4	startPlayFolderSong	`addiu $18, $zero, 0x1`, before 2nd of 2 calls to getFormatString, after "stSongInfo"; patch/playback.c ringnav_player_start
 demo	0x52a174	0x4	startPlayClassSong	`addiu $18, $zero, 0x1`, before 2nd of 2 calls to getFormatString, after "stSongInfo"; patch/playback.c ringnav_player_start
+demo	0x530278	0x4	sub_530120	`addiu $6, $zero, 0x1`, before the only call to player_set_coverinfo; tools/build.py AIRPLAY_ART_WORDS
+demo	0x530288	0x4	sub_530120	the only call to player_set_coverinfo; tools/build.py AIRPLAY_ART_WORDS
+demo	0x53028c	0x4	sub_530120	`addiu $4, $16, 0x4080`, the delay slot of the only call to player_set_coverinfo; tools/build.py AIRPLAY_ART_WORDS
 demo	0x535a60	0x4	folder_refresh	the load of $25 for the only call to widget_move_resize, after "tableview_folder"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x535b00	0x4	folder_refresh	`addiu $5, $zero, 0x4e`, before the only call to table_client_set_row_height, after "tableclient_folder"; patch/ipod.json immediates art_pitch (row creation, reset or artwork offset divisor)
 demo	0x535e08	0x4	folder_page_go_up	`addiu $3, $zero, 0x4e`, after "sync"; patch/ipod.json immediates art_pitch (row creation, reset or artwork offset divisor)
@@ -386,6 +389,9 @@ demo	0x544da4	0x4	stream_page_init	`addiu $2, $zero, 0x4e`, before the only call
 demo	0x545570	0x4	systembar_showface	`lw $2, GOT[a page]` (2nd of 16 such), before 4th of 7 calls to widget_set_visible, after "bar_vol0"; patch/peq_ui.c peq_stock_eq
 demo	0x545de4	0x4	updatemusic_page_bind_widget	the load of $25 for the only call to widget_move_resize, after "list_view"; patch/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x5464dc	0x4	usbmode_exit	`addiu $5, $5, -0x4208, forming "ntfs-3g %s /mnt/mmc"`, the delay slot of 1st of 2 calls to sprintf, after "touch  /tmp/mmc_add"; tools/build.py CARD_MOUNT_FMT, CARD_MOUNT_REF
+demo	0x5bd2e8	0x4	airplaySetArtcoverInfo	`addiu $7, $7, -0x704, forming "/tmp/dirairplay"`, before the only call to snprintf; tools/build.py AIRPLAY_ART_WORDS
+demo	0x5bd2f0	0x4	airplaySetArtcoverInfo	`addiu $6, $6, -0x79c8, forming "%s/%s"`, the delay slot of the only call to snprintf, after "/tmp/dirairplay"; tools/build.py AIRPLAY_ART_WORDS
+demo	0x5bd754	0x4	sub_5bd460	`lw $25, GOT[airplaySetArtcoverInfo]` (26th of 26 such), after "artwork="; tools/build.py HOOKS
 demo	0x5beb90	0x4	mcl_open_preload	`addiu $6, $zero, 0x600`, before 1st of 2 calls to memset; tools/build.py build
 demo	0x5bf73c	0x4	mclSyncPlayerStatus	2nd of 2 calls to usleep, after "no-playing-status"; tools/build.py DARK_POLLS
 demo	0x5bfcb0	0x4	mcl_parse_lrc_file	`addiu $6, $zero, 0x600` (1st of 5 such), before 5th of 14 calls to memset, after "/tmp/.downpic/%s"; tools/build.py ICONV_WORDS
