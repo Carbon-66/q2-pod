@@ -3007,6 +3007,19 @@ def test_a_pinyin_letter_key_paints_as_a_letter(fw, st, ui):
     assert label(pinyin)[1:] == label(plain)[1:] and mid_row(pinyin, 60) == mid_row(plain, 60)
 
 
+def test_the_capitals_arrow_paints_as_a_letter_key_with_a_dark_arrow(fw, st, ui):
+    """The arrow is the one case key: on the capitals (page:lower, no label) it is lit, a letter key's face with the dark
+    arrow; on the lower page (page:upper) a function key's with the white one. A labelled page:lower (abc, or a
+    Chinese pack's 中) is a function key."""
+    theme(fw, st, CLASSIC)
+    kb, cand, row = keyboard(fw, ui)
+    plain, lower, caps, abc = (paint_key(fw, ui, row, n, t) for n, t in (('2', 'abc'), ('page:upper', None),
+                                                                          ('page:lower', None), ('page:lower', 'abc')))
+    assert [art for art, _ in lower.images] == [b'classic_light_kb_shift']
+    assert [art for art, _ in caps.images] == [b'classic_light_kb_caps'] and caps.texts == []
+    assert mid_row(caps, 60) == mid_row(plain, 60) != mid_row(lower, 60) == mid_row(abc, 60)
+
+
 @pytest.mark.parametrize('w, h', [(60, 50), (61, 47)])
 @pytest.mark.parametrize('name, art', [('key:del', b'classic_light_kb_del'), ('opt:shift', b'classic_light_kb_shift')])
 def test_a_key_without_a_label_shows_its_glyph_centred(fw, st, ui, name, art, w, h):

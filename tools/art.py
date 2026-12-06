@@ -647,9 +647,10 @@ def clock_dark():
 # The T9 keyboard's glyphs and the search field, each in its own box.
 KB_GLYPHS = {'kb_del': ((22, 18), (('M8 1h15v16H8L1 9Z', None, 0xffffff), ('M12 6 18 12', 2, 0x5b6472), ('M18 6 12 12', 2, 0x5b6472))),
              'kb_shift': ((22, 18), (('M9 1 17 10h-4v7H5v-7H1Z', None, 0xffffff),)),
+             'kb_caps': ((22, 18), (('M9 1 17 10h-4v7H5v-7H1Z', None, 0x111111),)),  # the capitals' arrow, on a letter's face
              'kb_back': ((13, 24), (('M12 2 2 12l10 10', 2.6, 0xffffff),)),
              'field_glass': ((16, 16), (('M11 6.5A4.5 4.5 0 1 1 2 6.5 4.5 4.5 0 1 1 11 6.5Z', 2, 0x8a8f96), ('M10 10l4.5 4.5', 2.4, 0x8a8f96)))}
-KB_VIEW = {'kb_del': (24, 18), 'kb_shift': (18, 18), 'kb_back': (14, 24), 'field_glass': (16, 16)}
+KB_VIEW = {'kb_del': (24, 18), 'kb_shift': (18, 18), 'kb_caps': (18, 18), 'kb_back': (14, 24), 'field_glass': (16, 16)}
 def kb_glyph(name):
     """A glyph's PNG: its viewBox fitted and centred in its box, each part filled, or stroked open at its width."""
     (w, h), parts = KB_GLYPHS[name]

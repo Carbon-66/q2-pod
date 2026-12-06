@@ -51,8 +51,10 @@ void kb_paint_key(widget_t *w, canvas_t *canvas) {
     const char *name = widget_get_prop_str(w, "name", "");
     char c = name ? *name : 0; /* opt:, page:, key:, action, space, or the character itself */
     const unsigned *label = widget_get_text(w);
-    /* a key: with a label is a letter: the pinyin page's 2 to 9 (language.c) */
-    int action = c == 'a', space = c == 's', fn = c == 'p' || (c == 'k' && !(label && *label)),
+    /* a key: with a label is a letter: the pinyin page's 2 to 9 (language.c); the capitals' arrow
+     * (page:lower with no label, their one case key) is lit, a letter's face with the arrow dark */
+    int bare = !(label && *label), caps = bare && !tk_strcmp(name, "page:lower");
+    int action = c == 'a', space = c == 's', fn = (c == 'p' && !caps) || (c == 'k' && bare),
         white = action || fn;
     int kw = I(w, W_W), kh = I(w, W_H);
     rect_t r = { 0, 0, kw, kh }, ring = { -1, -1, kw + 2, kh + 2 }, down = { 0, 2, kw, kh };
@@ -74,7 +76,10 @@ void kb_paint_key(widget_t *w, canvas_t *canvas) {
                    : space ? 0xff555555u
                            : 0xff111111u);
     } else {
-        paint_art(w, canvas, c == 'k' ? "classic_light_kb_del" : "classic_light_kb_shift",
+        paint_art(w, canvas,
+                  c == 'k' ? "classic_light_kb_del"
+                  : caps   ? "classic_light_kb_caps"
+                           : "classic_light_kb_shift",
                   (kw - 22) / 2, (kh - 18) / 2);
     }
     stock_canvas_set_fill_color(canvas, fill);
