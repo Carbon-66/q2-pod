@@ -822,10 +822,10 @@ class Keyboard:
             for (x, w), row in zip(self.ROWS, page):
                 struct.pack_into('<4i', row, O['W_X'], x, 0, w, 60)
         struct.pack_into('<4i', self.panel, O['W_X'], 0, 0, 375, 260)
-        children = {C.addressof(self.panel): [0x20, 0x21], 0x20: self.rows[0], 0x21: self.rows[1]}
+        children = {C.addressof(self.panel): [0x20, 0x21], **{p: [C.addressof(r) for r in rows]
+                                                             for p, rows in zip((0x20, 0x21), self.rows)}}
         fw.mock('widget_count_children', lambda w, *_: len(children.get(w, [])))
-        fw.mock('widget_get_child', lambda w, i, *_: (lambda c: c if isinstance(c, int) else C.addressof(c))(
-            children[w][i]))
+        fw.mock('widget_get_child', lambda w, i, *_: children[w][i])
         for child, parent in ((self.box, C.addressof(self.win)), (self.win, self.WM)):
             C.c_void_p.from_address(C.addressof(child) + O['W_PARENT']).value = parent
         C.c_void_p.from_address(C.addressof(self.im) + O['IM_WIDGET']).value = C.addressof(self.box)
@@ -878,7 +878,8 @@ def test_a_chinese_packs_keyboard_starts_in_pinyin_and_its_case_key_leads_there(
 
 def test_a_chinese_packs_keyboard_gets_stocks_strip_back_and_its_case_key_loses_the_arrow(fw, lang):
     """build.py's t9_layout hides the candidate strip and lays 60 px rows over it: pinyin's candidates need it, so the
-    panel goes back under it and every row to stock's 50 px, 54 apart, keeping its x and width; 中 is a label."""
+    panel goes back under it and every row to stock's y 4, 58, 112 and 166, 50 px high, keeping its x and width; 中 is
+    a label."""
     chinese(fw, lang)
     kb = Keyboard(fw)
     kb.open()
