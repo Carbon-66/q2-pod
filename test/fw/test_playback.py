@@ -3445,6 +3445,45 @@ def test_a_path_the_player_has_no_room_for_is_neither_started_nor_preloaded(save
     assert len(fw.calls('stock_open_preload_trampoline')) == 3
 
 
+def refusing(saved, why):
+    """A queue whose middle track the player refuses (no room for its path, or an MP4 too long for RAM), at it."""
+    saved.disk.files['/b/long.m4b'] = mp4(1 << 26)
+    saved.disk.files['/proc/meminfo'] = b'MemAvailable: 40000 kB\n'
+    middle = b'/mnt/mmc/' + b'}' * 203 + b'.mp3' if why == 'room' else b'/b/long.m4b'
+    return saved.load([saved.song(b'/a/a.flac'), saved.song(middle), saved.song(b'/z/b.flac')], 1)
+
+
+@pytest.mark.parametrize('why', ['room', 'ram'])
+def test_repeat_one_moves_on_from_a_track_the_player_refused(saved, fw, mcl, why):
+    """Stock's Repeat One starts its track again at a natural change: from one playback_start_fits refused, that change
+    asks stock for Next, which moves on, rather than the same refusal on every pass. A change from a track that
+    started, or in another mode, or after a start since, is passed on as it came."""
+    refusing(saved, why)
+    start = fw.fn('playback_start_fits', C.c_int)
+    asked = []
+    fw.mock('stock_next_trampoline', lambda automatic, *_: asked.append(automatic) or 3)
+    mcl.mode = 1
+    assert start() == 0 and saved.next(1) == 3 and saved.next(0) == 3
+    mcl.mode = 0  # List Play: a natural change moves on as it is
+    saved.next(1)
+    mcl.mode, mcl.pos = 1, 0
+    assert start() == 1 and saved.next(1) == 3 and saved.next(0) == 3
+    mcl.pos = 1  # back on the refused track, no start since the one that fitted
+    saved.next(1)
+    assert asked == [0, 0, 1, 1, 0, 1]
+
+
+def test_repeat_song_moves_on_from_a_track_the_player_refused(saved, fw, mcl):
+    """Advanced play's Repeat Song, the same: from a refused track a natural change plays the next; from one that
+    started it plays that one again."""
+    refusing(saved, 'room')
+    start = fw.fn('playback_start_fits', C.c_int)
+    assert saved.set(1, REPEAT_SONG) == 1 and mcl.pos == 1
+    assert saved.order() == [0, 1, 2]
+    assert start() == 0 and saved.next(1) >= 0 and mcl.pos == 2
+    assert start() == 1 and saved.next(1) >= 0 and mcl.pos == 2
+
+
 def tables(saved):
     """Where advanced play's order, groups and ids are: a rebuild takes new ones while the old are held."""
     return (C.cast(saved.s.order, C.c_void_p).value, C.cast(saved.s.groups, C.c_void_p).value,

@@ -47,9 +47,10 @@ SINKS = r'\b(?:system|popen|execl|execlp|execle|execv|execvp|execve|posix_spawn|
 # a function here, or one in a function this table doesn't name, counts as fed, so a new one can't arrive unread.
 CONST = {'netupdate.c:install': 2, 'netupdate.c:sh_worker': 2, 'spotify.c:spot_poll': 1,
     'system.c:reboot_record': 1, 'system.c:logo_sync': 1, 'remote.c:serve': 1}
-# Stock's own system() calls whose command a hook here builds: no sink in the source to find.
+# Stock's own system() calls whose command, or a name in it, a hook here builds or checks: no sink in the source to find.
 HOOKS = ('folder_delete.c:ringnav_folder_rm', 'onlinematch.c:ringnav_lyric_save', 'onlinematch.c:ringnav_lyric_drop',
-    'onlinematch.c:ringnav_cover_copy')
+    'onlinematch.c:ringnav_cover_copy', 'playlists.c:ringnav_iconv_cmd_0x400', 'playlists.c:ringnav_iconv_cmd_0x600',
+    'playlists.c:ringnav_iconv_cmd_0x200', 'coverflow_art.c:ringnav_airplay_art')
 # Each install path's refusals (S2): Network Update, and the Apps list's install (both netupdate.c). update:traversal
 # is left out: update.tar goes to one fixed path and only stock's updater unpacks it.
 REFUSALS = ('update:hash', 'update:truncated', 'update:oversize', 'update:changed',

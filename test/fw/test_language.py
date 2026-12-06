@@ -18,9 +18,10 @@ COPY = '/mnt/data/q2-lang-de.tsv'
 TABLES = [('cmap', 12), ('head', 54), ('hhea', 36), ('hmtx', 4), ('loca', 4), ('glyf', 4), ('maxp', 32)]
 
 
-def sfnt(version=b'\0\1\0\0', tables=TABLES, n=None, count=1):
+def sfnt(version=b'\0\1\0\0', tables=TABLES, n=None, count=1, line=(800, -200)):
     """A font the check takes, as small as it goes: a directory of (tag, length) tables laid one after the other,
-    or (tag, offset, length) where given; the first cmap says count records; n pads or cuts the bytes."""
+    or (tag, offset, length) where given; the first cmap says count records and the first hhea line's ascent and
+    descent; n pads or cuts the bytes."""
     at = 12 + 16 * len(tables)
     recs = []
     for t in tables:
@@ -36,6 +37,10 @@ def sfnt(version=b'\0\1\0\0', tables=TABLES, n=None, count=1):
     for tag, off, ln in recs:
         if tag == 'cmap' and off + 4 <= len(d):
             d[off + 2:off + 4] = struct.pack('>H', count)
+            break
+    for tag, off, ln in recs:
+        if tag == 'hhea' and ln >= 8 and off + 8 <= len(d):
+            d[off + 4:off + 8] = struct.pack('>hh', *line)
             break
     return bytes(d) if n is None else bytes(d[:n]) + b'\0' * max(0, n - len(d))
 
@@ -708,6 +713,7 @@ BAD_FONTS = [
     sfnt(tables=[('glyf', 0, 4)] + [t for t in TABLES if t[0] != 'glyf'] + [('CFF ', 4)]),
     sfnt(tables=[('head', 53)] + TABLES[:1] + TABLES[2:]), sfnt(tables=TABLES[:2] + [('hhea', 35)] + TABLES[3:]),
     sfnt(tables=TABLES[:6] + [('maxp', 5)]), sfnt(tables=[('cmap', 3)] + TABLES[1:]),
+    sfnt(line=(255, 0)), sfnt(line=(0, 0)), sfnt(line=(-200, 800)), sfnt(line=(128, -127)),  # a line under 256 units
 ] + [sfnt(tables=[t for t in TABLES if t[0] != tag]) for tag in ('cmap', 'head', 'hhea', 'hmtx', 'loca', 'glyf')]
 
 
@@ -720,6 +726,17 @@ def test_a_flash_font_that_is_cut_short_never_reaches_the_loader_and_goes(fw, la
     g = C.create_string_buffer(32)
     fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)(C.addressof(stock), 0x5d0, 20, g)
     assert made == [] and '/mnt/data/q2-font.ttf' not in lang.files
+
+
+@pytest.mark.parametrize('line', [(256, 0), (0, -256), (800, -200)])
+def test_a_flash_font_with_a_line_of_256_units_reaches_the_loader(fw, lang, line):
+    made = []
+    lang.files['/mnt/data/q2-font.ttf'] = sfnt(line=line)
+    fw.mock('font_stb_create', lambda name, b, *_: made.append(name) or 0)
+    stock = font([], 'stock')
+    g = C.create_string_buffer(32)
+    fw.fn('ringnav_font_glyph', C.c_int, C.c_void_p, C.c_uint, C.c_uint, C.c_void_p)(C.addressof(stock), 0x5d0, 20, g)
+    assert len(made) == 1
 
 
 @pytest.mark.parametrize('bad', BAD_FONTS, ids=range(len(BAD_FONTS)))

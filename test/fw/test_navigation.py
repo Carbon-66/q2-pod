@@ -9,7 +9,7 @@ import pytest
 
 import host
 from conftest import POD, text, Game, opus, pod_value, stock_stub
-from test_nav_painters import strings
+from test_nav_painters import mapped, strings
 from conftest import FNV_PRIME, O, Deques, Files, channels_low_first, claim, fnv1a, in_fork, rgba  # noqa: F401
 
 STOCK_RED = O['STOCK_RED']
@@ -1443,6 +1443,56 @@ def test_a_subfolder_past_1023_bytes_is_passed_over(fw):
     fits, over = b'd' * 1020, b'd' * 1021
     tree = Tree(fw, {b'/m': [(fits, 4), (over, 4)], b'/m/' + fits: [(b'a', 8)], b'/m/' + over: [(b'b', 8)]})
     assert folder_tracks(fw, tree, b'/m') == [b'/m/' + fits + b'/a']
+
+
+def listing(fw, rows, got=None):
+    """ringnav_load_directory over stock's toolsLoadDirectory, which fills the directory deque with rows in place and is
+    got (their count by default)."""
+    deques = Deques(fw)
+    dq = fw.var('fw_ctx_tools_pdeq_directory', C.c_uint).value = deques.new()
+    fw.mock('stock_load_directory_trampoline',
+            lambda *_: deques[dq].__setitem__(slice(None), rows) or (len(rows) if got is None else got))
+    return deques, dq, fw.fn('ringnav_load_directory', C.c_int, C.c_char_p)
+
+
+def test_a_folder_of_0x400_bytes_lists_nothing_and_stock_never_sees_it(fw):
+    """No folder, or one of 0x400 bytes or more, empties the list and is 0, as stock's hidden folders are; a byte
+    shorter is stock's to list."""
+    keep = []
+    deques, dq, load = listing(fw, [record(keep, kind=8)])
+    for folder in (None, b'/' + b'd' * 0x3ff, b'/' + b'd' * 0x5ff):
+        deques[dq][:] = [1]
+        assert load(folder) == 0 and deques[dq] == []
+    assert not fw.calls('stock_load_directory_trampoline')
+    assert load(b'/' + b'd' * 0x3fe) == 1 and len(deques[dq]) == 1
+
+
+def test_a_subfolder_stock_gave_no_path_leaves_its_listing(fw):
+    """A folder record stock gave no path (its folder, '/', name as on the card and NUL came to 0x400 bytes or more) goes,
+    however short its listed name, which stock's merge of kana marks can shorten; songs, with a path or not, and the other
+    folders stay, in order, in the same deque, and the spare one is destroyed."""
+    keep, folder, low = [], b'/' + b'm' * 0x3e8, 0x10000000
+    rows = [record(keep, b'/a.flac', kind=8), record(keep, b'/m/n', name=b'n' * 0x200, kind=4), record(keep, kind=4),
+            record(keep, kind=8), record(keep, b'/m/c', name=b'c', kind=4), record(keep, kind=4)]
+    # The last is a folder of 'a' and seven marks on the card (22 bytes), 'a' once stock merged them. Its name sits
+    # below 4 GB, so P() reads the path's word, that pointer's high half here, as 0.
+    with mapped((low, 0x1000)):
+        C.memmove(low, b'a\0', 2)
+        C.c_uint64.from_address(rows[5] + REC_NAME).value = low
+        deques, dq, load = listing(fw, rows)
+        assert load(folder) == 4 and deques[dq] == [rows[0], rows[1], rows[3], rows[4]]
+    assert directory(fw) == dq and list(deques.lists) == [dq]
+
+
+def test_a_listing_with_every_subfolder_reachable_is_stock_s_own(fw):
+    """With no such record the list is stock's, the same object, and its result stock's, -1 for a folder it can't open."""
+    keep, folder = [], b'/' + b'm' * 0x1ff
+    rows = [record(keep, b'/a.flac', kind=8), record(keep, b'/m/n', name=b'n' * 0x200, kind=4)]
+    for got, listed in ((7, rows), (-1, [])):
+        deques, dq, load = listing(fw, listed, got)
+        held = deques[dq]
+        assert load(folder) == got and deques[dq] is held and held == listed
+    assert not any(fw.calls(n) for n in ('fw__create_deque', 'fw__deque_push_back', 'fw_deque_clear', 'fw_deque_assign'))
 
 
 def qm_folder_tracks(fw, qm, tree, folder, name):

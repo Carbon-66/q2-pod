@@ -2,11 +2,13 @@
 files and rules, and Up Next."""
 import ctypes as C
 import math
+import os
 import random
 import struct
 import subprocess
 
 import pytest
+import host
 from conftest import Card as BaseCard, Dirent, block
 from test_coverflow import exact
 from test_peq_page import Band, E3, EqState, Preset, Ui
@@ -1551,5 +1553,77 @@ def test_a_folder_s_delete_removes_that_folder_alone_whatever_its_name(fw, tmp_p
         subprocess.run(['sh', '-c', C.string_at(cmd).decode()], cwd=tmp_path, check=True)
         assert sorted(p.name for p in tmp_path.rglob('*')) == ['Music', 'kept']
     cmd = block(fw, size=25)  # exactly the command and its NUL
-    assert rm(cmd, 25, b'', b"/mnt/mmc/a'b") == 24 and C.string_at(cmd) == b"rm -rf '/mnt/mmc/a'\\''b'"
-    assert rm(cmd, 24, b'', b"/mnt/mmc/a'b") == 1 and C.string_at(cmd) == b':'  # a byte short: removes nothing
+    assert rm(cmd, 25, b'rm -rf "%s"', b"/mnt/mmc/a'b") == 24 and C.string_at(cmd) == b"rm -rf '/mnt/mmc/a'\\''b'"
+    assert rm(cmd, 24, b'rm -rf "%s"', b"/mnt/mmc/a'b") == 1 and C.string_at(cmd) == b':'  # a byte short: removes nothing
+    assert rm(cmd, 25, b'rm -rf %s', b'/mnt/mmc/a') == 1 and C.string_at(cmd) == b':'  # no quoted path to put it in
+
+
+def test_a_playlist_path_the_parser_has_no_room_for_fails_as_an_unreadable_file(fw):
+    """ringnav_m3u_parse, on stock's toolsParseM3u8Format: no path, none from the root or one of 0x400 bytes empties the
+    directory list and is -1 without stock's copies; any other, $, backticks and quotes too, goes to stock as given."""
+    parse = fw.fn('ringnav_m3u_parse', C.c_int, C.c_void_p)
+    fw.var('fw_ctx_tools_pdeq_directory', C.c_uint).value = 0x1234
+    fw.mock('stock_m3u_parse_trampoline', lambda *_: 7)
+    refused = [None, block(fw), block(fw, b'x.m3u'), block(fw, b'/' + b'a' * 0x3ff)]
+    assert [parse(p) for p in refused] == [-1] * 4 and not fw.calls('stock_m3u_parse_trampoline')
+    assert [args[0] & 0xffffffff for _, args in fw.calls('fw_deque_clear')] == [0x1234] * 4
+    taken = [block(fw, p) for p in (b'/' + b'a' * 0x3fe, b'/mnt/mmc/A$AP Rocky/x.m3u', b'/mnt/mmc/`x`/"$(y)".m3u8')]
+    assert [parse(p) for p in taken] == [7] * 3 and len(fw.calls('fw_deque_clear')) == 4
+    assert [args[0] for _, args in fw.calls('stock_m3u_parse_trampoline')] == taken
+
+
+@pytest.mark.hostile('playlists.c:ringnav_iconv_cmd_0x400', 'playlists.c:ringnav_iconv_cmd_0x600', 'playlists.c:ringnav_iconv_cmd_0x200')
+@pytest.mark.parametrize('entry, n', [('ringnav_iconv_cmd_0x400', 0x400), ('ringnav_iconv_cmd_0x600', 0x600), ('ringnav_iconv_cmd_0x200', 0x200)])
+def test_a_file_s_conversion_quotes_its_path(fw, tmp_path, entry, n):
+    """ringnav_iconv_cmd_0x400 as the playlist parser's sprintfs call it, ringnav_iconv_cmd_0x600 as the lyrics loader's
+    and ringnav_iconv_cmd_0x200 as the CUE parser's, each command run by /bin/sh with a stand-in iconv that writes its
+    arguments and the file it was given: the file named reaches it whatever the name holds, and nothing in the name
+    runs. A format without its quoted path, or a path the entry's n bytes have no room for, converts nothing and empties
+    the output; one that fits to the byte converts. Nothing is written at or past n."""
+    iconv = fw.fn(entry, C.c_int, C.c_void_p, C.c_char_p, C.c_char_p, C.c_char_p)
+    playlist = tmp_path/'A$AP Rocky'/'x`echo>b`"$(echo>c)" it\'s.m3u'
+    playlist.parent.mkdir()
+    playlist.write_bytes(b'\xff\xfe/\x00a\x00')
+    (tmp_path/'bin').mkdir()
+    (tmp_path/'bin'/'iconv').write_text('#!/bin/sh\necho "$@" >&2\nfor f; do :; done\nexec cat "$f" 2>/dev/null\n')
+    (tmp_path/'bin'/'iconv').chmod(0o755)
+    out = tmp_path/'tmploadm3u.txt'
+    run = lambda cmd: subprocess.run(['sh', '-c', C.string_at(cmd).decode()], cwd=tmp_path, capture_output=True,
+                                     env={'PATH': f'{tmp_path/"bin"}:{os.environ["PATH"]}'}).stderr
+
+    def command(fmt, path):
+        cmd = block(fw, b'\xaa' * 2 * n)
+        assert iconv(cmd, fmt, path, str(out).encode()) == len(C.string_at(cmd))
+        assert C.string_at(cmd + n, n) == b'\xaa' * n
+        return cmd
+    for fmt in [*host.tools_build.ICONV_FORMATS, b'iconv -f x -t utf-8 %s > %s']:
+        out.write_bytes(b'stale')
+        cmd = command(fmt, str(playlist).encode())
+        quoted = b'"%s"' in fmt
+        assert run(cmd) == (fmt[6:fmt.index(b' "')] + b' ' + str(playlist).encode() + b'\n' if quoted else b''), fmt
+        assert out.read_bytes() == (b'\xff\xfe/\x00a\x00' if quoted else b''), fmt
+        assert sorted(p.name for p in tmp_path.iterdir()) == ['A$AP Rocky', 'bin', 'tmploadm3u.txt']
+    room = n - len(b"iconv -f unicodelittle -t utf-8 '' >") - len(str(out)) - 1  # the quoted path's bytes
+    fits = b"/'" + b'a' * (room - 5)  # a ' takes four
+    for path, size, said in ((fits, n - 1, b'-f unicodelittle -t utf-8 ' + fits + b'\n'),
+                             (fits + b'a', len(b' >') + len(str(out)), b'')):
+        out.write_bytes(b'stale')
+        cmd = command(host.tools_build.ICONV_FORMATS[0], path)
+        assert len(C.string_at(cmd)) == size and run(cmd) == said
+        assert out.read_bytes() == b''  # no file, or none named: no line of the last file's
+
+
+def test_the_lyrics_loader_s_conversion_takes_a_card_path_of_0x3ff_bytes(fw):
+    """ringnav_iconv_cmd_0x600 with stock's /tmp/templyric: a path of 0x3ff bytes, the longest a card path is, goes
+    whole into each of stock's commands, with no ' or with as many as the longest command has room for (154)."""
+    iconv = fw.fn('ringnav_iconv_cmd_0x600', C.c_int, C.c_void_p, C.c_char_p, C.c_char_p, C.c_char_p)
+    most = (0x600 - len(b"iconv -f unicodelittle -t utf-8 '' >/tmp/templyric") - 1 - 0x3ff) // 3  # a ' takes three more
+    assert most == 154
+    for quotes in (0, most, most + 1):
+        path = b'/' + b"'" * quotes + b'a' * (0x3fe - quotes)
+        for fmt in host.tools_build.ICONV_FORMATS:
+            cmd = block(fw, size=0x600)
+            iconv(cmd, fmt, path, b'/tmp/templyric')
+            whole = fmt[:fmt.index(b'"')] + b"'" + path.replace(b"'", b"'\\''") + b"' >/tmp/templyric"
+            fits = quotes <= most or fmt != host.tools_build.ICONV_FORMATS[0]
+            assert C.string_at(cmd) == (whole if fits else b' >/tmp/templyric'), (quotes, fmt)

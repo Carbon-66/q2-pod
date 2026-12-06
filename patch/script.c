@@ -90,7 +90,8 @@ int sfnt_head(const unsigned char *b, unsigned h, unsigned n) {
 /* 1 iff the n bytes are a font stb can open without reading outside them: sfnt version 0x10000 or
  * true, a directory that fits, every table inside the file, and what stb's init reads there: cmap,
  * head, hhea, hmtx, loca and glyf present (the first record of a tag counts; offset 0 is "none" to
- * stb), head 54 bytes, hhea 36, maxp 6 when present, cmap room for its record count. A font with no
+ * stb), head 54 bytes, hhea 36 and its line 256 units or more, maxp 6 when present, cmap room for
+ * its record count. A font with no
  * glyf takes stb's CFF path, which is bound by 512 MB, not the table: so OTTO and CFF fonts are
  * refused outright, as is 'ttcf' (its first font's directory is not at 0, and is not walked here).
  * ponytail: stops a cut or short file and everything init reads; a file made to deceive can still
@@ -114,6 +115,10 @@ int sfnt_whole(const unsigned char *b, unsigned n) {
         }
         if (BE32(r + 12) < need[k].min) return 0;
         if (k == 0 && BE32(r + 12) < 4 + 8u * BE16(b + BE32(r + 8) + 2)) return 0;
+        /* stb sizes a glyph's bitmap by px over the line, hhea's ascent less descent: 256 units
+         * or more keep each side inside 16 bits at every size the Q2 asks */
+        if (k == 2 && (short)BE16(b + BE32(r + 8) + 4) - (short)BE16(b + BE32(r + 8) + 6) < 256)
+            return 0;
     }
     return 1;
 }

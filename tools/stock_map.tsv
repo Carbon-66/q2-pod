@@ -420,6 +420,8 @@ demo	0x5ca0ec	0x484	stsonginfo_copy	Copy function for an stSongInfo row: frees o
 demo	0x5cbdcc	0x10c	tools_fix_kana_combining_marks	Merges UTF-8 combining voiced/semi-voiced marks (E3 82 99/9A) into the preceding kana and removes the mark.
 demo	0x5ccb00	0x8c	tools_db_open	Opens stock's shared database connection on first use, and again once an error has closed it: sqlite3_open of its caller's path into the handle at 0xa55d54, then (since V1.36) PRAGMA auto_vacuum=INCREMENTAL on it; every toolsInitDatabase, toolsQueryDbTable and other tools*Db* call runs it first.
 demo	0x5ccf8c	0x3ac	png_load_file	Reads a PNG file with libpng into row pixels; rejects images over 1024 px and unsupported color types.
+demo	0x5cd908	0x350	jpeg_thumb_file	Sizes a JPEG file into a JPEG of the size asked for; one decoded at full size and smaller both ways is copied as it is. jpeg_thumb (0x5cdc58) checks its two paths and branches here.
+demo	0x5cf170	0x23c	png_thumb	Sizes a PNG file (png_load_file) into a JPEG of the size asked for; one smaller both ways is copied as it is.
 demo	0x5d0808	0x918	library_name_cmp_pinyin	Name comparator for sorted library lists that converts names to pinyin; used when the flag at 0xa3bf4d is clear.
 demo	0x5d1120	0x884	library_name_cmp	Name comparator for sorted library lists used when the flag at 0xa3bf4d is set; trims both names before comparing.
 demo	0x5d6efc	0x1264	tools_parse_cue_file	Parses a .cue sheet (FILE, TRACK, TITLE, PERFORMER, INDEX 01, REM) into song entries, converting encodings with iconv.

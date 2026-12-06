@@ -401,6 +401,21 @@ int ringnav_jpeg_thumb(const char *src, const char *dst, int w, int h) {
     return embedded_big(src) ? 0 : stock_jpeg_thumb_trampoline(src, dst, w, h);
 }
 
+/* airplaySetArtcoverInfo's entry: stock's now_playing reader (0x5bd460) gives it each artwork=
+ * line's text, which it keeps as /tmp/dirairplay/<name>, the AirPlay page's cover for the cover
+ * thread (type 1). A name goes on to stock only as the receiver (/usr/bin/shairport) writes its
+ * covers, cover- then 32 lower-case hex digits then .jpg or .png; any other leaves the cover as it
+ * was. ponytail: that shape alone; a receiver that names its covers otherwise shows no AirPlay
+ * cover until this test follows it. */
+extern void stock_airplay_art_trampoline(const char *name);
+void ringnav_airplay_art(const char *name) {
+    unsigned i = 6; /* past cover- */
+    if (!name || strncmp(name, "cover-", 6)) return;
+    while (i < 38 && ((unsigned)(name[i] - '0') < 10 || (unsigned)(name[i] - 'a') < 6)) ++i;
+    if (i == 38 && (!strcmp(name + i, ".jpg") || !strcmp(name + i, ".png")))
+        stock_airplay_art_trampoline(name);
+}
+
 /* Stock's three libpng routines call _setjmp and never test what it returns: the reader for an
  * embedded PNG (0x5ccf8c, under toolsGetAlbumCover), and toolsGrayPngConvRgbPng (0x5cf74c), which
  * toolsGetExternCover gives every PNG cover file of up to 1 MB beside the music, at its read and

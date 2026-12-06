@@ -750,6 +750,9 @@ int tidal_downloads(void *ctx, event_t *event);
 /* tags.c */
 int scan_quote(char *sql, unsigned cap, unsigned *n, const char *s);
 
+/* folder_delete.c */
+unsigned sh_quoted(char *cmd, unsigned n, const char *fmt, const char *path);
+
 /* ratings.c */
 enum { RATE_SONGS, RATE_ALBUMS, RATE_ARTISTS }; /* the tables rate_keep and rate_kept take */
 const char *hearts_text(char *s, int n);

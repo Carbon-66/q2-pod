@@ -469,12 +469,16 @@ static void *lrc_song(const char *name) {
     return 0;
 }
 
-/* tmp copied to lrc through lrc.part, renamed once whole; 1 if it was. */
+/* tmp copied to lrc through lrc.part, renamed once whole; 1 if it was. lrc may be as long as the
+ * 0x400-byte snprintf stock names a picked cover's .downpic copy with (COPY_CALLS); a longer one
+ * copies nothing. Whatever has the .part name is unlinked first and the .part made anew ("x"), so
+ * no file or link left there is ever written. */
 static int lrc_copy(const char *tmp, const char *lrc) {
-    char part[0x200 + 16], buf[4096];
+    char part[0x400 + 8], buf[4096];
     unsigned got;
-    snprintf(part, sizeof part, "%s.part", lrc);
-    void *in = fopen(tmp, "rb"), *out = in ? fopen(part, "wb") : 0;
+    if (snprintf(part, sizeof part, "%s.part", lrc) >= (int)sizeof part) return 0;
+    unlink(part);
+    void *in = fopen(tmp, "rb"), *out = in ? fopen(part, "wbx") : 0;
     int ok = out != 0;
     while (ok && (got = fread(buf, 1, sizeof buf, in))) ok = fwrite(buf, 1, got, out) == got;
     if (in) fclose(in);
@@ -500,7 +504,7 @@ static int downpic(char *out, unsigned n, const char *name) {
  * title, to the shell as root (GHSA-qp92-mq7c-6r64), so fmt is never used. A name with a '/', which
  * no file name has, saves nothing, as it could reach out of .downpic. */
 int ringnav_lyric_save(char *cmd, unsigned n, const char *fmt, const char *tmp, const char *name) {
-    char lrc[0x200 + 8], shadow[sizeof lrc]; /* as long as lrc_copy's .part takes */
+    char lrc[0x200 + 8], shadow[sizeof lrc];
     void *r = lrc_song(name);
     int named = downpic(shadow, sizeof shadow, name);
     if (r && lrc_path(lrc, sizeof lrc, P(r, REC_PATH), ".lrc") && lrc_copy(tmp, lrc)) {
@@ -523,7 +527,9 @@ int ringnav_lyric_drop(char *cmd, unsigned n, const char *fmt, const char *name)
 /* Now Playing's cover thread shows the cover picked here, .downpic/<file name>.jpg, by snprintfing
  * cp -f "<it>" '/tmp/externpic.jpg' for system(): the shell expanded a $ or backtick in the file
  * name, as root, and a name with a $ never showed its pick. That snprintf (COVER_PICK_CALL) jumps
- * here: the file is copied here and cmd is ":". */
+ * here: the file is copied here and cmd is ":". The lyrics loader's copy of a .lrc to
+ * /tmp/templyric and the JPEG and PNG thumbnailers' copy of a picture already small enough to its
+ * thumbnail (COPY_CALLS) come here too: stock never reads system()'s answer to either. */
 int ringnav_cover_copy(char *cmd, unsigned n, const char *fmt, const char *from, const char *to) {
     lrc_copy(from, to);
     return snprintf(cmd, n, ":");

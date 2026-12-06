@@ -20,6 +20,15 @@
   - Card apps: the Q2's own card folders (`.q2`, `.tidal`, `.coverflow`, `.downpic`, `.photos`, `.sldp`) are never read as a card app, whatever files they hold.
   - Tidal: a reply whose stream address is too long for the player is passed over as a track Tidal gave no address for, instead of restarting the Q2.
   - Playback: a song whose folder and file names hold so many `}` that its path is too long for the player is not played, instead of restarting the Q2.
+  - Playlists: a playlist saved as UTF-16 or GB18030 now opens in **Folders** and comes in with **Import Playlists** whatever its folder and file are named.
+  - Playlists: a playlist whose path is too long for the Q2's playlist reader is treated as one it can't read.
+  - Lyrics: a song's `.lrc` file now shows whatever the song's folder and file are named.
+  - CUE sheets: a CUE sheet saved as UTF-16 now lists its tracks in **Folders** and comes in with **Update Library** whatever its folder and file are named. One whose path is too long for the Q2's CUE reader lists no tracks.
+  - Covers: a cover picture smaller than the space it fills now shows whatever its folder is named, and a cover picked with **Download Cover & Lyrics** is kept whatever the song's file is named.
+  - Playback: with **Repeat One** on, a song the Q2 won't play, too long for its memory or with a path too long for the player, is passed over for the next one, instead of tried again and again.
+  - Folders: a folder whose path is too long for the Q2 to open is not listed, and playback that moves on from one folder to the next passes it over.
+  - AirPlay: a song played to the Q2 over AirPlay shows its cover only from a file named as the Q2's own AirPlay receiver names the covers it saves.
+  - Languages: a language pack's font whose line height is too small for the Q2 to scale its letters by is not loaded.
   - Keyboard: bigger keys, four to a row. Each letter page has one case key, the arrow, and a key at the top left that types **.**, **@**, **_** and **-**. **sym** and **123** sit at the bottom beside space. The 123 page is a keypad with a **.** key. Every other symbol is on the **sym** page, which can now type **&**. With a Chinese language pack the keyboard keeps its strip for pinyin's choices, so its keys are the old height.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.

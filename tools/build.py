@@ -42,6 +42,11 @@ HOOKS = {
     'createPlayListItem': (0x51ba8c, 'ringnav_playlist_create', None),
     'playlist_delete_click': (0x4b6438, 'ringnav_playlist_delete', None),
     'localmusic_playlistsmore_page_init': (0x4b6784, 'ringnav_playlistsmore', 'playlistsmore'),
+    # Every playlist file opened, through the GOT: a path its stack copies have no room for fails (playlists.c)
+    'toolsParseM3u8Format': (0x5d9ba4, 'ringnav_m3u_parse', 'm3u_parse'),
+    # Every folder listed, through the GOT and the next-folder walk's bal: a folder too long is refused, a subfolder
+    # stock gave no path taken out (playback.c)
+    'toolsLoadDirectory': (0x5d8734, 'ringnav_load_directory', 'load_directory'),
     'on_wm_keydown_before_fun': (0x4f2b4c, 'ringnav_keydown', 'keydown'),
     'on_wm_keyup_before_fun': (0x4f2cf0, 'ringnav', 'keyup'),
     'on_wm_tsdown_before_fun': (0x4f306c, 'ringnav_touch', 'touch'),
@@ -110,6 +115,8 @@ HOOKS = {
     # ... and none from the PNG or JPEG thumbnailer it calls, for a picture demo would hold whole (coverflow_art.c)
     'png_thumb': (0x5cf170, 'ringnav_png_thumb', 'png_thumb'),
     'jpeg_thumb': (0x5cdc58, 'ringnav_jpeg_thumb', 'jpeg_thumb'),
+    # AirPlay's cover, through the GOT alone (0x5bd754): a name only as the receiver writes its covers (coverflow_art.c)
+    'airplaySetArtcoverInfo': (0x5bd26c, 'ringnav_airplay_art', 'airplay_art'),
     # Power gains Charge limit; Playback gains Artists (Album Artist)
     'systemset_sysset_page_init': (0x4d4240, 'ringnav_systemset', 'systemset'),
     # Languages (language.c): every stock text a key asks for, the card's translation first; the Language page's rows
@@ -748,6 +755,29 @@ SCAN_SUBFOLDER = (0x5e0580, 0x0320f809)
 SCAN_RELIST = (0x5e05ac, 0x0411e7c8)
 AUDIO_EXTENSION_CALLS = (0x5d8c5c, 0x5da9ac)  # toolsLoadDirectory and recursive scan
 M3U_DIR_CALL = 0x51c218  # importPlayList's toolsGetDirectoryM3u8 listing (card apps' own imports)
+# toolsParseM3u8Format converts a UTF-16 file (either byte order: one call) and a GB18030 one for system() with
+# sprintf(cmd, one of ICONV_FORMATS, path, "/tmp/tmploadm3u.txt"); mcl_parse_lrc_file a .lrc, out "/tmp/templyric", with
+# one call for UTF-16 and GB18030 and one more for GB18030; tools_parse_cue_file a UTF-16 .cue, out "/tmp/tempcue.cue".
+# Each row: the entry (playlists.c) its sprintf's jalr becomes jal to, the jalr, and the lw of sprintf on each way to it.
+# Each entry puts the path in single quotes (folder_delete.c sh_quoted) within the bytes its name gives, its cmd's size:
+# the playlist parser's 0x400, the lyrics loader's 0x600 and the CUE parser's 0x200.
+ICONV_CMD_CALLS = (('ringnav_iconv_cmd_0x400', 0x5d9dc0, 0x5d9d9c), ('ringnav_iconv_cmd_0x400', 0x5d9f30, 0x5d9f28),
+                   ('ringnav_iconv_cmd_0x600', 0x5bfcf4, 0x5bfcd4, 0x5bffa0), ('ringnav_iconv_cmd_0x600', 0x5c0038, 0x5c0034),
+                   ('ringnav_iconv_cmd_0x200', 0x5d7084, 0x5d7060))
+ICONV_FORMATS = (b'iconv -f unicodelittle -t utf-8 "%s" > %s', b'iconv -f unicodebig -t utf-8 "%s" > %s',
+                 b'iconv -c -f GB18030 -t utf-8 "%s" > %s', b'iconv -f gb18030 -t utf-8 "%s" > %s')
+# Each entry writes out as it is, and its bound must fit the cmd it fills: on each way to the calls, out's addiu a3
+# (from the GOT's 0x790000 page) of "/tmp/templyric", "/tmp/tempcue.cue" or "/tmp/tmploadm3u.txt", and the memset of
+# cmd's 0x600, 0x200 or 0x400 bytes (addiu a2, zero, n).
+ICONV_WORDS = ((0x5bfcbc, 0x2627a7c4), (0x5bff88, 0x2627a7c4), (0x5c001c, 0x2627a7c4), (0x5d7068, 0x26471294),
+               (0x5d9da4, 0x268713cc), (0x5d9f2c, 0x262713cc), (0x5bfcb0, 0x24060600), (0x5bff78, 0x24060600),
+               (0x5c000c, 0x24060600), (0x5d7040, 0x24060200), (0x5d9d7c, 0x24060400), (0x5d9f00, 0x24060400),
+               (0x5da054, 0x24060400))
+# mcl_parse_lrc_file's copy of a UTF-8 .lrc to /tmp/templyric, and the JPEG (0x5cd908) and PNG (png_thumb) thumbnailers'
+# of a picture already smaller than asked for: a cp command for system() that snprintf(cmd, n, fmt, from, to) builds,
+# each jalr's delay slot the format's addiu (pinned). Each becomes jal ringnav_cover_copy (onlinematch.c), which copies
+# the file itself and leaves cmd ":".
+COPY_CALLS = ((0x5bfda4, 0x24c6fb5c), (0x5cdc24, 0x24c606ac), (0x5cf378, 0x24c606ac))
 # localmusic_playlist_row_on_click's tk_thread_create(localmusic_playlist_add_selected, 0), the picker's add of the
 # marked rows: jal ringnav_playlist_add (playlists.c), which adds one marked song on the UI thread.
 PLAYLIST_ADD_THREAD = 0x4b4cd0
@@ -881,6 +911,12 @@ LYRIC_DROP_CALL, LYRIC_DROP_FMT = 0x53a02c, (0x53a030, 0x24c6b534)
 # that pick exists. Its jalr snprintf becomes jal ringnav_cover_copy (onlinematch.c), which copies the file itself.
 # The delay slot, addiu $a2,$a2,0x2974 (the format at 0x786954), is pinned.
 COVER_PICK_CALL, COVER_PICK_FMT = 0x5215d4, (0x5215d8, 0x24c66954)
+# airplaySetArtcoverInfo (HOOKS, coverflow_art.c ringnav_airplay_art) keeps its name as snprintf(0xa55988, 0x100,
+# "%s/%s", "/tmp/dirairplay", name): the folder's addiu a3 (0x5bd2e8) and the format's addiu a2 (0x5bd2f0, the tail of
+# "asset://%s/%s"). The AirPlay page sets that path's copy as the cover thread's type 1: player_set_coverinfo(0xa54080,
+# 0, 1), its a2 (0x530278), the bal (0x530288) and a0 in the delay slot (0x53028c).
+AIRPLAY_ART_WORDS = ((0x5bd2e8, 0x24e7f8fc), (0x5bd2f0, 0x24c68638), (0x530278, 0x24060001), (0x530288, 0x0411c40c),
+                     (0x53028c, 0x26044080))
 # remove_file snprintfs rm -rf "<folder>" for system(). Its jalr snprintf becomes jal ringnav_folder_rm
 # (folder_delete.c), which single-quotes the path. The delay slot, addiu $a2,$a2,0x2ff8 (the format at 0x787cd8), is pinned.
 FOLDER_RM_CALL, FOLDER_RM_FMT = 0x503af0, (0x503af4, 0x24c67cd8)
@@ -2251,7 +2287,7 @@ def compile_payload(out):  # pragma: no mutate block
     run('ld.lld','-m','elf32ltsmip','--gc-sections','-O2','--icf=safe','-T',ROOT/'patch/link.ld','-e','ringnav',
         *[f'--undefined={name}' for _, name, _ in HOOKS.values()], f'--undefined={GRADIENT_LEAF[2]}', '--undefined=ringnav_lrc_open',
         f'--undefined={WM_PAINT_LEAF[2]}', f'--undefined={QUEUE_LEAF[2]}', f'--undefined={FONT_GLYPH_LEAF[2]}', '--undefined=ringnav_audio_extension', '--undefined=ringnav_record_sort', '--undefined=start_mute', '--undefined=start_sleep', '--undefined=lock_clock_format', '--undefined=ringnav_genre_copy', '--undefined=ringnav_lyric_save', '--undefined=ringnav_lyric_drop', '--undefined=ringnav_cover_copy','--undefined=ringnav_folder_rm','--undefined=ringnav_bootmode', '--undefined=lockscreen_access','--undefined=lockscreen_dark','--undefined=ringnav_ts_read',
-        '--undefined=ringnav_baidu_poll', '--undefined=ringnav_tidal_poll', '--undefined=ringnav_tidal_url', '--undefined=addon_m3u_dir', '--undefined=ringnav_playlist_add', f'--undefined={COVERINFO_CALL[2]}',
+        '--undefined=ringnav_baidu_poll', '--undefined=ringnav_tidal_poll', '--undefined=ringnav_tidal_url', '--undefined=addon_m3u_dir', *[f'--undefined={e}' for e in sorted({e for e, *_ in ICONV_CMD_CALLS})], '--undefined=ringnav_playlist_add', f'--undefined={COVERINFO_CALL[2]}',
         '--undefined=coverflow_player_cover', '--undefined=coverflow_grid_cover', '--undefined=coverflow_album_cover', '--undefined=coverflow_folder_cover', '--undefined=headset_bt_init',
         '--undefined=headset_status_register', '--undefined=headset_bt_autolink', '--undefined=headset_bt_service', '--undefined=ringnav_scan_subfolder', *[f'--undefined={guard[2]}' for guard in PNG_GUARDS],
         *[f'--undefined={name}' for *_, name in WIFI_NAME_CALLS],
@@ -2688,6 +2724,8 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
     check(word(patched, COVER_PICK_FMT[0]) == COVER_PICK_FMT[1],
           "Unexpected Now Playing's picked cover copy")
     patch_word(patched, COVER_PICK_CALL, 0x0320f809, jal(ps['ringnav_cover_copy']), "Now Playing copies a picked cover")
+    check(all(word(raw_demo, a) == w for a, w in AIRPLAY_ART_WORDS),
+          "airplay: expected the cover's /tmp/dirairplay/<name> and its type-1 set (ringnav_airplay_art)")
     check(word(patched, FOLDER_RM_FMT[0]) == FOLDER_RM_FMT[1],
           'Unexpected folder delete')
     patch_word(patched, FOLDER_RM_CALL, 0x0320f809, jal(ps['ringnav_folder_rm']), "a folder's delete quotes its path")
@@ -2729,9 +2767,22 @@ def build(zip_path, out, logo, dev=False, repo=REPO, stock_flac=False):  # pragm
               'audio extension: expected strstr import')
         patch_word(patched, address, 0x0320f809, jal(ps['ringnav_audio_extension']),
                    'recognize M4B alongside existing audio extensions')
+    check(word(raw_demo, 0x5d8d5c) == 0x2ab50400,  # slti s5, s5, 0x400: a folder record's path only when it fits
+          "folders: stock's listing no longer gives a subfolder no path at ringnav_load_directory's limit")
     check(word(raw_demo, M3U_DIR_CALL-4) == lw['toolsGetDirectoryM3u8'],
           'playlist import: expected toolsGetDirectoryM3u8 call')
     patch_word(patched, M3U_DIR_CALL, 0x0320f809, jal(ps['addon_m3u_dir']), "card apps import only their own playlists")
+    check(all(raw_demo.count(b'\0' + f + b'\0') == 1 for f in ICONV_FORMATS) and
+          word(raw_demo, 0x5d9c24) == word(raw_demo, 0x5d9c50) == 0x24060400 and  # addiu a2, zero, 0x400: each copy's memset
+          all(word(raw_demo, a) == w for a, w in ICONV_WORDS),
+          "iconv: stock no longer has these commands once each, each with its fixed output and cmd's size, or its "
+          "playlist parser its path's 0x400-byte copies (ringnav_m3u_parse)")
+    for entry, call, *loads in ICONV_CMD_CALLS:
+        check(all(word(raw_demo, load) == lw['sprintf'] for load in loads), 'iconv: expected the command sprintf')
+        patch_word(patched, call, 0x0320f809, jal(ps[entry]), "a file's iconv command single-quotes its path")
+    for call, slot in COPY_CALLS:
+        check(word(raw_demo, call - 4) == lw['snprintf'] and word(raw_demo, call + 4) == slot, 'copies: expected the cp snprintf')
+        patch_word(patched, call, 0x0320f809, jal(ps['ringnav_cover_copy']), "a file's copy is made in C")
     check(word(raw_demo, PLAYLIST_ADD_THREAD-4) == lw['tk_thread_create'] and word(raw_demo, PLAYLIST_ADD_THREAD+4) == 0x248448c0,
           'playlist add: expected tk_thread_create(localmusic_playlist_add_selected)')  # addiu a0, a0, 0x4750
     patch_word(patched, PLAYLIST_ADD_THREAD, 0x0320f809, jal(ps['ringnav_playlist_add']), "one song's add runs on the UI thread")

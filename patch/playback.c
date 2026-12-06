@@ -427,13 +427,16 @@ static int
  * ponytail: RAM taken since that file's start is not counted; a boot's first start always checks.
  */
 static char started[1024];
+static void *refused; /* the queue record last refused here, until a start fits (next_song) */
 int playback_start_fits(void) {
     const char *path = track_path(M(MCL_POS));
+    refused = rec_at(M(MCL_POS));
     if (no_room(M(MCL_POS))) return 0;
     if (path && strcmp(path, started) && !mp4_start_fits(path, started)) {
         too_long = 1;
         return 0;
     }
+    refused = 0;
     tk_snprintf(started, sizeof started, "%s", path ? path : ""); /* a stream: the book is closed */
     return 1;
 }
@@ -1008,6 +1011,9 @@ static int list_end(void) {
 unsigned auto_nexts __attribute__((section(".scratch"))); /* tracks that ended by themselves */
 static int next_song(int automatic) {
     auto_nexts += automatic != 0;
+    /* Repeat One starts its track again at a natural change: one playback_start_fits refused would
+     * be tried again at once, and again. From it, the change moves on as Next does. */
+    int stuck = automatic && refused && refused == rec_at(M(MCL_POS));
     if (follow_queue() || !s.active) {
         if (list_end()) {
             close_preload();
@@ -1015,8 +1021,9 @@ static int next_song(int automatic) {
             mclStop();
             return -1;
         }
-        return stock_next_trampoline(automatic);
+        return stock_next_trampoline(automatic && !(stuck && M(MCL_MODE) == 1));
     }
+    if (stuck && s.repeat == 3) automatic = 0;
     int next = playback_successor(automatic);
     if (next < 0) {
         close_preload();
@@ -1919,6 +1926,35 @@ int ringnav_reboot(void) {
 int ringnav_checkfw(widget_t *win, void *ctx) {
     reboot_save();
     return stock_checkfw_trampoline(win, ctx);
+}
+
+/* Stock's folder listing (toolsLoadDirectory), hooked at its entry, so every caller comes here:
+ * Folders, its walk to the next or previous folder, SyncLink and the payload's own. A folder that
+ * is missing or 0x400 bytes or longer is refused as stock refuses the folders it hides: the list
+ * emptied, 0. After stock, a subfolder it gave no path (folder, '/', name and NUL 0x400 bytes or
+ * more, its own test; folder_enter won't open it either) is taken out, so the folder walks' copies
+ * and joins of a subfolder's path fit. A listing with none is left as stock made it.
+ * ponytail: the folder is bounded; each name in it is listed as stock lists it. */
+extern int stock_load_directory_trampoline(const char *dir);
+static int no_path(void *r) { return I(r, REC_TYPE) == 4 && !P(r, REC_PATH); }
+int ringnav_load_directory(const char *dir) {
+    unsigned n = dir ? strlen(dir) : 0x400, i = 0;
+    if (n >= 0x400) {
+        deque_clear(P(tools_pdeq_directory, 0));
+        return 0;
+    }
+    int got = stock_load_directory_trampoline(dir);
+    void *dq = P(tools_pdeq_directory, 0);
+    unsigned size = deque_size(dq);
+    while (i < size && !no_path(deque_at(dq, i))) ++i;
+    if (i == size) return got;
+    void *kept = song_list();
+    for (i = 0; i < size; ++i)
+        if (!no_path(deque_at(dq, i))) _deque_push_back(kept, deque_at(dq, i));
+    deque_clear(dq);
+    deque_assign(dq, kept);
+    deque_destroy(kept);
+    return (int)deque_size(dq);
 }
 
 /* Stock passes its audio extension list and the final dot suffix in folder and scan paths.
