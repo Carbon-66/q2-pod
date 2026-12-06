@@ -28,6 +28,7 @@
   - Playback: with **Repeat One** on, a song the Q2 won't play, too long for its memory or with a path too long for the player, is passed over for the next one, instead of tried again and again.
   - Folders: a folder whose path is too long for the Q2 to open is not listed, and playback that moves on from one folder to the next passes it over.
   - AirPlay: a song played to the Q2 over AirPlay shows its cover only from a file named as the Q2's own AirPlay receiver names the covers it saves.
+  - Languages: a language pack's font whose line height is too small for the Q2 to scale its letters by is not loaded.
 - **1.9.9**:
   - Display: a new accent, **Pink**, in every theme. It comes after Green in the **Accent** row, under **Display → Appearance**.
   - Cover Flow: hold Play/Pause on a cover to change the order. **Sort**, the last row, lists Album, Artist, Year, Recently Added, Most Played and Random, and the cover stays in the middle (#513). The rated albums' covers have it too.
