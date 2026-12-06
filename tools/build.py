@@ -1140,13 +1140,15 @@ ENGLISH_IN = {'testmode/test_key.bin': {'中': 'Centre'},
 # (five on the symbols page) over the inset bottom row, which clears the screen's rounded corners as stock's
 # did. Stock's 40 px candidate strip is hidden and its rows grow to 60 px over the whole keyboard, the last
 # ending where stock's did; with a Chinese pack language.c puts the strip and stock's 50 px rows back, as
-# pinyin shows its candidates there (t9_strip). Stock's two case keys on each letter page (its EN key,
-# which opened pinyin, and the arrow) are one, the arrow. The letter pages' @?%, _ and . keys and the 123
-# page's +-, */ and sym keys leave for the symbols page, which keeps every stock group (its \&*/ key's
-# name now has the & its label shows); the letter pages' top-left key types . @ _ - and the 123 page's
-# bottom row has . where its sym key was. Each key is a stock image key (its
-# bg_image names it), a page key (name, label) or a key named as stock names one, its label the name past
-# opt:. The pinyin page keeps its key:2 to key:9 and its own key back to lower case.
+# pinyin shows its candidates there (t9_strip). The letter pages' EN key, which opened pinyin in stock and was
+# a second case key here, goes: the arrow is the one case key. The letter pages' @?%, _ and . keys and the 123
+# page's +- and */ keys go, their characters on the symbols page, which keeps every stock group (its \&*/ key's
+# name now has the & its label shows); the letter pages' top-left key types . @ _ - and the 123 page's bottom
+# row is ., abc and space (stock's: abc, sym, space). Each key is a stock image key (its bg_image names it), a
+# page key (name, label) or a key named as stock names one, its label the name past opt:. The pinyin page keeps
+# its key:2 to key:9 and its own key back to lower case. A stock keyboard with other keys than T9_STOCK's (each
+# button's name and label, page by page, hashed) is refused, as these pages would drop them.
+T9_STOCK = 'd821844ed1466ad7215b66b3a3a754d111ae799667b5321dfc2f8a3fa007923f'
 T9_ROWS, T9_H, T9_W = (4, 68, 132, 196), 60, 375
 T9_PAGES = {
     'lower': (('opt:.@_-', 'opt:abc', 'opt:def', 'keyboard_del'),
@@ -1185,6 +1187,8 @@ def t9_layout(root):
     check(all([r[1] for r in page[3]] == [[0, 4, T9_W, 50], [0, 58, T9_W, 50], [0, 112, T9_W, 50],
                                           [T9_BOTTOM[0], 166, T9_BOTTOM[1], 50]] for page in panel[3]),
           'Unexpected T9 rows')
+    keys = [(n[2].get('name'), n[2].get('text')) for n in walk(panel) if n[0] == 'button']
+    check(sha(repr(keys).encode()) == T9_STOCK, 'Unexpected T9 keys')
     images = {}
     for n in walk(panel):
         if n[0] == 'button' and n[2].get('style:normal:bg_image'):

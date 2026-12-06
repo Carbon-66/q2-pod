@@ -436,36 +436,38 @@ def test_english_ui_unknown_text_stops_the_build():
         build.english_ui('home_page.bin', ipod.encode(ui(label('未知'))))
 
 
-# Stock's kb_default_t9 as V1.39 ships it: each page's keys by name (an image key by its bg_image), its
-# rows' geometry and the props t9_layout reads.
+# Stock's kb_default_t9 as V1.39 ships it: each page's keys (an image key by its bg_image, a key whose label isn't
+# its name past opt: as name and label), its rows' geometry and the props t9_layout reads. build.T9_STOCK holds
+# these keys' names and labels, so a key here that isn't stock's fails every test that builds it.
 STOCK_T9 = {
-    'lower': ('page:symnum', 'opt:@?%', 'opt:abc', 'opt:def', 'keyboard_del', 'page:chinese', 'opt:ghi', 'opt:jkl',
-              'opt:mno', 'keyboard_lower', 'page:symbol', 'opt:pqrs', 'opt:tuv', 'opt:wxyz', 'keyboard_enter', '_', '.',
-              'keyboard_space'),
-    'upper': ('page:symnum', 'opt:@?%', 'opt:ABC', 'opt:DEF', 'keyboard_del', 'page:chinese', 'opt:GHI', 'opt:JKL',
-              'opt:MNO', 'keyboard_upper', 'page:symnum', 'opt:PQRS', 'opt:TUV', 'opt:WXYZ', 'keyboard_enter', '_', '.',
-              'keyboard_space'),
+    'lower': (('page:symnum', '123'), 'opt:@?%', 'opt:abc', 'opt:def', 'keyboard_del', ('page:chinese', 'EN'),
+              'opt:ghi', 'opt:jkl', 'opt:mno', 'keyboard_lower', ('page:symbol', 'sym'), 'opt:pqrs', 'opt:tuv',
+              'opt:wxyz', 'keyboard_enter', '_', '.', 'keyboard_space'),
+    'upper': (('page:symnum', '123'), 'opt:@?%', 'opt:ABC', 'opt:DEF', 'keyboard_del', ('page:chinese', 'EN'),
+              'opt:GHI', 'opt:JKL', 'opt:MNO', 'keyboard_upper', ('page:symnum', 'sym'), 'opt:PQRS', 'opt:TUV',
+              'opt:WXYZ', 'keyboard_enter', '_', '.', 'keyboard_space'),
     'symnum': ('opt:+-', '1', '2', '3', 'keyboard_del', 'opt:*/', '4', '5', '6', '0', '.', '7', '8', '9',
-               'keyboard_enter', 'page:lower', 'page:symbol', 'keyboard_space'),
-    'symbol': ('opt:<=>', 'opt:()|', 'opt:[]_', 'opt:{}~', 'keyboard_del', 'opt:!?%', 'opt:\\*/', 'opt:《》',
-               'opt:$@#', 'opt:.,', 'opt:^"', "opt:'`", 'opt:+-', 'opt::;', 'keyboard_enter', 'page:lower',
-               'page:symnum', 'keyboard_space'),
-    'chinese': ('page:symnum', 'opt:@?%', 'key:2', 'key:3', 'keyboard_del', 'page:lower', 'key:4', 'key:5', 'key:6',
-                'keyboard_lower', 'page:symnum', 'key:7', 'key:8', 'key:9', 'keyboard_enter', '_', '.',
-                'keyboard_space'),
+               'keyboard_enter', ('page:lower', 'abc'), ('page:symbol', 'sym'), 'keyboard_space'),
+    'symbol': ('opt:<=>', 'opt:()|', 'opt:[]_', 'opt:{}~', 'keyboard_del', 'opt:!?%', ('opt:\\*/', '\\&*/'), 'opt:《》',
+               'opt:$@#', 'opt:.,', 'opt:^"', "opt:'`", 'opt:+-', 'opt::;', 'keyboard_enter', ('page:lower', 'abc'),
+               ('page:symnum', '123'), 'keyboard_space'),
+    'chinese': (('page:symnum', '123'), 'opt:@?%', ('key:2', 'ABC'), ('key:3', 'DEF'), 'keyboard_del',
+                ('page:lower', '中'), ('key:4', 'GHI'), ('key:5', 'JKL'), ('key:6', 'MNO'), 'keyboard_lower',
+                ('page:symnum', 'sym'), ('key:7', 'PQRS'), ('key:8', 'TUV'), ('key:9', 'WXYZ'), 'keyboard_enter', '_',
+                '.', 'keyboard_space'),
 }
 IMAGE_NAMES = {'keyboard_del': 'key:backspace', 'keyboard_lower': 'page:upper', 'keyboard_upper': 'page:lower',
                'keyboard_enter': 'action', 'keyboard_space': 'space'}
 
 
 def stock_t9():
-    def button(name, w=0):
-        if name in IMAGE_NAMES:
-            props = {'style': 's_btn_kb_item', 'name': IMAGE_NAMES[name], 'style:normal:bg_image': name,
-                     'style:pressed:bg_image': name + '_down'}
+    def button(spec, w=0):
+        if spec in IMAGE_NAMES:
+            props = {'style': 's_btn_kb_item', 'name': IMAGE_NAMES[spec], 'style:normal:bg_image': spec,
+                     'style:pressed:bg_image': spec + '_down'}
         else:
-            props = {'name': name, 'style': 's_btn_kb_item', 'text': '中' if name == 'page:chinese' else
-                     name.removeprefix('opt:')}
+            name, text = spec if isinstance(spec, tuple) else (spec, spec.removeprefix('opt:'))
+            props = {'name': name, 'style': 's_btn_kb_item', 'text': text}
         return ['button', [0, 0, w, 0], props, []]
 
     def page(name, keys):
@@ -489,9 +491,11 @@ def key_names(rows):
     return [b[2]['name'] for row in rows for b in row[3]]
 
 
-def typed(names):
-    """What a page's keys type: an opt: key each of its characters, a key named by one character that one."""
-    return {c for n in names for c in (n[4:] if n.startswith('opt:') else n if len(n) == 1 else '')}
+def typed(rows):
+    """What a page's keys type, as stock's keyboard types them: an opt: key each character of its label, a key named
+    by one character that one."""
+    return {c for row in rows for b in row[3] for c in (b[2].get('text', '') if b[2]['name'].startswith('opt:') else
+                                                         b[2]['name'] if len(b[2]['name']) == 1 else '')}
 
 
 def test_t9_pages_are_four_keys_wide_over_stocks_inset_row():
@@ -500,15 +504,28 @@ def test_t9_pages_are_four_keys_wide_over_stocks_inset_row():
     assert key_names(pages['lower']) == ['opt:.@_-', 'opt:abc', 'opt:def', 'key:backspace', 'opt:ghi', 'opt:jkl',
                                          'opt:mno', 'page:upper', 'opt:pqrs', 'opt:tuv', 'opt:wxyz', 'action',
                                          'page:symbol', 'page:symnum', 'space']
-    assert key_names(pages['upper'])[7] == 'page:lower'  # the arrow, the capitals' one case key: language.c's
-    assert key_names(pages['upper'])[12] == 'page:symbol'  # stock's capitals' sym opened 123
+    # the arrow, the capitals' one case key: language.c's; stock's capitals' sym opened 123
+    assert key_names(pages['upper']) == ['opt:.@_-', 'opt:ABC', 'opt:DEF', 'key:backspace', 'opt:GHI', 'opt:JKL',
+                                         'opt:MNO', 'page:lower', 'opt:PQRS', 'opt:TUV', 'opt:WXYZ', 'action',
+                                         'page:symbol', 'page:symnum', 'space']
     assert key_names(pages['symnum']) == ['1', '2', '3', 'key:backspace', '4', '5', '6', '0', '7', '8', '9', 'action',
                                           '.', 'page:lower', 'space']
-    assert [len(row[3]) for row in pages['symbol']] == [5, 5, 5, 3]
-    for rows in pages.values():
+    assert key_names(pages['symbol']) == ['opt:<=>', 'opt:()|', 'opt:[]_', 'opt:{}~', 'key:backspace', 'opt:!?%',
+                                          'opt:\\&*/', 'opt:«»', 'opt:$@#', 'opt:.,', 'opt:^"', "opt:'`", 'opt:+-',
+                                          'opt::;', 'action', 'page:lower', 'page:symnum', 'space']
+    assert key_names(pages['chinese']) == ['opt:.@_-', 'key:2', 'key:3', 'key:backspace', 'key:4', 'key:5', 'key:6',
+                                           'page:lower', 'key:7', 'key:8', 'key:9', 'action', 'page:symbol',
+                                           'page:symnum', 'space']
+    assert {name: [b[2].get('text') for row in rows for b in row[3] if b[2]['name'].startswith('page:')]
+            for name, rows in pages.items()} == {'lower': [None, 'sym', '123'], 'upper': [None, 'sym', '123'],
+                                                 'symnum': ['abc'], 'symbol': ['abc', '123'],
+                                                 'chinese': ['abc', 'sym', '123']}
+    for name, rows in pages.items():
         assert [r[1] for r in rows] == [[0, 4, 375, 60], [0, 68, 375, 60], [0, 132, 375, 60], [55, 196, 266, 60]]
         assert [b[1][2] for b in rows[3][3]] == [68, 68, 120]
-        assert rows[0][2]['children_layout'].endswith(',r=1,xm=6,s=5)')  # stock's edge margin and gaps
+        # stock's edge margin and gaps, a column for each key
+        assert [r[2]['children_layout'] for r in rows] == [f'default(c={5 if name == "symbol" else 4},r=1,xm=6,s=5)'
+                                                           ] * 3 + ['default(r=1,c=0,s=5)']
     strip, panel = root[3]
     assert strip[2]['visible'] == 'false'
     assert panel[1] == [0, 0, 100, 260] and panel[2]['self_layout'] == 'default(x=0,y=0,w=100%,h=260)'
@@ -520,17 +537,15 @@ def test_t9_keeps_stocks_image_keys_and_pinyin():
     assert arrow == {'style': 's_btn_kb_item', 'name': 'page:upper', 'style:normal:bg_image': 'keyboard_lower',
                      'style:pressed:bg_image': 'keyboard_lower_down'}
     assert pages['upper'][1][3][3][2]['style:normal:bg_image'] == 'keyboard_upper'
-    names = key_names(pages['chinese'])
-    assert [n for n in names if n.startswith('key:') and n != 'key:backspace'] == [f'key:{d}' for d in range(2, 10)]
-    assert names.count('page:lower') == 1 and 'page:upper' not in names
+    assert [b[2]['text'] for row in pages['chinese'] for b in row[3] if b[2]['name'][4:].isdigit()] == [
+        'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ']  # key:2 to key:9, pinyin's
 
 
-def test_t9_loses_no_character_and_types_ampersand():
-    stock = set().union(*(typed(keys) for keys in STOCK_T9.values()))
+def test_t9_loses_no_character():
+    stock = set().union(*map(typed, t9_pages(stock_t9()).values()))
     pages = t9_pages(ipod.decode(build.english_ui('kb_default_t9.bin', ipod.encode(stock_t9()))))
-    new = set().union(*(typed(key_names(rows)) for rows in pages.values()))
-    assert stock - {'《', '》'} <= new and {'«', '»', '&'} <= new
-    assert {'.', '@', '_', '-'} <= typed(key_names(pages['lower'])) and '.' in typed(key_names(pages['symnum']))
+    assert stock - {'《', '》'} <= set().union(*map(typed, pages.values())) and {'«', '»'} <= typed(pages['symbol'])
+    assert {'.', '@', '_', '-'} <= typed(pages['lower']) and '.' in typed(pages['symnum'])
 
 
 def test_t9_leaves_no_chinese_and_no_tr_text():
@@ -539,11 +554,16 @@ def test_t9_leaves_no_chinese_and_no_tr_text():
 
 
 def test_t9_refuses_a_keyboard_it_doesnt_know():
-    moved = stock_t9()
+    other, moved, gone, relabelled, no_enter = (stock_t9() for _ in range(5))
+    other[2]['name'] = 'kb_other'
     moved[3][1][3][0][3][0][1] = [0, 5, 375, 50]
-    gone = stock_t9()
     del gone[3][1][3][4]
-    for tree, message in ((moved, 'Unexpected T9 rows'), (gone, 'Unexpected T9 pages')):
+    next(n for n in ipod.walk(relabelled) if n[2].get('name') == 'opt:$@#')[2]['text'] = '$@#€'
+    for n in ipod.walk(no_enter):
+        if n[2].get('name') == 'action':
+            del n[2]['style:normal:bg_image']
+    for tree, message in ((other, 'Unexpected T9 keyboard'), (moved, 'Unexpected T9 rows'), (gone, 'Unexpected T9 pages'),
+                          (relabelled, 'Unexpected T9 keys'), (no_enter, 'T9 has no keyboard_enter key')):
         with pytest.raises(ValueError, match=f'^{message}$'):
             build.english_ui('kb_default_t9.bin', ipod.encode(tree))
 
